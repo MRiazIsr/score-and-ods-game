@@ -116,20 +116,15 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
     }, [selectedTab, t]);
 
     return (
-        <div
-            className="w-full"
-            style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 24px 48px" }}
-        >
+        <div className="mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 sm:px-6 md:pt-8">
             <div
                 className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
                 style={{ marginBottom: 24 }}
             >
                 <div className="flex items-center gap-4">
                     <div
-                        className="flex items-center justify-center"
+                        className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px] flex-shrink-0"
                         style={{
-                            width: 68,
-                            height: 68,
                             background: "#fff",
                             border: "1px solid #E4E1D6",
                             borderRadius: 12,
@@ -140,8 +135,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             alt={competition.name}
                             width={48}
                             height={48}
-                            className="object-contain"
-                            style={{ width: "auto", height: 48 }}
+                            className="object-contain w-auto h-9 sm:h-12"
                         />
                     </div>
                     <div>
@@ -159,9 +153,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             })}
                         </div>
                         <h1
-                            className="font-display"
+                            className="font-display text-[24px] sm:text-[32px]"
                             style={{
-                                fontSize: 32,
                                 fontWeight: 700,
                                 letterSpacing: -0.8,
                                 marginTop: 2,

@@ -508,8 +508,8 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
 
             <div style={{ padding: "14px 14px 12px" }}>
                 <div
-                    className="grid items-center"
-                    style={{ gridTemplateColumns: "1fr auto 1fr", gap: 14 }}
+                    className="grid items-center gap-2 sm:gap-[14px]"
+                    style={{ gridTemplateColumns: "1fr auto 1fr" }}
                 >
                     <TeamRow
                         name={match.homeTeam.shortName || match.homeTeam.name}

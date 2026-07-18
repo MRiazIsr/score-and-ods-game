@@ -29,7 +29,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                 paddingBottom: 48,
             }}
         >
-            <div style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 24px 0" }}>
+            <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
                 <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
                     <SportToggle value={sport} onChange={setSport} />
                     <div style={{ fontSize: 11, color: "#4A5148" }}>
@@ -44,11 +44,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                 </div>
 
                 <div
-                    className="grid"
-                    style={{
-                        gridTemplateColumns: "1.4fr 1fr 1fr 1fr",
-                        gap: 10,
-                    }}
+                    className="grid grid-cols-2 gap-2.5 md:grid-cols-[1.4fr_1fr_1fr_1fr]"
                 >
                     <StatCard
                         hero
@@ -77,15 +73,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
             </div>
 
             <div
-                className="grid"
-                style={{
-                    maxWidth: 1200,
-                    margin: "0 auto",
-                    padding: "24px",
-                    gridTemplateColumns: "1fr 300px",
-                    gap: 20,
-                    alignItems: "start",
-                }}
+                className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-5 px-4 py-6 md:grid-cols-[1fr_300px] md:px-6"
             >
                 <div>
                     {live.length > 0 && (
@@ -152,7 +140,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                 </div>
 
                 <div>
-                    <div aria-hidden style={{ visibility: "hidden" }}>
+                    <div aria-hidden className="hidden md:block" style={{ visibility: "hidden" }}>
                         <SectionHead title="—" chip="—" />
                     </div>
                     <div className="grid" style={{ gap: 16, alignContent: "start" }}>

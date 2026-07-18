@@ -61,13 +61,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
 
     return (
         <div style={{ background: "#F4F2EC", minHeight: "calc(100vh - 56px)" }}>
-            <div
-                style={{
-                    maxWidth: 1200,
-                    margin: "0 auto",
-                    padding: "24px 24px 0",
-                }}
-            >
+            <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
                 <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
                     <SportToggle value={sport} onChange={setSport} />
                     <Link
@@ -98,8 +92,8 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                         {t("leagues.browse")}
                     </div>
                     <div
-                        className="font-display"
-                        style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1.2, marginTop: 4 }}
+                        className="font-display text-[30px] sm:text-[40px]"
+                        style={{ fontWeight: 800, letterSpacing: -1.2, marginTop: 4 }}
                     >
                         {t("leagues.heading")}
                     </div>
@@ -116,9 +110,8 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                 </div>
 
                 <div
+                    className="md-tabs-scroll flex gap-1 overflow-x-auto"
                     style={{
-                        display: "flex",
-                        gap: 4,
                         borderBottom: "1px solid #E4E1D6",
                         marginTop: 20,
                     }}
@@ -132,6 +125,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                                 type="button"
                                 onClick={() => !disabled && setTab(tabKey)}
                                 disabled={disabled}
+                                className="flex-shrink-0 whitespace-nowrap"
                                 style={{
                                     padding: "10px 14px",
                                     fontSize: 12,
@@ -171,20 +165,11 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
             </div>
 
             <div
-                className="grid"
-                style={{
-                    maxWidth: 1200,
-                    margin: "0 auto",
-                    padding: "24px",
-                    gridTemplateColumns: "1fr 1.1fr",
-                    gap: 20,
-                    alignItems: "start",
-                }}
+                className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-5 px-4 py-6 md:grid-cols-[1fr_1.1fr] md:px-6"
             >
                 <div>
                     <div
-                        className="grid"
-                        style={{ gridTemplateColumns: "1fr 1fr", gap: 10 }}
+                        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
                     >
                         {filtered.map((l) => (
                             <LeagueTile

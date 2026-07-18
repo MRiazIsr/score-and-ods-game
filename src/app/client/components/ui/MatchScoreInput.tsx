@@ -30,14 +30,13 @@ export const MatchScoreInput: React.FC<MatchScoreInputProps> = ({
         }
     };
 
+    const boxClassName =
+        "w-[60px] h-[60px] text-[30px] sm:w-[72px] sm:h-[72px] sm:text-[36px]";
     const boxStyle: React.CSSProperties = {
-        width: 72,
-        height: 72,
         border: `1.5px solid ${disabled ? "#E4E1D6" : "#9D0010"}`,
         borderRadius: 8,
         background: "#fff",
         color: disabled ? "#4A5148" : "#9D0010",
-        fontSize: 36,
         fontWeight: 700,
         textAlign: "center",
         fontFamily: "var(--font-display), Inter, sans-serif",
@@ -77,6 +76,7 @@ export const MatchScoreInput: React.FC<MatchScoreInputProps> = ({
                     value={homeScore}
                     onChange={(e) => onInput(e.target.value, onHomeScoreChange)}
                     disabled={disabled}
+                    className={boxClassName}
                     style={boxStyle}
                     aria-label="Home score"
                 />
@@ -101,6 +101,7 @@ export const MatchScoreInput: React.FC<MatchScoreInputProps> = ({
                     value={awayScore}
                     onChange={(e) => onInput(e.target.value, onAwayScoreChange)}
                     disabled={disabled}
+                    className={boxClassName}
                     style={boxStyle}
                     aria-label="Away score"
                 />

@@ -98,13 +98,10 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     return (
         <div style={{ background: "#F4F2EC", minHeight: "calc(100vh - 56px)" }}>
             <div
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 md:px-6"
                 style={{
-                    padding: "14px 24px",
                     borderBottom: "1px solid #E4E1D6",
                     background: "#fff",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
                 }}
             >
                 <Link
@@ -131,7 +128,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
             </div>
 
             {/* HERO */}
-            <div style={{ padding: "40px 24px 28px", textAlign: "center" }}>
+            <div className="px-4 pb-7 pt-8 text-center md:pt-10">
                 <div
                     className="uppercase"
                     style={{
@@ -144,21 +141,17 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     {formatKickoff(match.utcDate, match.status)}
                 </div>
                 <div
-                    className="grid"
+                    className="mx-auto mt-6 grid max-w-[640px] items-center gap-2 sm:gap-8"
                     style={{
                         gridTemplateColumns: "1fr auto 1fr",
-                        alignItems: "center",
-                        gap: 32,
-                        maxWidth: 640,
-                        margin: "24px auto 0",
                     }}
                 >
                     <TeamHero team={match.homeTeam} wdl={homeWDL} form={homeResults} />
                     {isFinished && regHome !== null ? (
                         <div>
                             <div
-                                className="font-display"
-                                style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1, color: "#0B0F0A" }}
+                                className="font-display text-3xl sm:text-[40px]"
+                                style={{ fontWeight: 800, letterSpacing: -1, color: "#0B0F0A" }}
                             >
                                 {regHome}–{regAway}
                             </div>
@@ -190,14 +183,14 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 </div>
             </div>
 
-            <div style={{ maxWidth: 780, margin: "0 auto", padding: "0 24px 40px" }}>
+            <div className="mx-auto max-w-[780px] px-4 pb-10 md:px-6">
                 {/* Score picker */}
                 <div
+                    className="p-5 md:p-6"
                     style={{
                         background: "#fff",
                         border: "1px solid #E4E1D6",
                         borderRadius: 10,
-                        padding: 24,
                         boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(15,25,15,0.06)",
                     }}
                 >
@@ -215,10 +208,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         {t("match.yourPrediction")}
                     </div>
 
-                    <div
-                        className="grid"
-                        style={{ gridTemplateColumns: "1fr 1fr", gap: 20 }}
-                    >
+                    <div className="grid grid-cols-2 gap-3 sm:gap-5">
                         <Stepper
                             value={h}
                             onChange={setH}
@@ -235,7 +225,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
 
                     {!locked && (
                         <div
-                            className="flex items-center justify-between"
+                            className="flex flex-wrap items-center justify-between gap-2"
                             style={{
                                 marginTop: 20,
                                 padding: "12px 14px",
@@ -362,13 +352,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 {/* The Tape: Form + H2H */}
                 <div style={{ marginTop: 24 }}>
                     <SectionHead title={t("match.tape")} chip={t("match.formH2H")} />
-                    <div
-                        className="grid"
-                        style={{
-                            gridTemplateColumns: "1fr 1fr",
-                            gap: 12,
-                        }}
-                    >
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <FormTile team={match.homeTeam} form={homeForm} />
                         <FormTile team={match.awayTeam} form={awayForm} />
                     </div>
@@ -403,28 +387,24 @@ function TeamHero({
             style={{ gap: 12, order: reverse ? 1 : 0 }}
         >
             <div
+                className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px]"
                 style={{
-                    width: 68,
-                    height: 68,
                     background: "#F4F2EC",
                     borderRadius: 6,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
                     border: "1px solid #E4E1D6",
                 }}
             >
                 {team.crest ? (
-                    <Image src={team.crest} alt={team.name ?? "Team"} width={48} height={48} style={{ objectFit: "contain" }} />
+                    <Image src={team.crest} alt={team.name ?? "Team"} width={48} height={48} className="w-[38px] h-[38px] sm:w-12 sm:h-12" style={{ objectFit: "contain" }} />
                 ) : (
-                    <span className="font-display" style={{ fontSize: 24, fontWeight: 800 }}>
+                    <span className="font-display text-lg sm:text-2xl" style={{ fontWeight: 800 }}>
                         {(team.tla || team.name || "?").slice(0, 2)}
                     </span>
                 )}
             </div>
             <div
-                className="font-display"
-                style={{ fontSize: 20, fontWeight: 700, textAlign: "center" }}
+                className="font-display text-base sm:text-xl"
+                style={{ fontWeight: 700, textAlign: "center" }}
             >
                 {team.name}
             </div>

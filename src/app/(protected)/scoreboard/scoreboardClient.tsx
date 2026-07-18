@@ -61,8 +61,8 @@ export default function ScoreBoardClient({
                         {t("scoreboard.label")}
                     </div>
                     <h1
-                        className="font-display"
-                        style={{ fontSize: 36, fontWeight: 700, letterSpacing: -0.8, marginTop: 6 }}
+                        className="font-display text-[28px] sm:text-[36px]"
+                        style={{ fontWeight: 700, letterSpacing: -0.8, marginTop: 6 }}
                     >
                         {t("scoreboard.heading")}
                     </h1>
@@ -71,7 +71,7 @@ export default function ScoreBoardClient({
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     {/* segmented control */}
                     <div
                         className="flex"

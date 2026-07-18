@@ -15,7 +15,7 @@ export default function HomeClient({ competitions }: Props) {
     const t = useTranslations();
 
     return (
-        <div className="w-full" style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 24px 48px" }}>
+        <div className="mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 sm:px-6 md:pt-8">
             {/* heading */}
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4" style={{ marginBottom: 32 }}>
                 <div>
@@ -26,8 +26,8 @@ export default function HomeClient({ competitions }: Props) {
                         {t("dashboard.matchdayLabel")}
                     </div>
                     <h1
-                        className="font-display"
-                        style={{ fontSize: 36, fontWeight: 700, letterSpacing: -0.8, marginTop: 6 }}
+                        className="font-display text-[28px] sm:text-[36px]"
+                        style={{ fontWeight: 700, letterSpacing: -0.8, marginTop: 6 }}
                     >
                         {t("dashboard.heading")}
                     </h1>
@@ -40,10 +40,9 @@ export default function HomeClient({ competitions }: Props) {
 
             {/* grid */}
             <div
-                className="grid"
+                className="grid gap-4"
                 style={{
-                    gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-                    gap: 16,
+                    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 200px), 1fr))",
                 }}
             >
                 {competitions.map((c) => (

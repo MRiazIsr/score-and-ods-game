@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, Architects_Daughter, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
@@ -27,6 +27,12 @@ const jetbrainsMono = JetBrains_Mono({
     subsets: ["latin"],
     weight: ["400", "500", "600", "700"],
 });
+
+export const viewport: Viewport = {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+};
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("meta");

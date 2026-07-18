@@ -66,8 +66,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
             {/* podium */}
             {top3.length > 0 && (
                 <div
-                    className="grid items-end"
-                    style={{ gridTemplateColumns: "1fr 1.2fr 1fr", gap: 10 }}
+                    className="grid items-end gap-1.5 sm:gap-2.5"
+                    style={{ gridTemplateColumns: "1fr 1.2fr 1fr" }}
                 >
                     {podiumOrder.map((p, i) => {
                         const actualRank = entries.findIndex((e) => e.userId === p.userId) + 1;
@@ -104,7 +104,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                     {p.points.toLocaleString()}
                                 </div>
                                 <div
-                                    className="flex items-center justify-center font-display"
+                                    className="flex items-center justify-center font-display text-2xl sm:text-[32px]"
                                     style={{
                                         height: heights[i],
                                         marginTop: 10,
@@ -114,7 +114,6 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         borderTopRightRadius: 6,
                                         borderBottom: "none",
                                         color: actualRank === 1 ? "#fff" : "#0B0F0A",
-                                        fontSize: 32,
                                         fontWeight: 700,
                                     }}
                                 >
@@ -295,7 +294,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                     </span>
                                 </div>
                                 <div
-                                    className="flex gap-4 text-ink2"
+                                    className="flex flex-wrap gap-x-4 gap-y-1 text-ink2"
                                     style={{ marginTop: 6, paddingLeft: 54, fontSize: 11 }}
                                 >
                                     <span>{t("scoreboard.statsExact", { count: entry.predictedCount })}</span>

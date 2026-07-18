@@ -55,39 +55,14 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                         key={`${r.matchId}-${i}`}
                         title={tip}
                         style={{
-                            position: "relative",
-                            display: "inline-flex",
                             width: dotSize,
                             height: dotSize,
+                            borderRadius: 999,
+                            background: COLORS[r.result],
+                            display: "inline-block",
+                            cursor: "default",
                         }}
-                    >
-                        <span
-                            style={{
-                                width: dotSize,
-                                height: dotSize,
-                                borderRadius: 999,
-                                background: COLORS[r.result],
-                                display: "inline-block",
-                                cursor: "default",
-                            }}
-                        />
-                        {r.decidedBy && (
-                            <span
-                                style={{
-                                    position: "absolute",
-                                    top: -6,
-                                    right: -6,
-                                    fontSize: 7,
-                                    fontWeight: 700,
-                                    color: "#4A5148",
-                                    lineHeight: 1,
-                                    pointerEvents: "none",
-                                }}
-                            >
-                                {r.decidedBy}
-                            </span>
-                        )}
-                    </span>
+                    />
                 );
             })}
         </div>

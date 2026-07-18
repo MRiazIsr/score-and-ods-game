@@ -32,8 +32,8 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
                     {label}
                 </div>
                 <div
-                    className="font-display"
-                    style={{ fontSize: 44, fontWeight: 700, marginTop: 4, letterSpacing: -1 }}
+                    className="font-display text-[34px] sm:text-[44px]"
+                    style={{ fontWeight: 700, marginTop: 4, letterSpacing: -1 }}
                 >
                     {value}
                 </div>
@@ -62,8 +62,8 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
                 {label}
             </div>
             <div
-                className="font-display"
-                style={{ fontSize: 30, fontWeight: 700, marginTop: 4, letterSpacing: -0.8 }}
+                className="font-display text-[26px] sm:text-[30px]"
+                style={{ fontWeight: 700, marginTop: 4, letterSpacing: -0.8 }}
             >
                 {value}
             </div>

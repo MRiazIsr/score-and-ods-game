@@ -24,7 +24,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
         <div className="min-h-screen bg-paper">
             <div className="grid min-h-screen md:grid-cols-[1.05fr_1fr] grid-cols-1 items-stretch">
                     {/* form panel */}
-                    <section className="flex flex-col min-h-screen" style={{ padding: "32px 40px" }}>
+                    <section className="flex flex-col min-h-screen px-5 py-8 md:px-10">
                         <div className="flex items-center justify-between">
                             <Link href="/" aria-label={t("aria.back")}>
                                 <AppLogo />
@@ -52,9 +52,8 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                                 {eyebrow}
                             </div>
                             <h1
-                                className="font-hand"
+                                className="font-hand text-[40px] sm:text-[56px]"
                                 style={{
-                                    fontSize: 56,
                                     lineHeight: 0.95,
                                     letterSpacing: -1.8,
                                     marginTop: 10,

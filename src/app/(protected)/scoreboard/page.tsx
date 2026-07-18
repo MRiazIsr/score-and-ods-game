@@ -17,10 +17,7 @@ export default async function ScoreboardPage() {
   const defaultCompetitionId = CompetitionsEntity.competitionsIds.ENGLISH_PREMIER_LEAGUE_ID;
 
   return (
-    <div
-      className="w-full"
-      style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 24px 48px" }}
-    >
+    <div className="mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 sm:px-6 md:pt-8">
       <ScoreboardClient
         competitions={competitions}
         defaultCompetitionId={defaultCompetitionId}

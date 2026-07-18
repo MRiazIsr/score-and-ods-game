@@ -37,7 +37,7 @@ export default function LoginForm() {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={t("sub")}
             footer={
-                <div className="flex items-center justify-between" style={{ fontSize: 12 }}>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style={{ fontSize: 12 }}>
                     <Link
                         href="/forgot-password"
                         className="text-ink2 hover:text-ink"
