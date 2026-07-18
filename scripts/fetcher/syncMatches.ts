@@ -21,7 +21,7 @@ function normalizeStatus(s: string): MatchStatus {
  * Pulls all matches for the competition+season from the API,
  * upserts teams (defensive — in case new teams appear),
  * upserts matches,
- * and awards points on any FINISHED matches whose predictions are still unscored.
+ * and reconciles points on any FINISHED matches against their regulation-time score (scoring new predictions and re-scoring on score/rules drift).
  */
 export async function syncMatches(
     api: AxiosInstance,

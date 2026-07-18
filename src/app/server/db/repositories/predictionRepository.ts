@@ -197,7 +197,7 @@ export const predictionRepository = {
         const now = new Date();
         let scored = 0;
         let rescored = 0;
-        const updates = [];
+        const updates: ReturnType<typeof prisma.userPrediction.update>[] = [];
 
         for (const p of preds) {
             const isFresh = p.pointsAwarded === null;

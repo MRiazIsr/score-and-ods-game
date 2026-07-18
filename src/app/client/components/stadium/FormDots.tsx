@@ -47,20 +47,47 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                 />
             ))}
             {ordered.map((r, i) => {
-                const tip = `${r.isHome ? "vs" : "@"} ${r.opponent} · ${r.scored}–${r.conceded} · ${r.result}`;
+                const tip = `${r.isHome ? "vs" : "@"} ${r.opponent} · ${r.scored}–${r.conceded} · ${r.result}${
+                    r.decidedBy ? ` · ${r.decidedBy === "P" ? "pens" : "a.e.t."}` : ""
+                }`;
                 return (
                     <span
                         key={`${r.matchId}-${i}`}
                         title={tip}
                         style={{
+                            position: "relative",
+                            display: "inline-flex",
                             width: dotSize,
                             height: dotSize,
-                            borderRadius: 999,
-                            background: COLORS[r.result],
-                            display: "inline-block",
-                            cursor: "default",
                         }}
-                    />
+                    >
+                        <span
+                            style={{
+                                width: dotSize,
+                                height: dotSize,
+                                borderRadius: 999,
+                                background: COLORS[r.result],
+                                display: "inline-block",
+                                cursor: "default",
+                            }}
+                        />
+                        {r.decidedBy && (
+                            <span
+                                style={{
+                                    position: "absolute",
+                                    top: -6,
+                                    right: -6,
+                                    fontSize: 7,
+                                    fontWeight: 700,
+                                    color: "#4A5148",
+                                    lineHeight: 1,
+                                    pointerEvents: "none",
+                                }}
+                            >
+                                {r.decidedBy}
+                            </span>
+                        )}
+                    </span>
                 );
             })}
         </div>

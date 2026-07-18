@@ -64,6 +64,21 @@ function useOutcomeLabel() {
 
 export default function MatchDetailClient({ match, season, homeForm, awayForm, crowd, h2h }: MatchDetailClientProps) {
     const t = useTranslations();
+    const regHome = match.score.regularTime.home ?? match.score.fullTime.home;
+    const regAway = match.score.regularTime.away ?? match.score.fullTime.away;
+    const pen = match.score.penalties;
+    const ftH = match.score.fullTime.home;
+    const ftA = match.score.fullTime.away;
+    const afterEtHome = ftH !== null ? ftH - (pen?.home ?? 0) : null;
+    const afterEtAway = ftA !== null ? ftA - (pen?.away ?? 0) : null;
+    const isFinished = match.status === "FINISHED";
+    const showAfterEt =
+        isFinished &&
+        match.score.duration !== "REGULAR" &&
+        afterEtHome !== null &&
+        afterEtAway !== null &&
+        (afterEtHome !== regHome || afterEtAway !== regAway);
+    const showPenalties = isFinished && pen !== null && pen.home !== null && pen.away !== null;
     const formatKickoff = useFormatKickoff();
     const outcomeLabel = useOutcomeLabel();
     const initialH = match.predictedScore?.isPredicted ? match.predictedScore.home : 1;
@@ -139,12 +154,24 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     }}
                 >
                     <TeamHero team={match.homeTeam} wdl={homeWDL} form={homeResults} />
-                    {match.status === "FINISHED" && match.score.fullTime.home !== null ? (
-                        <div
-                            className="font-display"
-                            style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1, color: "#0B0F0A" }}
-                        >
-                            {match.score.fullTime.home}–{match.score.fullTime.away}
+                    {isFinished && regHome !== null ? (
+                        <div>
+                            <div
+                                className="font-display"
+                                style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1, color: "#0B0F0A" }}
+                            >
+                                {regHome}–{regAway}
+                            </div>
+                            {showAfterEt && (
+                                <div style={{ fontSize: 11, color: "#4A5148", marginTop: 4 }}>
+                                    {t("match.afterExtraTime", { home: afterEtHome!, away: afterEtAway! })}
+                                </div>
+                            )}
+                            {showPenalties && (
+                                <div style={{ fontSize: 11, color: "#4A5148", marginTop: 2 }}>
+                                    {t("match.penaltyShootout", { home: pen!.home!, away: pen!.away! })}
+                                </div>
+                            )}
                         </div>
                     ) : (
                         <div
@@ -524,7 +551,7 @@ function H2HTile({
                                 {m.awayTeam.id === homeTeam.id ? homeTeam.name : awayTeam.name}
                             </span>
                             <span className="font-display" style={{ fontWeight: 700 }}>
-                                {m.score.fullTime.home}–{m.score.fullTime.away}
+                                {m.score.regularTime.home ?? m.score.fullTime.home}–{m.score.regularTime.away ?? m.score.fullTime.away}
                             </span>
                         </div>
                     ))}

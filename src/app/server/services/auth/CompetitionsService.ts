@@ -15,6 +15,7 @@ export interface TeamFormResult {
     result: "W" | "D" | "L";
     scored: number;
     conceded: number;
+    decidedBy: "P" | "OT" | null;
 }
 
 export class CompetitionsService {
@@ -199,6 +200,7 @@ export class CompetitionsService {
                 result,
                 scored,
                 conceded,
+                decidedBy: m.duration === "PENALTY_SHOOTOUT" ? "P" : m.duration === "EXTRA_TIME" ? "OT" : null,
             });
         }
         return out;
@@ -237,6 +239,7 @@ export class CompetitionsService {
                     result,
                     scored,
                     conceded,
+                    decidedBy: m.duration === "PENALTY_SHOOTOUT" ? "P" : m.duration === "EXTRA_TIME" ? "OT" : null,
                 });
             }
             out[teamId] = list;
