@@ -40,6 +40,11 @@ export type MatchUpsertInput = {
     awayScoreFt?: number | null;
     homeScoreHt?: number | null;
     awayScoreHt?: number | null;
+    homeScoreReg?: number | null;
+    awayScoreReg?: number | null;
+    homeScorePen?: number | null;
+    awayScorePen?: number | null;
+    duration?: string | null;
     rawData?: Prisma.InputJsonValue | null;
 };
 
