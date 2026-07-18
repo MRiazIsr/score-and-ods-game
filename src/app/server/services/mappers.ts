@@ -54,9 +54,14 @@ export function toApiMatch(
         awayTeam: toApiTeam(m.awayTeam),
         score: {
             winner: null,
-            duration: "REGULAR",
+            duration: m.duration ?? "REGULAR",
             fullTime: { home: m.homeScoreFt ?? null, away: m.awayScoreFt ?? null },
             halfTime: { home: m.homeScoreHt ?? null, away: m.awayScoreHt ?? null },
+            regularTime: { home: m.homeScoreReg ?? null, away: m.awayScoreReg ?? null },
+            penalties:
+                m.homeScorePen === null && m.awayScorePen === null
+                    ? null
+                    : { home: m.homeScorePen ?? null, away: m.awayScorePen ?? null },
         },
         competition,
         season: {

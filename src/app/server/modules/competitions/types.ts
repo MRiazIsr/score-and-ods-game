@@ -49,6 +49,8 @@ interface Score {
     duration: string;
     fullTime: ScoreDetail;
     halfTime: ScoreDetail;
+    regularTime: ScoreDetail;
+    penalties: ScoreDetail | null;
 }
 
 interface Odds {
