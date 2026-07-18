@@ -34,6 +34,8 @@ export interface ApiMatchScore {
     duration: string;
     fullTime: { home: number | null; away: number | null };
     halfTime: { home: number | null; away: number | null };
+    regularTime?: { home: number | null; away: number | null } | null;
+    penalties?: { home: number | null; away: number | null } | null;
 }
 
 export interface ApiMatch {

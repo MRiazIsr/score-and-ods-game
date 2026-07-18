@@ -77,31 +77,46 @@ export async function syncMatches(
             awayScoreFt: m.score.fullTime.away ?? null,
             homeScoreHt: m.score.halfTime.home ?? null,
             awayScoreHt: m.score.halfTime.away ?? null,
+            homeScoreReg: m.score.regularTime?.home ?? m.score.fullTime.home ?? null,
+            awayScoreReg: m.score.regularTime?.away ?? m.score.fullTime.away ?? null,
+            homeScorePen: m.score.penalties?.home ?? null,
+            awayScorePen: m.score.penalties?.away ?? null,
+            duration: m.score.duration ?? null,
             rawData: m as unknown as Prisma.InputJsonValue,
         })),
     );
 
     console.log(`[syncMatches ${competitionId}] upserted ${data.matches.length} matches`);
 
-    // Award points for FINISHED matches whose predictions are unscored.
+    // (Re)score FINISHED matches against regulation time (90'+stoppage), never ET/penalties.
     const finished = data.matches.filter(
         (m) =>
             normalizeStatus(m.status) === "FINISHED" &&
-            m.score.fullTime.home !== null &&
-            m.score.fullTime.away !== null,
+            (m.score.regularTime?.home ?? m.score.fullTime.home) !== null &&
+            (m.score.regularTime?.away ?? m.score.fullTime.away) !== null,
     );
-    let totalAwarded = 0;
+    let totalScored = 0;
+    let totalRescored = 0;
     for (const m of finished) {
-        const awarded = await predictionRepository.awardPointsForFinishedMatch(
+        const regHome = (m.score.regularTime?.home ?? m.score.fullTime.home)!;
+        const regAway = (m.score.regularTime?.away ?? m.score.fullTime.away)!;
+        const { scored, rescored } = await predictionRepository.reconcilePointsForFinishedMatch(
             m.id,
-            m.score.fullTime.home!,
-            m.score.fullTime.away!,
+            regHome,
+            regAway,
         );
-        totalAwarded += awarded;
+        totalScored += scored;
+        totalRescored += rescored;
+        if (scored > 0 || rescored > 0) {
+            const ft = `${m.score.fullTime.home}:${m.score.fullTime.away}`;
+            console.log(
+                `[score ${m.id}] reg=${regHome}:${regAway} (${m.score.duration}, ft=${ft}) · scored ${scored}, rescored ${rescored}`,
+            );
+        }
     }
-    if (totalAwarded > 0) {
+    if (totalScored > 0 || totalRescored > 0) {
         console.log(
-            `[syncMatches ${competitionId}] awarded points on ${totalAwarded} pending predictions`,
+            `[syncMatches ${competitionId}] scored ${totalScored}, rescored ${totalRescored} predictions`,
         );
     }
 
