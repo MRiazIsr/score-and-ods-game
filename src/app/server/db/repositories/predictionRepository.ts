@@ -1,6 +1,6 @@
 import type { UserPrediction } from "@prisma/client";
 import { prisma } from "../client";
-import { calculatePoints } from "@/app/server/services/ScoringService";
+import { scorePrediction, RULES_VERSION } from "@/app/server/services/ScoringService";
 
 export type PredictionWithMatch = UserPrediction & {
     match: { utcDate: Date; status: string };
@@ -147,49 +147,90 @@ export const predictionRepository = {
             },
             include: {
                 match: {
-                    select: { homeScoreFt: true, awayScoreFt: true },
+                    select: {
+                        homeScoreFt: true,
+                        awayScoreFt: true,
+                        homeScoreReg: true,
+                        awayScoreReg: true,
+                    },
                 },
             },
         });
         return rows.map((r) => ({
             userId: r.userId,
             predicted: { home: r.homeScore, away: r.awayScore },
-            actual: { home: r.match.homeScoreFt!, away: r.match.awayScoreFt!  },
+            actual: {
+                home: r.match.homeScoreReg ?? r.match.homeScoreFt!,
+                away: r.match.awayScoreReg ?? r.match.awayScoreFt!,
+            },
             pointsAwarded: r.pointsAwarded,
         }));
     },
 
     /**
-     * After a match becomes FINISHED, compute points for every prediction where
-     * points_awarded IS NULL and apply as a batched transaction.
+     * Reconcile points for a FINISHED match against its regulation-time score.
+     * Content-based idempotency: (re)scores a prediction when it is unscored,
+     * when the regulation score it was scored against has drifted, or when the
+     * rules version changed. Writes the audit columns on every (re)score.
      *
-     * Returns count of updated rows.
+     * Returns counts of freshly-scored and re-scored predictions.
      */
-    async awardPointsForFinishedMatch(
+    async reconcilePointsForFinishedMatch(
         matchId: number,
-        actualHome: number,
-        actualAway: number,
-    ): Promise<number> {
-        const pending = await prisma.userPrediction.findMany({
-            where: { matchId, pointsAwarded: null },
-            select: { id: true, homeScore: true, awayScore: true },
+        regHome: number,
+        regAway: number,
+        rulesVersion: number = RULES_VERSION,
+    ): Promise<{ scored: number; rescored: number }> {
+        const preds = await prisma.userPrediction.findMany({
+            where: { matchId },
+            select: {
+                id: true,
+                homeScore: true,
+                awayScore: true,
+                pointsAwarded: true,
+                scoredActualHome: true,
+                scoredActualAway: true,
+                rulesVersion: true,
+            },
         });
-        if (pending.length === 0) return 0;
 
-        await prisma.$transaction(
-            pending.map((p) =>
+        const now = new Date();
+        let scored = 0;
+        let rescored = 0;
+        const updates = [];
+
+        for (const p of preds) {
+            const isFresh = p.pointsAwarded === null;
+            const drift =
+                p.scoredActualHome !== regHome ||
+                p.scoredActualAway !== regAway ||
+                p.rulesVersion !== rulesVersion;
+            if (!isFresh && !drift) continue;
+
+            const { points, rule } = scorePrediction(
+                { home: p.homeScore, away: p.awayScore },
+                { home: regHome, away: regAway },
+            );
+            if (isFresh) scored++;
+            else rescored++;
+
+            updates.push(
                 prisma.userPrediction.update({
                     where: { id: p.id },
                     data: {
-                        pointsAwarded: calculatePoints(
-                            { home: p.homeScore, away: p.awayScore },
-                            { home: actualHome, away: actualAway },
-                        ),
+                        pointsAwarded: points,
+                        pointsRule: rule,
+                        scoredActualHome: regHome,
+                        scoredActualAway: regAway,
+                        rulesVersion,
+                        scoredAt: now,
                     },
                 }),
-            ),
-        );
-        return pending.length;
+            );
+        }
+
+        if (updates.length > 0) await prisma.$transaction(updates);
+        return { scored, rescored };
     },
 
     /**
