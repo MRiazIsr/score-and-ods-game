@@ -10,39 +10,53 @@ export const SCORING_RULES = {
     miss: 0,
 } as const;
 
+/**
+ * Version of SCORING_RULES + calculation semantics. Bump manually whenever the
+ * rules or scorePrediction logic change so awards can be re-reconciled.
+ */
+export const RULES_VERSION = 1;
+
 export type PointBreakdown = "exact" | "goalDiff" | "outcome" | "miss";
 
+export interface ScoringResult {
+    points: number;
+    rule: PointBreakdown;
+}
+
 /**
- * Pure function — given a predicted and actual score, return points awarded.
+ * Pure function — given a predicted and actual score, return the points AND the
+ * rule that produced them, always consistent (single source of truth).
  *
- * Rules:
- *   - Exact score:        3 points
- *   - Correct goal diff:  2 points
- *   - Correct winner:     1 point
- *   - Miss:               0 points
+ * Rules (checked most-valuable first):
+ *   - Exact score:        3 points (exact)
+ *   - Correct goal diff:  2 points (goalDiff)
+ *   - Correct winner:     1 point  (outcome)
+ *   - Miss:               0 points (miss)
  */
-export function calculatePoints(predicted: ScoreTuple, actual: ScoreTuple): number {
+export function scorePrediction(predicted: ScoreTuple, actual: ScoreTuple): ScoringResult {
     if (predicted.home === actual.home && predicted.away === actual.away) {
-        return SCORING_RULES.exact;
+        return { points: SCORING_RULES.exact, rule: "exact" };
     }
     if (predicted.home - predicted.away === actual.home - actual.away) {
-        return SCORING_RULES.goalDiff;
+        return { points: SCORING_RULES.goalDiff, rule: "goalDiff" };
     }
     const pOutcome = Math.sign(predicted.home - predicted.away);
     const aOutcome = Math.sign(actual.home - actual.away);
     if (pOutcome === aOutcome) {
-        return SCORING_RULES.outcome;
+        return { points: SCORING_RULES.outcome, rule: "outcome" };
     }
-    return SCORING_RULES.miss;
+    return { points: SCORING_RULES.miss, rule: "miss" };
 }
 
+/** Back-compat wrapper — points only. */
+export function calculatePoints(predicted: ScoreTuple, actual: ScoreTuple): number {
+    return scorePrediction(predicted, actual).points;
+}
+
+/** Back-compat wrapper — rule only. */
 export function pointsBreakdown(
     predicted: ScoreTuple,
     actual: ScoreTuple,
 ): PointBreakdown {
-    if (predicted.home === actual.home && predicted.away === actual.away) return "exact";
-    if (predicted.home - predicted.away === actual.home - actual.away) return "goalDiff";
-    const pOutcome = Math.sign(predicted.home - predicted.away);
-    const aOutcome = Math.sign(actual.home - actual.away);
-    return pOutcome === aOutcome ? "outcome" : "miss";
+    return scorePrediction(predicted, actual).rule;
 }
