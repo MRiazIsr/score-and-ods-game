@@ -320,6 +320,8 @@
         "liveResultPending": "Live · result pending",
         "lockedPick": "Your locked-in pick: {home}–{away}",
         "lockedInBadge": "Locked in {home}–{away}",
+        "afterExtraTime": "after extra time {home}–{away}",
+        "penaltyShootout": "penalties {home}–{away}",
         "pickPending": "Your pick: {home}–{away} · result pending",
         "noRecentForm": "No recent form",
         "updatePickShort": "Update · {home}–{away}",

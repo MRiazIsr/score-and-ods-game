@@ -160,9 +160,24 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
     const live = isLive(match);
     const finished = isFinished(match);
 
-    const ftHome = match.score.fullTime.home;
-    const ftAway = match.score.fullTime.away;
-    const hasResult = ftHome !== null && ftAway !== null;
+    const regHome = match.score.regularTime.home ?? match.score.fullTime.home;
+    const regAway = match.score.regularTime.away ?? match.score.fullTime.away;
+    const hasResult = regHome !== null && regAway !== null;
+
+    // Secondary line for finished non-REGULAR matches (extra time / penalties).
+    const pen = match.score.penalties;
+    const ftH = match.score.fullTime.home;
+    const ftA = match.score.fullTime.away;
+    const afterEtHome = ftH !== null ? ftH - (pen?.home ?? 0) : null;
+    const afterEtAway = ftA !== null ? ftA - (pen?.away ?? 0) : null;
+    const showAfterEt =
+        finished &&
+        match.score.duration !== "REGULAR" &&
+        afterEtHome !== null &&
+        afterEtAway !== null &&
+        (afterEtHome !== regHome || afterEtAway !== regAway);
+    const showPenalties =
+        finished && pen !== null && pen.home !== null && pen.away !== null;
 
     const [homeScore, setHomeScore] = useState<number>(match.predictedScore?.home ?? 0);
     const [awayScore, setAwayScore] = useState<number>(match.predictedScore?.away ?? 0);
@@ -203,9 +218,9 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     className="font-display flex items-center"
                     style={{ gap: 8, fontSize: 24, fontWeight: 700, color: "#0B0F0A" }}
                 >
-                    <span>{ftHome}</span>
+                    <span>{regHome}</span>
                     <span style={{ color: "#4A5148" }}>–</span>
-                    <span>{ftAway}</span>
+                    <span>{regAway}</span>
                 </div>
             );
         }
@@ -242,7 +257,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
             if (finished && match.predictedScore?.isPredicted) {
                 const pts = calculatePoints(
                     { home: match.predictedScore.home, away: match.predictedScore.away },
-                    { home: ftHome ?? 0, away: ftAway ?? 0 },
+                    { home: regHome ?? 0, away: regAway ?? 0 },
                 );
                 const positive = pts > 0;
                 return (
@@ -503,7 +518,19 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         form={homeForm}
                         align="left"
                     />
-                    <div className="flex items-center justify-center">{center}</div>
+                    <div className="flex flex-col items-center justify-center">
+                        {center}
+                        {showAfterEt && (
+                            <span style={{ fontSize: 10, color: "#4A5148", marginTop: 2 }}>
+                                {t("match.afterExtraTime", { home: afterEtHome!, away: afterEtAway! })}
+                            </span>
+                        )}
+                        {showPenalties && (
+                            <span style={{ fontSize: 10, color: "#4A5148", marginTop: 2 }}>
+                                {t("match.penaltyShootout", { home: pen!.home!, away: pen!.away! })}
+                            </span>
+                        )}
+                    </div>
                     <TeamRow
                         name={match.awayTeam.shortName || match.awayTeam.name}
                         tla={match.awayTeam.tla}

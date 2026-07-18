@@ -320,6 +320,8 @@
         "liveResultPending": "В эфире · ждём результат",
         "lockedPick": "Зафиксированный прогноз: {home}–{away}",
         "lockedInBadge": "Зафиксировано {home}–{away}",
+        "afterExtraTime": "после доп. времени {home}–{away}",
+        "penaltyShootout": "по пенальти {home}–{away}",
         "pickPending": "Ваш прогноз: {home}–{away} · ждём результат",
         "noRecentForm": "Нет последних результатов",
         "updatePickShort": "Обновить · {home}–{away}",
