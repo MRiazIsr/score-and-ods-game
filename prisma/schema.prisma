@@ -135,6 +135,11 @@ model Match {
   awayScoreFt   Int?        @map("away_score_ft")
   homeScoreHt   Int?        @map("home_score_ht")
   awayScoreHt   Int?        @map("away_score_ht")
+  homeScoreReg  Int?        @map("home_score_reg")
+  awayScoreReg  Int?        @map("away_score_reg")
+  homeScorePen  Int?        @map("home_score_pen")
+  awayScorePen  Int?        @map("away_score_pen")
+  duration      String?     @db.VarChar(32)
   rawData       Json?       @map("raw_data")
   lastSyncedAt  DateTime?   @map("last_synced_at")
   createdAt     DateTime    @default(now()) @map("created_at")
@@ -153,14 +158,19 @@ model Match {
 }
 
 model UserPrediction {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @map("user_id") @db.Uuid
-  matchId       Int      @map("match_id")
-  homeScore     Int      @map("home_score")
-  awayScore     Int      @map("away_score")
-  pointsAwarded Int?     @map("points_awarded")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  matchId          Int       @map("match_id")
+  homeScore        Int       @map("home_score")
+  awayScore        Int       @map("away_score")
+  pointsAwarded    Int?      @map("points_awarded")
+  pointsRule       String?   @map("points_rule") @db.VarChar(16)
+  scoredActualHome Int?      @map("scored_actual_home")
+  scoredActualAway Int?      @map("scored_actual_away")
+  rulesVersion     Int?      @map("rules_version")
+  scoredAt         DateTime? @map("scored_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
