@@ -95,9 +95,20 @@ export async function syncMatches(
             (m.score.regularTime?.home ?? m.score.fullTime.home) !== null &&
             (m.score.regularTime?.away ?? m.score.fullTime.away) !== null,
     );
+    // The whole season stays FINISHED forever, so almost every reconcile is a no-op.
+    // One query up front narrows the loop to the matches that really have work.
+    const needsScoring = await predictionRepository.findMatchIdsNeedingScoring(
+        finished.map((m) => ({
+            matchId: m.id,
+            regHome: (m.score.regularTime?.home ?? m.score.fullTime.home)!,
+            regAway: (m.score.regularTime?.away ?? m.score.fullTime.away)!,
+        })),
+    );
+
     let totalScored = 0;
     let totalRescored = 0;
     for (const m of finished) {
+        if (!needsScoring.has(m.id)) continue;
         const regHome = (m.score.regularTime?.home ?? m.score.fullTime.home)!;
         const regAway = (m.score.regularTime?.away ?? m.score.fullTime.away)!;
         const { scored, rescored } = await predictionRepository.reconcilePointsForFinishedMatch(

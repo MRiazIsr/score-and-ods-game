@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
@@ -7,55 +8,54 @@ import { getSession } from "@/app/actions/auth";
 import LeaguesClient, { type LeagueSummary } from "./leaguesClient";
 import type { Match } from "@/app/server/modules/competitions/types";
 
-export const revalidate = 300;
+// Per-user dynamic route: getSession() reads cookies, so this never renders statically.
 
-const UPCOMING_STATUSES = new Set(["SCHEDULED", "TIMED"]);
+const NEXT_FIXTURES_LIMIT = 4;
 
-export default async function LeaguesPage() {
-    const session = await getSession();
-    const userId = session.user?.userId;
+/**
+ * The blank-team-name guard below runs in JS, after the DB has already applied its
+ * limit — so fetch a small surplus and let the guard drop from it. Taking exactly
+ * NEXT_FIXTURES_LIMIT rows would render a short list whenever one of them is filtered.
+ */
+const NEXT_FIXTURES_FETCH = NEXT_FIXTURES_LIMIT + 2;
 
-    const leagues: LeagueSummary[] = [];
+async function buildLeagueSummary(cid: number, userId: string): Promise<LeagueSummary | null> {
+    const comp = await competitionRepository.findByIdWithActiveSeason(cid);
+    if (!comp) return null;
 
-    for (const cid of CompetitionsEntity.competitionsIdArray) {
-        const comp = await competitionRepository.findByIdWithActiveSeason(cid);
-        if (!comp) continue;
+    if (!comp.activeSeason) {
+        return {
+            competition: toApiCompetition(comp, []),
+            fixturesCount: 0,
+            userPoints: 0,
+            nextFixtures: [],
+            season: 0,
+        };
+    }
 
-        if (!comp.activeSeason) {
-            leagues.push({
-                competition: toApiCompetition(comp, []),
-                fixturesCount: 0,
-                userPoints: 0,
-                nextFixtures: [],
-                season: 0,
-            });
-            continue;
+    const seasonId = comp.activeSeason.id;
+    const [matchdays, fixturesCount, scheduledDb, preds] = await Promise.all([
+        matchRepository.getMatchdaysForCompetitionSeason(cid, seasonId),
+        matchRepository.countByCompetitionSeason(cid, seasonId),
+        matchRepository.findUpcomingByCompetitionSeason(cid, seasonId, NEXT_FIXTURES_FETCH),
+        predictionRepository.findByUserAndCompetition(userId, cid, seasonId),
+    ]);
+    const apiComp = toApiCompetition(comp, matchdays);
+
+    let userPoints = 0;
+    const predMap = new Map<number, { home: number; away: number }>();
+
+    for (const p of preds) {
+        predMap.set(p.matchId, { home: p.homeScore, away: p.awayScore });
+        if (p.match.status === "FINISHED" && p.pointsAwarded != null) {
+            userPoints += p.pointsAwarded;
         }
+    }
 
-        const matchdays = await matchRepository.getMatchdaysForCompetitionSeason(cid, comp.activeSeason.id);
-        const apiComp = toApiCompetition(comp, matchdays);
-
-        const allMatches = await matchRepository.findByCompetitionSeason(cid, comp.activeSeason.id);
-
-        const scheduledDb = allMatches
-            .filter((m) => UPCOMING_STATUSES.has(m.status) && !!m.homeTeam?.name && !!m.awayTeam?.name)
-            .sort((a, b) => a.utcDate.getTime() - b.utcDate.getTime())
-            .slice(0, 4);
-
-        let userPoints = 0;
-        const predMap = new Map<number, { home: number; away: number }>();
-
-        if (userId) {
-            const preds = await predictionRepository.findByUserAndCompetition(userId, cid, comp.activeSeason.id);
-            for (const p of preds) {
-                predMap.set(p.matchId, { home: p.homeScore, away: p.awayScore });
-                if (p.match.status === "FINISHED" && p.pointsAwarded != null) {
-                    userPoints += p.pointsAwarded;
-                }
-            }
-        }
-
-        const nextFixtures: Match[] = scheduledDb.map((m) => {
+    const nextFixtures: Match[] = scheduledDb
+        .filter((m) => !!m.homeTeam?.name && !!m.awayTeam?.name)
+        .slice(0, NEXT_FIXTURES_LIMIT)
+        .map((m) => {
             const pick = predMap.get(m.id);
             return toApiMatch(
                 m,
@@ -65,14 +65,25 @@ export default async function LeaguesPage() {
             );
         });
 
-        leagues.push({
-            competition: apiComp,
-            fixturesCount: allMatches.length,
-            userPoints,
-            nextFixtures,
-            season: comp.activeSeason.year,
-        });
-    }
+    return {
+        competition: apiComp,
+        fixturesCount,
+        userPoints,
+        nextFixtures,
+        season: comp.activeSeason.year,
+    };
+}
+
+export default async function LeaguesPage() {
+    const session = await getSession();
+    if (!session.isLoggedIn || !session.user?.userId) redirect("/login");
+
+    const userId = session.user.userId;
+
+    const summaries = await Promise.all(
+        CompetitionsEntity.competitionsIdArray.map((cid) => buildLeagueSummary(cid, userId)),
+    );
+    const leagues = summaries.filter((l): l is LeagueSummary => l !== null);
 
     return <LeaguesClient leagues={leagues} />;
 }

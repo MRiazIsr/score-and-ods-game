@@ -168,6 +168,48 @@ export const predictionRepository = {
     },
 
     /**
+     * Batch pre-filter for the hourly fetcher: given every FINISHED match with the
+     * regulation score it would be scored against, return the ids of the ones that
+     * actually have at least one prediction needing a (re)score. One query for a
+     * whole season instead of a no-op round-trip per match.
+     *
+     * The predicate MUST mirror reconcilePointsForFinishedMatch exactly: unscored,
+     * or the regulation score it was scored against drifted, or the rules version
+     * changed. The three audit columns are nullable and `<> value` is NULL (not
+     * true) for a NULL column in SQL, so each is additionally matched as `IS NULL`
+     * — otherwise never-audited rows, the ones that most need scoring, would be
+     * silently filtered out.
+     *
+     * Matches with no predictions simply never appear in the result.
+     */
+    async findMatchIdsNeedingScoring(
+        matches: Array<{ matchId: number; regHome: number; regAway: number }>,
+        rulesVersion: number = RULES_VERSION,
+    ): Promise<Set<number>> {
+        if (matches.length === 0) return new Set();
+
+        const rows = await prisma.userPrediction.findMany({
+            where: {
+                OR: matches.map((m) => ({
+                    matchId: m.matchId,
+                    OR: [
+                        { pointsAwarded: null },
+                        { scoredActualHome: null },
+                        { scoredActualAway: null },
+                        { rulesVersion: null },
+                        { scoredActualHome: { not: m.regHome } },
+                        { scoredActualAway: { not: m.regAway } },
+                        { rulesVersion: { not: rulesVersion } },
+                    ],
+                })),
+            },
+            select: { matchId: true },
+            distinct: ["matchId"],
+        });
+        return new Set(rows.map((r) => r.matchId));
+    },
+
+    /**
      * Reconcile points for a FINISHED match against its regulation-time score.
      * Content-based idempotency: (re)scores a prediction when it is unscored,
      * when the regulation score it was scored against has drifted, or when the
@@ -231,17 +273,5 @@ export const predictionRepository = {
 
         if (updates.length > 0) await prisma.$transaction(updates);
         return { scored, rescored };
-    },
-
-    /**
-     * Reset cached points for a match (e.g. scoring rule change).
-     * Next fetcher run will re-award.
-     */
-    async clearPointsForMatch(matchId: number): Promise<number> {
-        const r = await prisma.userPrediction.updateMany({
-            where: { matchId },
-            data: { pointsAwarded: null },
-        });
-        return r.count;
     },
 };
