@@ -1,119 +1,86 @@
-# ⚽ TJ Score Game
+# Pick The Score
 
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
-![Next.js](https://img.shields.io/badge/Next.js-15.3-black)
-![React](https://img.shields.io/badge/React-19.1.0-61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
-![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4.1-38B2AC)
+Football score-prediction app. Users browse competitions, view fixtures, standings and top scorers, and submit exact-score predictions for upcoming matches. Finished matches are scored automatically and feed a leaderboard.
 
-## 📋 Overview
+Scoring rule (`src/app/server/services/ScoringService.ts`): 3 points for an exact score, 2 for the correct goal difference, 1 for the correct outcome, 0 otherwise. Scores are compared against regulation time.
 
-TJ Score Game is a football prediction application that allows users to browse competitions, view upcoming matches, and make score predictions. The application is built with a modern tech stack including Next.js, React, TypeScript, and TailwindCSS, with data storage in AWS DynamoDB.
+## Tech stack
 
-## 🚀 Features
+- **Framework**: Next.js 15 (App Router, `output: "standalone"`), React 19, TypeScript
+- **Styling**: TailwindCSS 3
+- **i18n**: next-intl (`messages/en.json`, `messages/ru.json`)
+- **Database**: PostgreSQL 16 via Prisma 5
+- **Auth**: iron-session cookie sessions; password (argon2id), Google OAuth, Telegram Login Widget
+- **Data source**: [football-data.org](https://www.football-data.org/) v4 API
+- **Runtime/tooling**: bun (install + build), Node 20 (production runtime)
+- **Hosting**: Docker image on a Hetzner VPS, behind Caddy and Cloudflare
 
-- User authentication and session management using iron-session
-- Browse football competitions with visual cards
-- View upcoming matches for selected competitions
-- Make score predictions for matches
-- Responsive and modern UI with TailwindCSS
-- Backend powered by DynamoDB and serverless functions
+## Local setup
 
-## 🛠️ Tech Stack
-
-- **Frontend**: Next.js 15, React 19, TailwindCSS
-- **Backend**: Next.js API routes, AWS Lambda functions
-- **Database**: AWS DynamoDB
-- **Authentication**: iron-session for cookie-based auth
-- **Deployment**: Ready for Vercel or AWS
-
-## ⚙️ Setup & Installation
-
-### Prerequisites
-
-- Node.js (v18 or later recommended)
-- npm or bun package manager
-- Docker and Docker Compose (for local DynamoDB)
-
-### Installation
-
-1. **Clone the repository**
+Prerequisites: bun, Docker + Docker Compose, Node 20.
 
 ```bash
-git clone https://github.com/your-username/tj-score-game.git
-cd tj-score-game
-```
-
-2. **Install dependencies**
-
-```bash
-npm install
-# or
 bun install
+cp .env.example .env      # then fill in the values
+docker compose up -d      # Postgres 16 on host port 5435
+bunx prisma migrate dev   # apply migrations + generate the client
+bun run dev               # http://localhost:3000
 ```
 
-3. **Environment setup**
+`bun run dev` uses Turbopack; `bun run dev-no-turbo` is the fallback.
 
-Create a `.env` file in the root directory with the following variables:
+### Environment variables
 
-```
-# Session
-SESSION_PASSWORD=your-secure-password-min-32-chars
+See `.env.example` for the authoritative list. Summary:
 
-# AWS Configuration (for local development)
-AWS_REGION=local
-AWS_ACCESS_KEY_ID=dummy
-AWS_SECRET_ACCESS_KEY=dummy
-DYNAMODB_ENDPOINT=http://localhost:8000
+| Variable | Purpose |
+| --- | --- |
+| `SESSION_PASSWORD`, `SESSION_COOKIE_NAME` | iron-session secret and cookie name |
+| `DATABASE_URL` | Postgres connection string (local default points at port 5435) |
+| `API_KEY`, `API_URL` | football-data.org credentials, used by the fetcher |
+| `NEXT_PUBLIC_API_URL` | Client-side API base URL |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth |
+| `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Telegram Login Widget |
+| `HETZNER_OBJECT_STORAGE_*` | S3-compatible bucket config (backups; avatar bucket reserved) |
+| `BACKUP_AGE_PUBLIC_KEY` | age public key used to encrypt DB dumps before upload |
 
-# Football data API
-FOOTBALL_DATA_API_KEY=your-api-key
-```
+Google and Telegram are optional locally — the corresponding buttons degrade to a disabled placeholder when their env vars are absent.
 
-4. **Start local DynamoDB**
+## Scripts
 
-```bash
-docker-compose up -d
-```
+| Script | Does |
+| --- | --- |
+| `dev` / `dev-no-turbo` | Next dev server (with / without Turbopack) |
+| `build` / `start` | Production build / run |
+| `lint` | ESLint (`eslint-config-next`) |
+| `prisma:generate`, `prisma:migrate:dev`, `prisma:migrate:deploy`, `prisma:studio` | Prisma helpers |
+| `fetcher:dev` | Run the fetcher from source via tsx |
+| `fetcher:build` | Bundle the fetcher with esbuild to `dist/fetcher/index.js` |
+| `fetcher:run` | Run the bundled fetcher |
 
-5. **Run the development server**
+## Fetcher
 
-```bash
-npm run dev
-# or with Turbopack
-npm run dev-no-turbo
-```
+`scripts/fetcher/` syncs football-data.org into Postgres: competitions, seasons, teams, players, matches, standings and top scorers. It runs one full cycle over the competition IDs in `CompetitionsEntity.competitionsIdArray`, awards points on `FINISHED` matches in a batched transaction per match, then exits (exit code 1 if any competition failed, 2 on a fatal error).
 
-Open [http://localhost:3000](http://localhost:3000) to view the application.
+In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed inside the running `app` container, triggered by `deploy/fetcher.timer`: 5 minutes after boot and hourly thereafter, with `Persistent=true` so missed runs catch up.
 
-## 🚢 Deployment
+## Deployment
 
-### Deploy to Vercel
+Push to `main` triggers `.github/workflows/deploy.yml`:
 
-The easiest way to deploy the application is using Vercel:
+1. Build the multi-stage `Dockerfile` (bun deps → `prisma generate` + `next build` + `fetcher:build` → slim Node 20 runtime) and push it to GHCR tagged with the commit SHA and `latest`. Build-time secrets are passed as BuildKit secret files.
+2. SSH to the Hetzner VPS, sync `deploy/*` into `/opt/pckthscr/`, pin `IMAGE_TAG` to the SHA in `.env`, install the systemd units, `docker compose pull` + `up -d`, enable `fetcher.timer` and `backup.timer`, and poll `/api/health` until the container is healthy.
 
-1. Push your code to a GitHub repository
-2. Import the project in the Vercel dashboard
-3. Configure environment variables
-4. Deploy
+The container entrypoint runs `prisma migrate deploy` before starting the server; if migration fails the container exits and the previous one keeps serving.
 
-### Deploy to AWS
+The host runs Caddy on port 8080 reverse-proxying to the app on 127.0.0.1:3000, with Cloudflare in front terminating TLS. A daily `backup.timer` takes an age-encrypted `pg_dump`. Operational details, restore procedure and the go-live checklist live in [`deploy/README.md`](deploy/README.md), [`deploy/RESTORE.md`](deploy/RESTORE.md) and [`deploy/CHECKLIST.md`](deploy/CHECKLIST.md).
 
-To deploy the serverless components:
+There is no admin UI: admin/ban flags are toggled directly in Postgres (see `deploy/README.md`).
 
-1. Configure AWS credentials
-2. Update the serverless.yml file if needed
-3. Deploy using the Serverless Framework:
+## Security headers
 
-```bash
-npm install -g serverless
-serverless deploy
-```
+`next.config.ts` sets `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `Strict-Transport-Security` on all routes. No `Content-Security-Policy` is set yet — the Telegram login widget, remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
 
-## 📝 License
+## History
 
-MIT
-
----
-
-Built with ❤️ by the TJ Score Game Team
+The app previously ran on AWS DynamoDB + Lambda. The April 2026 migration to PostgreSQL + Prisma on Hetzner is documented in [`docs/MIGRATION-2026-04-24.md`](docs/MIGRATION-2026-04-24.md).
