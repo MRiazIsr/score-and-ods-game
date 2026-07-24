@@ -8,7 +8,7 @@ import { logError } from "@/app/lib/errors";
 export async function getScoreBoardData(competitionId: number): Promise<ScoreBoardData> {
     const emptyResponse: ScoreBoardData = {
         competitionId,
-        competitionName: competitionId === 2021 ? "Premier League" : "Champions League",
+        competitionName: "",
         entries: [],
     };
 

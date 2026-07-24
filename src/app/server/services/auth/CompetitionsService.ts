@@ -6,6 +6,7 @@ import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import { calculatePoints, pointsBreakdown } from "@/app/server/services/ScoringService";
+import { UserFacingError } from "@/app/lib/errors";
 
 export interface TeamFormResult {
     matchId: number;
@@ -86,7 +87,6 @@ export class CompetitionsService {
 
     async saveMatchScore(
         competitionId: number,
-        matchDay: number,
         matchId: number,
         score: { home: number; away: number },
         userId: string,
@@ -97,10 +97,10 @@ export class CompetitionsService {
         }
         // Business rule: cannot change prediction after kickoff.
         if (match.utcDate <= new Date()) {
-            throw new Error("Match has already started");
+            throw new UserFacingError("Match has already started");
         }
         if (match.competitionId !== competitionId) {
-            throw new Error("Match does not belong to the given competition");
+            throw new UserFacingError("Match does not belong to the given competition");
         }
 
         await predictionRepository.upsert(userId, matchId, score.home, score.away);

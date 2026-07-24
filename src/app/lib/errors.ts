@@ -19,6 +19,18 @@ const isPrismaError = (e: unknown): e is PrismaLikeError =>
     !!e && typeof e === "object" && "code" in e && typeof (e as PrismaLikeError).code === "string";
 
 /**
+ * Error whose message is written for the end user and is safe to render as-is.
+ * Only these are passed through by friendlyMessage — every other error
+ * (TypeError, DB failure, third-party throw) collapses to the generic fallback.
+ */
+export class UserFacingError extends Error {
+    constructor(message: string, options?: ErrorOptions) {
+        super(message, options);
+        this.name = "UserFacingError";
+    }
+}
+
+/**
  * Log an error with a named context tag + structured metadata.
  * Goes to stdout/stderr → journald on the VPS.
  */
@@ -63,13 +75,9 @@ export function friendlyMessage(err: unknown, fallback = "Something went wrong. 
                 return fallback;
         }
     }
-    if (err instanceof Error) {
-        // Pass through explicit user-safe messages thrown by services.
-        // Service errors like "Match has already started" are intentionally user-facing.
-        const msg = err.message;
-        if (msg && msg.length < 200 && !msg.includes("prisma") && !msg.includes("PrismaClient")) {
-            return msg;
-        }
+    if (err instanceof UserFacingError && err.message) {
+        // Explicitly opted in by the thrower — e.g. "Match has already started".
+        return err.message;
     }
     return fallback;
 }
