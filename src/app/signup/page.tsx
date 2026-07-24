@@ -17,7 +17,13 @@ const USERNAME_REGEX = /^[a-z0-9_]+$/;
 
 type AvailabilityState = "idle" | "checking" | "available" | "taken" | "format";
 
-function useAvailability(field: "username" | "email", value: string): AvailabilityState {
+/**
+ * Live availability check for the username field only. Usernames are public
+ * identifiers, so the API can answer truthfully. Email addresses deliberately
+ * have no such endpoint (it would leak who is registered), so the email field
+ * gets no live verdict — uniqueness is reported on submit instead.
+ */
+function useUsernameAvailability(value: string): AvailabilityState {
     const [state, setState] = useState<AvailabilityState>("idle");
     const seq = useRef(0);
 
@@ -28,24 +34,24 @@ function useAvailability(field: "username" | "email", value: string): Availabili
             return;
         }
 
-        if (field === "username") {
-            if (trimmed.length < 2 || trimmed.length > 32 || !USERNAME_REGEX.test(trimmed)) {
-                setState("format");
-                return;
-            }
-        } else if (field === "email") {
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-                setState("format");
-                return;
-            }
+        if (trimmed.length < 2 || trimmed.length > 32 || !USERNAME_REGEX.test(trimmed)) {
+            setState("format");
+            return;
         }
 
         setState("checking");
         const id = ++seq.current;
         const t = setTimeout(async () => {
             try {
-                const params = new URLSearchParams({ [field]: trimmed });
+                const params = new URLSearchParams({ username: trimmed });
                 const res = await fetch(`/api/auth/check-availability?${params}`);
+                if (id !== seq.current) return;
+                if (!res.ok) {
+                    // Rate limited (429) or server error: there is no verdict to
+                    // show, and "taken" would be a lie. Fall back to no hint.
+                    setState("idle");
+                    return;
+                }
                 const json = await res.json();
                 if (id !== seq.current) return;
                 setState(json.available ? "available" : "taken");
@@ -56,7 +62,7 @@ function useAvailability(field: "username" | "email", value: string): Availabili
         }, 400);
 
         return () => clearTimeout(t);
-    }, [field, value]);
+    }, [value]);
 
     return state;
 }
@@ -67,25 +73,15 @@ export default function SignUpPage() {
     const [state, action, pending] = useActionState(signUp, undefined);
     const values = state?.values ?? {};
 
-    const [emailVal, setEmailVal] = useState(values.email ?? "");
     const [usernameVal, setUsernameVal] = useState(values.userName ?? "");
 
-    const emailState = useAvailability("email", emailVal);
-    const usernameState = useAvailability("username", usernameVal);
+    const usernameState = useUsernameAvailability(usernameVal);
 
     const usernameHelper = (() => {
         if (usernameState === "checking") return { validating: true };
         if (usernameState === "format") return { error: tv("usernameFormat") };
         if (usernameState === "taken") return { error: tv("usernameTaken") };
         if (usernameState === "available") return { success: tv("usernameAvailable") };
-        return {};
-    })();
-
-    const emailHelper = (() => {
-        if (emailState === "checking") return { validating: true };
-        if (emailState === "format") return { error: tv("emailFormat") };
-        if (emailState === "taken") return { error: tv("emailTaken") };
-        if (emailState === "available") return { success: tv("emailAvailable") };
         return {};
     })();
 
@@ -124,8 +120,6 @@ export default function SignUpPage() {
                     required
                     hint={t("fields.emailHint")}
                     error={state?.errors?.email}
-                    onChange={(e) => setEmailVal(e.target.value)}
-                    {...emailHelper}
                 />
 
                 <Input

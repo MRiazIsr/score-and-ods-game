@@ -5,6 +5,15 @@ import type { SessionUser, SignInInput, SignUpInput } from "@/app/lib/auth/types
 
 export type OAuthProvider = "google" | "telegram";
 
+/**
+ * Thrown by upsertOAuthUser when an OAuth identity cannot be merged into the account
+ * that already holds the address, and creating a second account would collide with the
+ * users.email unique index. Matched by message in the OAuth callbacks (same convention
+ * as "Account suspended") so they can tell the user to sign in with their password
+ * instead of showing the generic failure.
+ */
+export const OAUTH_EMAIL_ALREADY_REGISTERED = "OAuth email already registered";
+
 export interface OAuthUpsertInput {
     provider: OAuthProvider;
     providerId: string;
@@ -64,8 +73,20 @@ export class AuthService {
      *
      * Resolution order:
      *  1. Match by providerId → that user.
-     *  2. (Google with verified email only) match by email → link providerId to that user.
-     *  3. Create new user (no password, generated unique username).
+     *  2. (Google with verified email only) match by email → link providerId to that user,
+     *     but ONLY when that account provably belongs to the address: it has no
+     *     passwordHash (pure-OAuth account), or its emailVerifiedAt is set.
+     *     Local signup never verifies email, so merging into a password account with an
+     *     unverified address would hand the victim's Google identity to whoever
+     *     registered their email first — and leave the attacker password access.
+     *  3. Address already taken but not mergeable → throw OAUTH_EMAIL_ALREADY_REGISTERED.
+     *     users.email is unique, so step 4 would only crash with P2002; refuse loudly
+     *     instead so the caller can tell the user to sign in with their password.
+     *  4. Create new user (no password, generated unique username).
+     *
+     * Note: nothing writes emailVerifiedAt yet, so today step 2 only ever merges into
+     * pure-OAuth accounts. Password accounts land on step 3 until a real email
+     * verification flow exists.
      */
     async upsertOAuthUser(input: OAuthUpsertInput): Promise<SessionUser> {
         const { provider, providerId, email, emailVerified, usernameHint } = input;
@@ -81,11 +102,21 @@ export class AuthService {
 
         if (provider === "google" && email && emailVerified) {
             const byEmail = await userRepository.findByEmail(email);
-            if (byEmail) {
+            // Safe to merge only into an account whose ownership of the address is not
+            // in doubt — otherwise we refuse below rather than create a second account.
+            if (byEmail && (!byEmail.passwordHash || byEmail.emailVerifiedAt !== null)) {
                 if (byEmail.isBanned) throw new Error("Account suspended");
                 await userRepository.linkGoogleId(byEmail.id, providerId);
                 return sessionUserOf({ ...byEmail, email: byEmail.email });
             }
+        }
+
+        // Merge was refused (or not applicable) while the address is already held by
+        // someone — including a soft-deleted row, which findByEmail hides but the unique
+        // index still enforces. Creating below would throw P2002 and surface as a generic
+        // failure, so refuse with a message the callback can recognise.
+        if (email && (await userRepository.existsByEmail(email))) {
+            throw new Error(OAUTH_EMAIL_ALREADY_REGISTERED);
         }
 
         const seed = usernameHint || (email ? email.split("@")[0] : provider);

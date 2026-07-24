@@ -3,7 +3,7 @@ import { getSession } from "@/app/actions/auth";
 import { exchangeCode, fetchProfile, getGoogleConfig } from "@/app/lib/oauth/google";
 import { buildAppUrl } from "@/app/lib/oauth/url";
 import { logError } from "@/app/lib/errors";
-import { AuthService } from "@/app/server/services/auth/AuthService";
+import { AuthService, OAUTH_EMAIL_ALREADY_REGISTERED } from "@/app/server/services/auth/AuthService";
 
 const STATE_COOKIE = "oauth_state";
 
@@ -54,6 +54,11 @@ export async function GET(request: Request) {
         response.cookies.delete(STATE_COOKIE);
         return response;
     } catch (err) {
+        // Expected outcome, not a bug: the address belongs to an account we may not
+        // merge into (see AuthService.upsertOAuthUser). Tell the user, don't log noise.
+        if (err instanceof Error && err.message === OAUTH_EMAIL_ALREADY_REGISTERED) {
+            return failure("oauth_email_registered");
+        }
         logError("api/auth/google/callback", err);
         return failure("oauth_failed");
     }

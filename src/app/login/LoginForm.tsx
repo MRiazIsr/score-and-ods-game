@@ -18,6 +18,7 @@ const OAUTH_ERROR_KEYS: Record<string, string> = {
     oauth_not_configured: "notConfigured",
     oauth_state_mismatch: "stateMismatch",
     oauth_email_unverified: "emailUnverified",
+    oauth_email_registered: "emailRegistered",
     oauth_failed: "failed",
 };
 
@@ -54,8 +55,12 @@ export default function LoginForm() {
                 </div>
             }
         >
+            {/*
+              * Longer than the 5s default: these are instructions to act on ("sign in with
+              * your username and password", "try again"), not status chatter. Dismissible.
+              */}
             {oauthErrorMessage && (
-                <ErrorNotification error={oauthErrorMessage} />
+                <ErrorNotification error={oauthErrorMessage} duration={15000} />
             )}
 
             {state?.success === false && state?.message && (
