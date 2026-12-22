@@ -299,7 +299,6 @@
         "win": "{team} win",
         "home": "Home",
         "away": "Away",
-        "mdShort": "MD {md}",
         "wdl": "W {w} · D {d} · L {l}",
         "predictionPoints": "+{pts, plural, one {# pt} other {# pts}}",
         "yourPrediction": "Your prediction",

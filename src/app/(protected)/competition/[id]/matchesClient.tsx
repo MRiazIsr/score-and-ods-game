@@ -181,7 +181,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                 <div className="flex items-center gap-2 flex-wrap">
                     {headerChip && <Chip tone="brand">{headerChip}</Chip>}
                     <Chip>{t("competition.lockInReminder")}</Chip>
-                    {selectedKey !== activeKey && (
+                    {selectedKey !== activeKey && matchTabs.some((tab) => tabKey(tab) === activeKey) && (
                         <button
                             type="button"
                             onClick={onActiveBack}

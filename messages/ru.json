@@ -299,7 +299,6 @@
         "win": "{team} побеждает",
         "home": "Дома",
         "away": "В гостях",
-        "mdShort": "Тур {md}",
         "wdl": "В {w} · Н {d} · П {l}",
         "predictionPoints": "+{pts} {pts, plural, one {очко} few {очка} many {очков} other {очков}}",
         "yourPrediction": "Ваш прогноз",

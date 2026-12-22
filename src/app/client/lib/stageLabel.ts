@@ -1,3 +1,5 @@
+import type { Match } from "@/app/server/modules/competitions/types";
+
 type T = (key: string, values?: Record<string, string | number | Date>) => string;
 
 const KNOWN_STAGES = new Set([
@@ -39,4 +41,11 @@ export function stageLabel(t: T, stage: string): string {
     } catch {
         return titleCase(stage);
     }
+}
+
+/** "MD 5" or the knockout stage name; empty when there is nothing to show. Knockout matches have matchday 0. */
+export function roundLabel(t: T, match: Pick<Match, "matchday" | "stage">): string {
+    if (match.matchday > 0) return t("competition.mdLabel", { md: match.matchday });
+    if (match.stage === "REGULAR_SEASON" || match.stage === "GROUP_STAGE") return "";
+    return stageLabel(t, match.stage);
 }

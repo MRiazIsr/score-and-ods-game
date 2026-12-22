@@ -13,7 +13,7 @@ import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput"
 import { calculatePoints } from "@/app/server/services/ScoringService";
 import { saveMatchScore } from "@/app/actions/matches";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
-import { stageLabel } from "@/app/client/lib/stageLabel";
+import { roundLabel } from "@/app/client/lib/stageLabel";
 
 type Mode = "view" | "predict";
 
@@ -51,20 +51,6 @@ function useFormatKickoff() {
             hour12: false,
         });
         return `${date} · ${time}`;
-    };
-}
-
-function useRoundLabel(): (match: Match) => string {
-    const t = useTranslations();
-    return (match: Match) => {
-        if (match.matchday && match.matchday > 0) {
-            return t("competition.mdLabel", { md: match.matchday });
-        }
-        const stage = match.stage;
-        if (!stage || stage === "REGULAR_SEASON" || stage === "GROUP_STAGE") {
-            return "";
-        }
-        return stageLabel(t, stage);
     };
 }
 
@@ -159,7 +145,6 @@ function TeamRow({
 export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: Props) {
     const t = useTranslations();
     const formatKickoff = useFormatKickoff();
-    const roundLabel = useRoundLabel();
     const live = isLive(match);
     const finished = isFinished(match);
     const locked = !isPredictionOpen(match);
@@ -254,7 +239,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
         );
     })();
 
-    const round = roundLabel(match);
+    const round = roundLabel(t, match);
 
     const footer = (() => {
         if (mode === "view") {

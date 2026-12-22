@@ -100,10 +100,7 @@ export default function SignUpPage() {
             }
         >
             {state?.success === false && state?.message && (
-                <ErrorNotification
-                    key={`${state?.message}-${Date.now()}`}
-                    error={state.message}
-                />
+                <ErrorNotification error={state.message} trigger={state} />
             )}
 
             <SocialAuthBlock />
