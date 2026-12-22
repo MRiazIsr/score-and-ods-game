@@ -3,10 +3,13 @@
 import React from "react";
 
 interface CompactScoreInputProps {
-    homeScore: number;
-    awayScore: number;
-    onHomeScoreChange: (value: number) => void;
-    onAwayScoreChange: (value: number) => void;
+    /** null: nothing typed yet. */
+    homeScore: number | null;
+    awayScore: number | null;
+    onHomeScoreChange: (value: number | null) => void;
+    onAwayScoreChange: (value: number | null) => void;
+    homeLabel: string;
+    awayLabel: string;
     disabled?: boolean;
 }
 
@@ -15,11 +18,14 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
     awayScore,
     onHomeScoreChange,
     onAwayScoreChange,
+    homeLabel,
+    awayLabel,
     disabled = false,
 }) => {
     const clamp = (n: number) => Math.max(0, Math.min(99, n));
-    const onInput = (value: string, set: (n: number) => void) => {
+    const onInput = (value: string, set: (n: number | null) => void) => {
         if (disabled) return;
+        if (value.trim() === "") return set(null);
         const n = Number(value);
         if (!Number.isNaN(n)) set(clamp(n));
     };
@@ -35,7 +41,6 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
         fontWeight: 700,
         textAlign: "center",
         fontFamily: "var(--font-display), Inter, sans-serif",
-        outline: "none",
         WebkitAppearance: "none",
         MozAppearance: "textfield",
         padding: 0,
@@ -46,12 +51,12 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
             <input
                 type="text"
                 inputMode="numeric"
-                value={homeScore}
+                value={homeScore ?? ""}
                 onChange={(e) => onInput(e.target.value, onHomeScoreChange)}
                 onFocus={(e) => !disabled && e.currentTarget.select()}
                 disabled={disabled}
                 style={boxStyle}
-                aria-label="Home score"
+                aria-label={homeLabel}
             />
             <span
                 className="font-display"
@@ -62,12 +67,12 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
             <input
                 type="text"
                 inputMode="numeric"
-                value={awayScore}
+                value={awayScore ?? ""}
                 onChange={(e) => onInput(e.target.value, onAwayScoreChange)}
                 onFocus={(e) => !disabled && e.currentTarget.select()}
                 disabled={disabled}
                 style={boxStyle}
-                aria-label="Away score"
+                aria-label={awayLabel}
             />
         </div>
     );

@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 
 interface StepperProps {
-    value: number;
+    /** null: nothing chosen yet. */
+    value: number | null;
     onChange: (n: number) => void;
     max?: number;
     min?: number;
@@ -24,8 +25,8 @@ export function Stepper({
     const t = useTranslations("aria");
     const bump = (delta: number) => {
         if (disabled) return;
-        const next = Math.max(min, Math.min(max, value + delta));
-        onChange(next);
+        // From an empty value "−" gives the minimum and "+" one more, so 0 is a single tap away.
+        onChange(Math.max(min, Math.min(max, (value ?? min) + delta)));
     };
 
     const btn: React.CSSProperties = {
@@ -62,7 +63,7 @@ export function Stepper({
                         lineHeight: 1,
                     }}
                 >
-                    {value}
+                    {value ?? "–"}
                 </div>
                 <button type="button" onClick={() => bump(1)} style={btn} aria-label={t("increase", { label })}>
                     +

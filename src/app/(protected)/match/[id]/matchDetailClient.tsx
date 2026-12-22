@@ -16,7 +16,7 @@ import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { roundLabel } from "@/app/client/lib/stageLabel";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { saveMatchScore } from "@/app/actions/matches";
-import { SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
+import { calculatePoints, SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
 
 interface MatchDetailClientProps {
     match: Match;
@@ -76,6 +76,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const afterEtHome = ftH !== null ? ftH - (pen?.home ?? 0) : null;
     const afterEtAway = ftA !== null ? ftA - (pen?.away ?? 0) : null;
     const isFinished = match.status === "FINISHED";
+    const isLive = match.status === "IN_PLAY" || match.status === "LIVE" || match.status === "PAUSED";
     const showAfterEt =
         isFinished &&
         match.score.duration !== "REGULAR" &&
@@ -85,12 +86,13 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const showPenalties = isFinished && pen !== null && pen.home !== null && pen.away !== null;
     const formatKickoff = useFormatKickoff();
     const outcomeLabel = useOutcomeLabel();
-    const initialH = match.predictedScore?.isPredicted ? match.predictedScore.home : 1;
-    const initialA = match.predictedScore?.isPredicted ? match.predictedScore.away : 1;
-    const [h, setH] = useState(initialH);
-    const [a, setA] = useState(initialA);
+    const initialH = match.predictedScore?.isPredicted ? match.predictedScore.home : null;
+    const initialA = match.predictedScore?.isPredicted ? match.predictedScore.away : null;
+    const [h, setH] = useState<number | null>(initialH);
+    const [a, setA] = useState<number | null>(initialA);
 
     const locked = !isPredictionOpen(match);
+    const scoreReady = h !== null && a !== null;
     const round = roundLabel(t, match);
     const hasPick = !!match.predictedScore?.isPredicted;
 
@@ -126,9 +128,9 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 <div style={{ flex: 1 }} />
                 <Chip>{match.competition.name}</Chip>
                 {round && <Chip>{round}</Chip>}
-                {match.status === "IN_PLAY" || match.status === "LIVE" || match.status === "PAUSED" ? (
+                {isLive ? (
                     <Chip tone="live">{t("match.live")}</Chip>
-                ) : match.status === "FINISHED" ? (
+                ) : isFinished ? (
                     <Chip tone="final">{t("match.final")}</Chip>
                 ) : null}
             </div>
@@ -153,11 +155,11 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     }}
                 >
                     <TeamHero team={match.homeTeam} wdl={homeWDL} form={homeResults} />
-                    {isFinished && regHome !== null ? (
+                    {(isFinished || isLive) && regHome !== null && regAway !== null ? (
                         <div>
                             <div
                                 className="font-display text-3xl sm:text-[40px]"
-                                style={{ fontWeight: 800, letterSpacing: -1, color: "var(--ink)" }}
+                                style={{ fontWeight: 800, letterSpacing: -1, whiteSpace: "nowrap", color: "var(--ink)" }}
                             >
                                 {regHome}–{regAway}
                             </div>
@@ -258,7 +260,9 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                     {t("match.ifThisHolds")}
                                 </div>
                                 <div style={{ fontSize: 13, marginTop: 2 }}>
-                                    {h}–{a} {outcomeLabel(h, a, match.homeTeam.name ?? t("match.home"), match.awayTeam.name ?? t("match.away"))}
+                                    {h !== null && a !== null
+                                        ? `${h}–${a} ${outcomeLabel(h, a, match.homeTeam.name ?? t("match.home"), match.awayTeam.name ?? t("match.away"))}`
+                                        : t("match.pickBoth")}
                                 </div>
                             </div>
                             <div style={{ textAlign: "right" }}>
@@ -278,29 +282,31 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                             <input type="hidden" name="competitionId" value={match.competition.id} />
                             <input type="hidden" name="matchId" value={match.id} />
                             <input type="hidden" name="matchDay" value={match.matchday} />
-                            <input type="hidden" name="homeScore" value={h} />
-                            <input type="hidden" name="awayScore" value={a} />
+                            <input type="hidden" name="homeScore" value={h ?? ""} />
+                            <input type="hidden" name="awayScore" value={a ?? ""} />
                             <button
                                 type="submit"
-                                disabled={pending}
+                                disabled={pending || !scoreReady}
                                 className="uppercase"
                                 style={{
                                     width: "100%",
                                     padding: "14px",
-                                    background: pending ? "var(--ink2)" : "var(--brand-ink)",
-                                    color: "var(--on-fill)",
+                                    background: !scoreReady ? "var(--line)" : pending ? "var(--ink2)" : "var(--brand-ink)",
+                                    color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
                                     border: "none",
                                     borderRadius: 6,
                                     fontFamily: "inherit",
                                     fontSize: 13,
                                     fontWeight: 700,
                                     letterSpacing: 0.4,
-                                    cursor: pending ? "not-allowed" : "pointer",
+                                    cursor: pending || !scoreReady ? "not-allowed" : "pointer",
                                 }}
                             >
                                 {pending
                                     ? t("action.saving")
-                                    : match.predictedScore?.isPredicted
+                                    : !scoreReady
+                                      ? t("action.lockInPick")
+                                      : match.predictedScore?.isPredicted
                                       ? t("match.updatePickLong", { home: h, away: a })
                                       : t("match.lockInScore", { home: h, away: a })}
                             </button>
@@ -332,6 +338,16 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                             }}
                         >
                             {t("match.lockedPick", { home: match.predictedScore.home, away: match.predictedScore.away })}
+                            {isLive && regHome !== null && regAway !== null && (
+                                <div style={{ marginTop: 6, fontSize: 13, color: "var(--ink)" }}>
+                                    {t("match.liveEarning")}{" "}
+                                    <strong style={{ color: "var(--brand)" }}>
+                                        {t("match.predictionPoints", {
+                                            pts: calculatePoints(match.predictedScore, { home: regHome, away: regAway }),
+                                        })}
+                                    </strong>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
@@ -374,7 +390,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 </div>
 
                 <div style={{ marginTop: 24, fontSize: 11, color: "var(--ink2)", textAlign: "center" }}>
-                    {t("match.footer", { season, competition: match.competition.id })}
+                    {t("match.footer", { season, competition: match.competition.name })}
                 </div>
             </div>
         </div>
@@ -430,7 +446,6 @@ function TeamHero({
 
 function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResult[] }) {
     const t = useTranslations("match");
-    const tCommon = useTranslations("common");
     return (
         <div
             style={{
@@ -462,7 +477,7 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                                 fontSize: 12,
                             }}
                         >
-                            <span style={{ color: "var(--ink2)" }}>{f.isHome ? tCommon("vs") : "@"} {f.opponent}</span>
+                            <span style={{ color: "var(--ink2)" }}>{t(f.isHome ? "homeOpponent" : "awayOpponent", { opponent: f.opponent })}</span>
                             <span className="flex items-center" style={{ gap: 8 }}>
                                 <span className="font-display" style={{ fontWeight: 700 }}>
                                     {f.scored}–{f.conceded}

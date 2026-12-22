@@ -99,11 +99,11 @@ export default function SignUpPage() {
                 </div>
             }
         >
+            <SocialAuthBlock />
+
             {state?.success === false && state?.message && (
                 <ErrorNotification error={state.message} trigger={state} />
             )}
-
-            <SocialAuthBlock />
 
             <Form action={action}>
                 <Input
