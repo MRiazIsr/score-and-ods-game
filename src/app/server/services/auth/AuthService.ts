@@ -1,7 +1,8 @@
 import argon2 from "argon2";
+import type { User } from "@prisma/client";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
-import type { SessionUser, SignInInput, SignUpInput } from "@/app/lib/auth/types";
+import type { SignedIn, SignInInput, SignUpInput } from "@/app/lib/auth/types";
 
 export interface GoogleSignInInput {
     googleId: string;
@@ -12,24 +13,21 @@ export interface GoogleSignInInput {
     usernameHint: string;
 }
 
-function sessionUserOf(user: {
-    id: string;
-    username: string;
-    tag: string | null;
-    email: string | null;
-    isAdmin: boolean;
-}): SessionUser {
+function signedInAs(user: User): SignedIn {
     return {
-        userId: user.id,
-        userName: user.username,
-        tag: user.tag,
-        email: user.email,
-        isAdmin: user.isAdmin,
+        sessionUser: {
+            userId: user.id,
+            userName: user.username,
+            tag: user.tag,
+            email: user.email,
+            isAdmin: user.isAdmin,
+        },
+        sessionVersion: user.sessionVersion,
     };
 }
 
 export class AuthService {
-    async createUser(input: SignUpInput): Promise<SessionUser> {
+    async createUser(input: SignUpInput): Promise<SignedIn> {
         const usernameTaken = await userRepository.existsByUsername(input.userName);
         if (usernameTaken) {
             throw new Error("User with this username already exists", {
@@ -53,7 +51,7 @@ export class AuthService {
             passwordHash,
         });
 
-        return sessionUserOf(user);
+        return signedInAs(user);
     }
 
     /**
@@ -62,31 +60,28 @@ export class AuthService {
      *  2. Match by an email that Google has verified and link the Google id to that user.
      *  3. Create a new user without a password, with a generated username.
      */
-    async signInWithGoogle(input: GoogleSignInInput): Promise<SessionUser> {
+    async signInWithGoogle(input: GoogleSignInInput): Promise<SignedIn> {
         const { googleId, email, emailVerified, usernameHint } = input;
 
         const byGoogleId = await userRepository.findByGoogleId(googleId);
         if (byGoogleId) {
             if (byGoogleId.isBanned) throw new Error("Account suspended");
-            return sessionUserOf(byGoogleId);
+            return signedInAs(byGoogleId);
         }
 
         if (email && emailVerified) {
             const byEmail = await userRepository.findByEmail(email);
             if (byEmail) {
                 if (byEmail.isBanned) throw new Error("Account suspended");
-                await userRepository.linkGoogleId(byEmail, googleId);
-                return sessionUserOf(byEmail);
+                return signedInAs(await userRepository.linkGoogleId(byEmail, googleId));
             }
         }
 
         const username = await userRepository.generateUniqueUsername(usernameHint);
-        return sessionUserOf(await userRepository.createWithGoogle({ username, email, googleId }));
+        return signedInAs(await userRepository.createWithGoogle({ username, email, googleId }));
     }
 
-    async signIn(
-        input: SignInInput,
-    ): Promise<{ status: boolean; message: string; sessionUser: SessionUser }> {
+    async signIn(input: SignInInput): Promise<SignedIn> {
         const user = await userRepository.findByUsername(input.userName);
         if (!user || !user.passwordHash) {
             throw new Error("Invalid credentials");
@@ -101,10 +96,6 @@ export class AuthService {
             throw new Error("Invalid credentials");
         }
 
-        return {
-            status: true,
-            message: "User Logged In Successfully",
-            sessionUser: sessionUserOf(user),
-        };
+        return signedInAs(user);
     }
 }

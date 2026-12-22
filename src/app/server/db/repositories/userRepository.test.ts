@@ -11,6 +11,7 @@ test("linking Google to an unverified account drops the unproven password", asyn
     expect(lastData().googleId).toBe("g1");
     expect(lastData().passwordHash).toBeNull();
     expect(lastData().emailVerifiedAt).toBeInstanceOf(Date);
+    expect(lastData().sessionVersion).toEqual({ increment: 1 });
 });
 
 test("linking Google to a verified account keeps the password", async () => {

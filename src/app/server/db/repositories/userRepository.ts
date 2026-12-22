@@ -65,16 +65,19 @@ export const userRepository = {
     /**
      * Link a Google identity whose email Google has verified.
      * If we never verified that email, the password was set by whoever registered it first,
-     * without proof of ownership, so it is dropped.
-     * shortcut: a session opened with that password stays valid until its cookie expires
-     * (iron-session is stateless); add a session version to the user if that must be closed.
+     * without proof of ownership, so it is dropped together with every session opened with it.
      */
-    async linkGoogleId(user: Pick<User, "id" | "emailVerifiedAt">, googleId: string): Promise<void> {
-        await prisma.user.update({
+    async linkGoogleId(user: Pick<User, "id" | "emailVerifiedAt">, googleId: string): Promise<User> {
+        return prisma.user.update({
             where: { id: user.id },
             data: user.emailVerifiedAt
                 ? { googleId }
-                : { googleId, emailVerifiedAt: new Date(), passwordHash: null },
+                : {
+                    googleId,
+                    emailVerifiedAt: new Date(),
+                    passwordHash: null,
+                    sessionVersion: { increment: 1 },
+                },
         });
     },
 

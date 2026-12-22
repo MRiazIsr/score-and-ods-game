@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FormState, SignInFormSchema, SignUpFormSchema, sessionOptions } from "@/app/lib/auth/definitions";
 import { EMPTY_SESSION_USER, SessionData } from "@/app/lib/auth/types";
+import { openSession } from "@/app/lib/auth/openSession";
+import { isSessionCurrent } from "@/app/lib/auth/sessionVersion";
 import { AuthService } from "@/app/server/services/auth/AuthService";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
@@ -119,8 +121,9 @@ export async function getSession(): Promise<IronSession<SessionData>> {
     let revoke = false;
     try {
         const user = await userRepository.findById(userId);
-        // Answered: the user is gone (deleted) or banned → revoke the session now.
-        revoke = !user || user.isBanned;
+        // Answered: the user is gone, banned, or signed out everywhere → revoke the session now.
+        revoke = !isSessionCurrent(user, session.sessionVersion);
+        session.needsUsername = user?.usernameChosenAt === null;
     } catch (err) {
         // Unanswered: the lookup itself failed. Deliberate availability trade-off —
         // a DB blip must not sign every user out, so the session is kept even though
@@ -198,12 +201,7 @@ export async function signUp(state: FormState, formData: FormData): Promise<Form
 
     try {
         const authService = new AuthService();
-        const sessionUser = await authService.createUser(validatedFields.data);
-
-        const session = await getSession();
-        session.isLoggedIn = true;
-        session.user = sessionUser;
-        await session.save();
+        await openSession(await authService.createUser(validatedFields.data));
     } catch (err) {
         logError("actions/auth.signUp", err, {
             userName: formFields.userName,
@@ -254,12 +252,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
 
     try {
         const authService = new AuthService();
-        const { sessionUser } = await authService.signIn(validatedFields.data);
-
-        const session = await getSession();
-        session.isLoggedIn = true;
-        session.user = sessionUser;
-        await session.save();
+        await openSession(await authService.signIn(validatedFields.data));
     } catch (err) {
         logError("actions/auth.signIn", err, { userName: formFields.userName });
         const raw = err instanceof Error ? err.message : "";

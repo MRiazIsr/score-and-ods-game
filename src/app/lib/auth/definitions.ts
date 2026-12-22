@@ -45,6 +45,7 @@ export const SignInFormSchema = z.object({
 export const sessionOptions: SessionOptions = {
     password: getRequiredEnv('SESSION_PASSWORD'),
     cookieName: getRequiredEnv('SESSION_COOKIE_NAME'),
+    ttl: 60 * 60 * 24 * 30,
     cookieOptions: {
         secure: process.env.NODE_ENV === 'production',
     },

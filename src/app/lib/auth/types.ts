@@ -10,11 +10,22 @@ export type SessionData = {
     user: SessionUser;
     isLoggedIn: boolean;
     locale?: string;
+    /** `users.session_version` at sign-in; the session ends when the account's version moves on. */
+    sessionVersion?: number;
+    /** Refreshed by getSession() on every request: the player still has a generated username. */
+    needsUsername?: boolean;
+};
+
+/** An authenticated account, ready for openSession(). */
+export type SignedIn = {
+    sessionUser: SessionUser;
+    sessionVersion: number;
 };
 
 export type SessionOptions = {
     password: string;
     cookieName: string;
+    ttl: number;
     cookieOptions: {
         secure: boolean;
     };

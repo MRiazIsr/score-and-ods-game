@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/app/actions/auth";
+import { openSession } from "@/app/lib/auth/openSession";
 import { exchangeCode, fetchProfile, getGoogleConfig } from "@/app/lib/oauth/google";
 import { buildAppUrl } from "@/app/lib/oauth/url";
 import { logError } from "@/app/lib/errors";
@@ -37,17 +37,14 @@ export async function GET(request: Request) {
         }
 
         const authService = new AuthService();
-        const sessionUser = await authService.signInWithGoogle({
+        const signedIn = await authService.signInWithGoogle({
             googleId: profile.sub,
             email: profile.email,
             emailVerified: profile.emailVerified,
             usernameHint: profile.email ? profile.email.split("@")[0] : profile.name ?? "user",
         });
 
-        const session = await getSession();
-        session.isLoggedIn = true;
-        session.user = sessionUser;
-        await session.save();
+        await openSession(signedIn);
 
         const response = NextResponse.redirect(buildAppUrl(request, "/dashboard"));
         response.cookies.delete(STATE_COOKIE);
