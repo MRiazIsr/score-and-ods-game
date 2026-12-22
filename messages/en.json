@@ -322,7 +322,7 @@
             "slips": "My slips",
             "leaderboard": "Leaderboard"
         },
-        "noOdds": "There are no odds right now. A round opens 3 days before its first match.",
+        "noOdds": "No round is open right now. The next one opens as soon as its odds are out.",
         "pick": {
             "HOME": "1",
             "DRAW": "X",

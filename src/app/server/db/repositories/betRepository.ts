@@ -72,14 +72,23 @@ async function bankOf(tx: Prisma.TransactionClient, userId: string, seasonId: st
 }
 
 export const betRepository = {
-    /** Opens every round with a bettable match in the next 3 days. A round opens, and grants its budget, once. */
+    /**
+     * Opens the nearest round of each season as soon as it has odds, and any other round 3 days
+     * before a match of it, so a rescheduled match cannot hold the next round back.
+     * A round opens, and grants its budget, once.
+     */
     async openRounds(now: Date = new Date()): Promise<number> {
         const matches = await prisma.match.findMany({
-            where: { AND: [bettableWhere(now), { utcDate: { lte: new Date(now.getTime() + OPEN_AHEAD_MS) } }] },
-            select: { seasonId: true, stage: true, matchday: true },
+            where: bettableWhere(now),
+            select: { seasonId: true, stage: true, matchday: true, utcDate: true },
+            orderBy: { utcDate: "asc" },
         });
+        const soon = new Date(now.getTime() + OPEN_AHEAD_MS);
+        const opening = matches.filter(
+            (m) => m.utcDate <= soon || m === matches.find((first) => first.seasonId === m.seasonId),
+        );
         const { count } = await prisma.betRound.createMany({
-            data: matches.map((m) => ({ seasonId: m.seasonId, ...roundKey(m), budget: ROUND_BUDGET, openedAt: now })),
+            data: opening.map((m) => ({ seasonId: m.seasonId, ...roundKey(m), budget: ROUND_BUDGET, openedAt: now })),
             skipDuplicates: true,
         });
         return count;
