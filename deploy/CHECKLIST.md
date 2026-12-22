@@ -2,7 +2,7 @@
 
 Пошаговая инструкция для первого деплоя на Hetzner VPS.
 
-**Архитектура:** Cloudflare (TLS на 443) → VPS:8080 (existing Caddy vhost) → `127.0.0.1:3000` (Next.js Docker). Port 443 на VPS занят sing-box VPN — мы туда не идём.
+**Архитектура:** Cloudflare (TLS на 443) → VPS:8080 (existing Caddy vhost) → `127.0.0.1:3000` (Next.js Docker). Порты 80 и 443 на сервере занимают соседние сайты в том же Caddy. Адрес сервера в репозиторий не пишем: он публичный.
 
 ## 1. GitHub Secrets
 
@@ -10,7 +10,7 @@
 
 | Secret | Значение |
 |---|---|
-| `HETZNER_HOST` | IP или hostname VPS (например `49.13.201.110`) |
+| `HETZNER_HOST` | IP или hostname VPS (например `203.0.113.10`) |
 | `HETZNER_USER` | SSH-user (например `root`) |
 | `HETZNER_SSH_KEY` | Приватный SSH-ключ (полный текст) |
 | `SESSION_PASSWORD` | уже был |
@@ -27,8 +27,8 @@
 1. Зарегать домен `pickthescore.app` в Cloudflare (бесплатный тариф).
 2. В регистраторе поменять nameservers на Cloudflare-овские (Cloudflare показывает какие).
 3. После активации — в DNS:
-   - `A pickthescore.app → 49.13.201.110` (orange cloud **ON**)
-   - `A www.pickthescore.app → 49.13.201.110` (orange cloud **ON**)
+   - `A pickthescore.app → <IP сервера>` (orange cloud **ON**)
+   - `A www.pickthescore.app → <IP сервера>` (orange cloud **ON**)
 4. SSL/TLS → Overview → encryption mode: **Flexible** (Cloudflare ↔ Origin — HTTP на порту 8080; Browser ↔ Cloudflare — HTTPS).
 5. Rules → **Origin Rules** → Create rule:
    - When: `Hostname equals pickthescore.app OR www.pickthescore.app`
@@ -43,7 +43,7 @@
 - ✅ `/opt/pckthscr/{volumes/postgres-data,backups,fetcher}`
 - ✅ `/opt/pckthscr/.age-key` + `BACKUP_AGE_PUBLIC_KEY` в `.env`
 - ✅ `/opt/pckthscr/.env` с секретами, правами 600
-- ✅ Existing `/etc/caddy/Caddyfile` дополнен vhost-ом `pickthescore.app:8080 → 127.0.0.1:3000`
+- ✅ Caddy: сайт игры в `/etc/caddy/pickthescore.caddy` (`:8080 → 127.0.0.1:3000`), подключён через `/etc/caddy/Caddyfile.host` и `caddy.service.d/zzz-pickthescore.conf`; файлы соседних сайтов не трогаем
 - ✅ UFW открыт на :8080 только для Cloudflare IP-диапазонов
 
 ## 4. DNS
@@ -52,7 +52,7 @@
 
 ```bash
 dig +short pickthescore.app
-# Ответ: 104.x.x.x или 172.x.x.x (Cloudflare IP), а не 49.13.201.110
+# Ответ: 104.x.x.x или 172.x.x.x (Cloudflare IP), а не IP сервера
 ```
 
 Если видишь прямой IP VPS — значит orange cloud выключен или nameservers ещё не обновились.
@@ -125,4 +125,4 @@ curl -fsS https://pickthescore.app/api/health
 
 - **Object Storage (S3) — отложено.** Пока бэкапы лежат локально в `/opt/pckthscr/backups/` (5 rolling, age-encrypted, 38 GB диска хватит надолго). Когда понадобится off-site хранение — расширить `backup.sh` через rclone.
 - **Avatars** — колонка `users.profile_image` есть, но upload-endpoint пока не сделан. Когда добавим — аватарки тоже могут жить на локальном диске (или в S3 позже).
-- **Origin IP защищён**: UFW на `:8080` открыт только для Cloudflare IP-диапазонов, прямой доступ `http://49.13.201.110:8080` снаружи не работает.
+- **Origin IP защищён**: UFW на `:8080` открыт только для Cloudflare IP-диапазонов, прямой доступ `http://<IP сервера>:8080` снаружи не работает.
