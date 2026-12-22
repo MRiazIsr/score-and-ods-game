@@ -3,6 +3,7 @@ import LoginForm from "@/app/login/LoginForm";
 import {IronSession} from "iron-session";
 import {SessionData} from "@/app/lib/auth/types";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import {redirect} from "next/navigation";
 import { matchPreviewMetadata } from "@/app/server/services/matchShare";
 import { safeNextPath } from "@/app/lib/auth/nextPath";
@@ -17,7 +18,8 @@ type LoginParams = { searchParams: Promise<{ next?: string | string[] }> };
 export async function generateMetadata({ searchParams }: LoginParams): Promise<Metadata> {
     const { next } = await searchParams;
     const id = typeof next === "string" ? /^\/match\/(\d+)(?:\?|$)/.exec(next)?.[1] : undefined;
-    return id ? matchPreviewMetadata(Number(id)) : {};
+    const title = (await getTranslations("meta"))("login");
+    return { ...(id && (await matchPreviewMetadata(Number(id)))), title };
 }
 
 /**

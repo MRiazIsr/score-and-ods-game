@@ -12,6 +12,7 @@
     --ink2: #4A5148;
     --line: #E4E1D6;
     --line-soft: #F3F1EA;
+    --field-line: #868A80; /* edge of a text field: 3:1 against card and paper */
 
     /* brand: `brand` is navy (selection, points, "you"); `brand-ink` is the red for actions and the logo */
     --brand: #1E3A8A;
@@ -75,6 +76,30 @@ html, body {
 /* Stadium button reset */
 button { font: inherit; }
 
+/* Keyboard focus. `focus-inset` is for controls whose parent cuts off anything outside it. */
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.focus-inset:focus-visible { outline-offset: -3px; }
+/* Focused by script or the skip link, not by Tab */
+[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Keeps a focused control and an #anchor clear of the fixed header and the phone tab bar. */
+html { scroll-padding: 72px 0 calc(var(--tab-bar) + 16px); }
+
+/* Off screen until reached with Tab */
+.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 60;
+    padding: 12px 18px;
+    border-radius: 6px;
+    background: var(--brand);
+    color: var(--on-fill);
+    font-size: 14px;
+    font-weight: 700;
+}
+.skip-link:not(:focus) { transform: translateY(-80px); }
+
 /* Finger-sized targets on phones. `tap` is for links that act as buttons;
    `tap-free` opts out where the control sits inside a bigger one. */
 @media (max-width: 767px) {
@@ -96,6 +121,15 @@ button { font: inherit; }
 }
 
 .s1-pulse { animation: s1pulse 1s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
 
 /* Hide native scrollbar — used by the MD tabs scroll row */
 .md-tabs-scroll { scrollbar-width: none; -ms-overflow-style: none; }

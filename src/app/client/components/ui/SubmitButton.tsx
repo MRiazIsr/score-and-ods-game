@@ -1,11 +1,26 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { isFocusLost } from "@/app/client/lib/focus";
 import { ButtonProps } from "@/app/client/components/types";
 
 export const SubmitButton = ({ buttonText, pending }: ButtonProps) => {
+    const ref = useRef<HTMLButtonElement>(null);
+    const wasPending = useRef(false);
+
+    // Disabling the button dropped the focus: put it on the first wrong field, or back here.
+    useEffect(() => {
+        if (wasPending.current && !pending && isFocusLost()) {
+            (ref.current?.form?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? ref.current)?.focus();
+        }
+        wasPending.current = pending;
+    }, [pending]);
+
     return (
         <button
+            ref={ref}
             type="submit"
+            aria-busy={pending}
             disabled={pending}
             className="uppercase"
             style={{

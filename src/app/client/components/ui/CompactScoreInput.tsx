@@ -8,6 +8,7 @@ interface CompactScoreInputProps {
     awayScore: number | null;
     onHomeScoreChange: (value: number | null) => void;
     onAwayScoreChange: (value: number | null) => void;
+    homeInputRef?: React.Ref<HTMLInputElement>;
     homeLabel: string;
     awayLabel: string;
     disabled?: boolean;
@@ -18,6 +19,7 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
     awayScore,
     onHomeScoreChange,
     onAwayScoreChange,
+    homeInputRef,
     homeLabel,
     awayLabel,
     disabled = false,
@@ -49,6 +51,7 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
     return (
         <div className="flex items-center" style={{ gap: 8 }}>
             <input
+                ref={homeInputRef}
                 type="text"
                 inputMode="numeric"
                 value={homeScore ?? ""}
@@ -59,6 +62,7 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
                 aria-label={homeLabel}
             />
             <span
+                aria-hidden
                 className="font-display"
                 style={{ color: "var(--ink2)", fontSize: 18, fontWeight: 500 }}
             >

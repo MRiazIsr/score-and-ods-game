@@ -64,6 +64,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
             {/* podium */}
             {top3.length > 0 && (
                 <div
+                    aria-hidden // the table repeats all of it
                     className="grid items-end gap-1.5 sm:gap-2.5"
                     style={{ gridTemplateColumns: "1fr 1.2fr 1fr" }}
                 >
@@ -133,8 +134,10 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                     overflow: "hidden",
                 }}
             >
+                <div role="table" aria-label={t("scoreboard.heading")} className="hidden md:block">
                 {/* Desktop header */}
                 <div
+                    role="row"
                     className="hidden md:grid uppercase"
                     style={{
                         gridTemplateColumns: "50px 1fr 80px 80px 80px 90px",
@@ -146,22 +149,23 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                         letterSpacing: 0.5,
                     }}
                 >
-                    <div>{t("table.rank")}</div>
-                    <div>{t("table.player")}</div>
-                    <div style={{ textAlign: "right" }}>{t("table.exact")}</div>
-                    <div style={{ textAlign: "right" }}>{t("table.diff")}</div>
-                    <div style={{ textAlign: "right" }}>{t("table.result")}</div>
-                    <div style={{ textAlign: "right" }}>{t("table.total")}</div>
+                    <div role="columnheader">{t("table.rank")}</div>
+                    <div role="columnheader">{t("table.player")}</div>
+                    <div role="columnheader" style={{ textAlign: "right" }}>{t("table.exact")}</div>
+                    <div role="columnheader" style={{ textAlign: "right" }}>{t("table.diff")}</div>
+                    <div role="columnheader" style={{ textAlign: "right" }}>{t("table.result")}</div>
+                    <div role="columnheader" style={{ textAlign: "right" }}>{t("table.total")}</div>
                 </div>
 
                 {/* Desktop rows */}
-                <div className="hidden md:block">
+                <div role="rowgroup">
                     {entries.map((entry, index) => {
                         const rank = index + 1;
                         const isMe = entry.userId === currentUserId;
                         return (
                             <div
                                 key={entry.userId}
+                                role="row"
                                 className="md:grid"
                                 style={{
                                     gridTemplateColumns: "50px 1fr 80px 80px 80px 90px",
@@ -175,11 +179,12 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                     color: isMe ? "var(--brand)" : "var(--ink)",
                                 }}
                             >
-                                <div className="font-display" style={{ fontWeight: 700 }}>
+                                <div role="cell" className="font-display" style={{ fontWeight: 700 }}>
                                     {rank}
                                 </div>
-                                <div className="flex items-center gap-2.5">
+                                <div role="cell" className="flex items-center gap-2.5">
                                     <span
+                                        aria-hidden
                                         style={{
                                             width: 28,
                                             height: 28,
@@ -208,12 +213,13 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         )}
                                     </div>
                                 </div>
-                                <div className="font-display" style={{ textAlign: "right", fontWeight: 600 }}>
+                                <div role="cell" className="font-display" style={{ textAlign: "right", fontWeight: 600 }}>
                                     {entry.predictedCount}
                                 </div>
-                                <div style={{ textAlign: "right" }}>{entry.predictedDifference}</div>
-                                <div style={{ textAlign: "right" }}>{entry.predictedOutcome}</div>
+                                <div role="cell" style={{ textAlign: "right" }}>{entry.predictedDifference}</div>
+                                <div role="cell" style={{ textAlign: "right" }}>{entry.predictedOutcome}</div>
                                 <div
+                                    role="cell"
                                     className="font-display"
                                     style={{ textAlign: "right", fontWeight: 700, color: isMe ? "var(--brand)" : "var(--ink)" }}
                                 >
@@ -222,6 +228,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                             </div>
                         );
                     })}
+                </div>
+
                 </div>
 
                 {/* Mobile list */}
@@ -242,11 +250,12 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                         <span>{t("table.player")}</span>
                         <span>{t("table.pointsShort")}</span>
                     </div>
+                    <ul>
                     {entries.map((entry, index) => {
                         const rank = index + 1;
                         const isMe = entry.userId === currentUserId;
                         return (
-                            <div
+                            <li
                                 key={entry.userId}
                                 style={{
                                     padding: "12px 16px",
@@ -264,6 +273,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                             {rank}
                                         </span>
                                         <span
+                                            aria-hidden
                                             style={{
                                                 width: 26,
                                                 height: 26,
@@ -300,9 +310,10 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                     <span>{t("scoreboard.statsDiff", { count: entry.predictedDifference })}</span>
                                     <span>{t("scoreboard.statsResult", { count: entry.predictedOutcome })}</span>
                                 </div>
-                            </div>
+                            </li>
                         );
                     })}
+                    </ul>
                 </div>
             </div>
 

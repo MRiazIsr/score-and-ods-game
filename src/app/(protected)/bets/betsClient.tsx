@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { BetPick } from "@prisma/client";
 import { getBetsData, placeBet } from "@/app/actions/bets";
+import { Spinner } from "@/app/client/components/ui/Spinner";
+import { focusOnMount } from "@/app/client/lib/focus";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { StatCard } from "@/app/client/components/stadium/StatCard";
@@ -123,12 +125,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
             </div>
 
             {loading ? (
-                <div className="flex justify-center" style={{ padding: "60px 0" }}>
-                    <div
-                        className="animate-spin"
-                        style={{ width: 36, height: 36, borderRadius: 18, border: "3px solid var(--line)", borderTopColor: "var(--brand)" }}
-                    />
-                </div>
+                <Spinner />
             ) : !data ? (
                 <Empty text={t("loadFailed")} />
             ) : (
@@ -229,7 +226,7 @@ function MatchRow({ match, selected, onPick }: { match: BetMatch; selected?: Bet
                 <TeamName team={match.home} />
                 <TeamName team={match.away} />
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:w-[228px]">
+            <div role="group" aria-label={`${match.home.name} – ${match.away.name}`} className="grid grid-cols-3 gap-2 sm:w-[228px]">
                 {PICKS.map((pick) => {
                     const active = selected === pick;
                     return (
@@ -237,7 +234,7 @@ function MatchRow({ match, selected, onPick }: { match: BetMatch; selected?: Bet
                             key={pick}
                             type="button"
                             aria-pressed={active}
-                            aria-label={t(`pickLabel.${pick}`, { home: match.home.name, away: match.away.name, odds: match.odds[pick] })}
+                            aria-label={`${t(`pick.${pick}`)} ${match.odds[pick]}, ${t(`pickLabel.${pick}`, { home: match.home.name, away: match.away.name })}`}
                             onClick={() => onPick(pick)}
                             style={{
                                 padding: "8px 6px", borderRadius: 6, cursor: "pointer", lineHeight: 1.3,
@@ -246,7 +243,7 @@ function MatchRow({ match, selected, onPick }: { match: BetMatch; selected?: Bet
                                 border: `1px solid ${active ? "var(--brand)" : "var(--line)"}`,
                             }}
                         >
-                            <span style={{ display: "block", fontSize: 12, fontWeight: 700, opacity: 0.7 }}>{t(`pick.${pick}`)}</span>
+                            <span style={{ display: "block", fontSize: 12, fontWeight: 700, opacity: 0.7 }}>{t(`pick.${pick}`)}</span>{" "}
                             <span style={{ fontSize: 14, fontWeight: 700 }}>{match.odds[pick]}</span>
                         </button>
                     );
@@ -278,18 +275,24 @@ function SlipPanel({
     // The confirmation is for exactly this slip: any change asks again.
     const slipKey = JSON.stringify([stake, selected.map(({ match, pick }) => [match.id, pick, match.odds[pick]])]);
     const [confirming, setConfirming] = useState<string | null>(null);
+    const panelRef = useRef<HTMLElement>(null);
+    // The confirmation buttons go away, and the focus with them.
+    const endConfirmation = () => {
+        setConfirming(null);
+        panelRef.current?.focus({ preventScroll: true });
+    };
 
     const place = () =>
         startTransition(async () => {
             if (await onPlace(stake)) setStakeText("");
-            setConfirming(null);
+            endConfirmation();
         });
 
     const button = { padding: "11px 14px", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer", width: "100%" } as const;
     const primary = { ...button, background: "var(--brand-ink)", color: "var(--on-fill)", border: "none" };
 
     return (
-        <aside className="lg:sticky" style={{ ...card, padding: 16, top: 72, display: "grid", gap: 12 }}>
+        <aside ref={panelRef} tabIndex={-1} aria-label={t("slip.title")} className="lg:sticky" style={{ ...card, padding: 16, top: 72, display: "grid", gap: 12 }}>
             <SectionHead
                 title={
                     selected.length === 0 ? t("slip.title")
@@ -334,14 +337,14 @@ function SlipPanel({
                             onChange={(e) => setStakeText(e.target.value.replace(/\D/g, "").slice(0, 9))}
                             style={{
                                 width: 130, padding: "8px 10px", textAlign: "right", fontSize: 16, fontWeight: 700,
-                                border: "1.5px solid var(--line)", borderRadius: 6, background: "var(--paper)", color: "var(--ink)",
+                                border: "1.5px solid var(--field-line)", borderRadius: 6, background: "var(--paper)", color: "var(--ink)",
                             }}
                         />
                     </label>
                     <Line label={t("slip.return")} value={stake > 0 ? format.coins(possiblePayout(stake, odds, maxPayout)) : "–"} />
 
                     {confirming === slipKey ? (
-                        <div style={{ display: "grid", gap: 8 }}>
+                        <div ref={focusOnMount} tabIndex={-1} role="group" aria-label={t("slip.confirm", { stake })} style={{ display: "grid", gap: 8 }}>
                             <div style={{ fontSize: 14 }}>{t("slip.confirm", { stake })}</div>
                             <button type="button" disabled={pending} onClick={place} style={primary}>
                                 {pending ? t("slip.placing") : t("slip.confirmYes")}
@@ -349,7 +352,7 @@ function SlipPanel({
                             <button
                                 type="button"
                                 disabled={pending}
-                                onClick={() => setConfirming(null)}
+                                onClick={endConfirmation}
                                 style={{ ...button, background: "transparent", color: "var(--ink2)", border: "1px solid var(--line)" }}
                             >
                                 {t("slip.confirmNo")}

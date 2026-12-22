@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import Form from "next/form";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Match } from "@/app/server/modules/competitions/types";
@@ -14,6 +14,7 @@ import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput"
 import { calculatePoints } from "@/app/server/services/ScoringService";
 import { saveMatchScore } from "@/app/actions/matches";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
+import { isFocusLost } from "@/app/client/lib/focus";
 import { roundLabel } from "@/app/client/lib/stageLabel";
 
 type Mode = "view" | "predict";
@@ -91,7 +92,7 @@ function TeamRow({
             {crest ? (
                 <Image
                     src={crest}
-                    alt={name}
+                    alt=""
                     width={28}
                     height={28}
                     style={{ width: "auto", height: 28, objectFit: "contain" }}
@@ -191,15 +192,28 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
     const scoreReady = homeScore !== null && awayScore !== null;
     const [state, action, pending] = useActionState(saveMatchScore, undefined);
     const [showMessage, setShowMessage] = useState(false);
+    const articleRef = useRef<HTMLElement>(null);
+    const homeInputRef = useRef<HTMLInputElement>(null);
+    const [editAsked, setEditAsked] = useState(false);
+
+    // "Save" and "Edit" replace each other: without this the focus is lost with the pressed button.
+    useEffect(() => {
+        if (editAsked && isEditing) homeInputRef.current?.focus();
+    }, [editAsked, isEditing]);
+    useEffect(() => {
+        if (state && isFocusLost()) articleRef.current?.querySelector<HTMLElement>("[data-pick-button]")?.focus();
+    }, [state, isEditing]);
 
     useEffect(() => {
         if (!state?.message) return;
         setShowMessage(true);
         if (state.success) {
+            setEditAsked(false);
             setIsPredicted(true);
             setIsEditing(false);
             onSaved?.(match.id);
         }
+        if (!state.success) return; // an error stays until the next try
         const timer = setTimeout(() => setShowMessage(false), 3000);
         return () => clearTimeout(timer);
     }, [state, onSaved, match.id]);
@@ -230,6 +244,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
         if (mode === "predict" && !finished && (!locked || isPredicted)) {
             return (
                 <CompactScoreInput
+                    homeInputRef={homeInputRef}
                     homeScore={homeScore}
                     awayScore={awayScore}
                     onHomeScoreChange={setHomeScore}
@@ -256,6 +271,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
     })();
 
     const round = roundLabel(t, match);
+    const teams = `${match.homeTeam.name} – ${match.awayTeam.name}`;
 
     const footer = (() => {
         if (mode === "view") {
@@ -355,6 +371,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                                       away: match.predictedScore!.away,
                                   })
                                 : t("action.lockInPick")}
+                            <span className="sr-only">, {teams}</span>
                         </Link>
                     </div>
                 );
@@ -390,16 +407,15 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                     {locked && !isPredicted && (
                         <span style={{ fontSize: 12, color: "var(--ink2)" }}>{t("match.noPick")}</span>
                     )}
-                    {showMessage && state?.message && (
-                        <span
-                            style={{
-                                fontSize: 12,
-                                color: state.success ? "var(--win-ink)" : "var(--loss-ink)",
-                            }}
-                        >
-                            {state.message}
-                        </span>
-                    )}
+                    <span
+                        role="status"
+                        style={{
+                            fontSize: 12,
+                            color: state?.success ? "var(--win-ink)" : "var(--loss-ink)",
+                        }}
+                    >
+                        {showMessage && !pending ? state?.message : null}
+                    </span>
                 </div>
 
                 <div style={{ marginLeft: "auto" }}>
@@ -428,6 +444,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                                     value={match.matchday}
                                 />
                                 <button
+                                    data-pick-button
                                     type="submit"
                                     disabled={pending || !scoreReady}
                                     className="uppercase"
@@ -454,7 +471,11 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                         ) : (
                             <button
                                 type="button"
-                                onClick={() => setIsEditing(true)}
+                                data-pick-button
+                                onClick={() => {
+                                    setIsEditing(true);
+                                    setEditAsked(true);
+                                }}
                                 className="uppercase"
                                 style={{
                                     padding: "7px 14px",
@@ -479,6 +500,8 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
 
     return (
         <article
+            ref={articleRef}
+            aria-label={teams}
             style={{
                 background: "var(--card)",
                 border: "1px solid var(--line)",
@@ -509,6 +532,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                     >
                         {match.competition?.name ?? match.competition?.code ?? ""}
                         {round ? ` · ${round}` : ""}
+                        <span className="sr-only">, {teams}</span>
                     </Link>
                 </span>
                 {headerRight}

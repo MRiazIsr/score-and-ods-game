@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Competition, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
+import { Spinner } from "@/app/client/components/ui/Spinner";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { getScoreBoardData } from "@/app/actions/scoreboard";
 
@@ -72,6 +73,8 @@ export default function ScoreBoardClient({
                 <div className="flex flex-wrap items-center gap-3">
                     {/* segmented control */}
                     <div
+                        role="group"
+                        aria-label={t("aria.period")}
                         className="flex"
                         style={{
                             background: "var(--card)",
@@ -91,6 +94,7 @@ export default function ScoreBoardClient({
                                 <button
                                     key={tab.id}
                                     type="button"
+                                    aria-pressed={active}
                                     onClick={() => setTimeFilter(tab.id)}
                                     style={{
                                         padding: "7px 14px",
@@ -137,26 +141,10 @@ export default function ScoreBoardClient({
 
             {/* content */}
             {loading ? (
-                <div className="flex justify-center" style={{ padding: "60px 0" }}>
-                    <svg className="animate-spin" style={{ color: "var(--brand)" }} width="36" height="36" viewBox="0 0 24 24">
-                        <circle
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            fill="none"
-                            opacity="0.25"
-                        />
-                        <path
-                            fill="currentColor"
-                            opacity="0.75"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                    </svg>
-                </div>
+                <Spinner />
             ) : error ? (
                 <div
+                    role="alert"
                     style={{
                         background: "var(--error-wash)",
                         border: "1px solid var(--error-line)",

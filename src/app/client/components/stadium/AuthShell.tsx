@@ -24,9 +24,9 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
         <div className="min-h-screen bg-paper">
             <div className="grid min-h-screen md:grid-cols-[1.05fr_1fr] grid-cols-1 items-stretch">
                     {/* form panel */}
-                    <section className="flex flex-col min-h-screen px-5 py-8 md:px-10">
+                    <main className="flex flex-col min-h-screen px-5 py-8 md:px-10">
                         <div className="flex items-center justify-between">
-                            <Link href="/" aria-label={t("aria.back")} className="tap">
+                            <Link href="/" aria-label={t("aria.homeLink")} className="tap">
                                 <AppLogo />
                             </Link>
                             <div className="flex items-center" style={{ gap: 10 }}>
@@ -82,7 +82,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                         >
                             {t("footer.copyright")}
                         </div>
-                    </section>
+                    </main>
 
                     {/* preview panel */}
                     <div className="hidden md:block min-h-screen">

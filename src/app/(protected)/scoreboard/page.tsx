@@ -1,8 +1,11 @@
+import { pageTitle } from "@/app/lib/pageTitle";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { getCompetitions } from "@/app/actions/competitions";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import ScoreboardClient from "./scoreboardClient";
 import {Competition} from "@/app/server/modules/competitions/types";
+
+export const generateMetadata = pageTitle("nav.scoreboard");
 
 export default async function ScoreboardPage() {
   const session = await requireUser();

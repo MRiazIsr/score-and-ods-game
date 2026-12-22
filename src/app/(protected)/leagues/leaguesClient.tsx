@@ -88,12 +88,12 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     >
                         {t("leagues.browse")}
                     </div>
-                    <div
+                    <h1
                         className="font-display text-[30px] sm:text-[40px]"
                         style={{ fontWeight: 800, letterSpacing: -1.2, marginTop: 4 }}
                     >
                         {t("leagues.heading")}
-                    </div>
+                    </h1>
                     <div
                         style={{
                             fontSize: 14,
@@ -121,7 +121,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                                 type="button"
                                 onClick={() => setTab(tabKey)}
                                 aria-pressed={isActive}
-                                className="flex-shrink-0 whitespace-nowrap"
+                                className="focus-inset flex-shrink-0 whitespace-nowrap"
                                 style={{
                                     padding: "10px 14px",
                                     fontSize: 13,
@@ -229,7 +229,7 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                     {competition.emblem ? (
                         <Image
                             src={competition.emblem}
-                            alt={competition.name}
+                            alt=""
                             width={28}
                             height={28}
                             style={{ objectFit: "contain" }}
@@ -332,7 +332,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     {competition.emblem ? (
                         <Image
                             src={competition.emblem}
-                            alt={competition.name}
+                            alt=""
                             width={46}
                             height={46}
                             style={{ objectFit: "contain" }}
@@ -355,7 +355,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     >
                         {competition.code || competition.type} · {t("competition.matchday", { matchday: competition.activeMatchDay || "—" })}
                     </div>
-                    <div
+                    <h2
                         className="font-display"
                         style={{
                             fontSize: 24,
@@ -365,7 +365,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         }}
                     >
                         {competition.name}
-                    </div>
+                    </h2>
                 </div>
                 <Link
                     href={`/competition/${competition.id}`}

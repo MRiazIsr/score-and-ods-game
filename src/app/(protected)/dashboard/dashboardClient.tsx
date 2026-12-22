@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Match } from "@/app/server/modules/competitions/types";
@@ -202,8 +202,9 @@ function NextPick({
 }) {
     const t = useTranslations("dashboard.nextPick");
     const locale = useLocale();
+    const ref = useRef<HTMLDivElement>(null);
     return (
-        <div className="grid gap-2.5">
+        <div ref={ref} tabIndex={-1} className="grid gap-2.5">
             <MatchCardCompact
                 key={match.id}
                 match={match}
@@ -221,7 +222,10 @@ function NextPick({
             {saved && onNext && (
                 <button
                     type="button"
-                    onClick={onNext}
+                    onClick={() => {
+                        onNext();
+                        ref.current?.focus(); // this button goes away
+                    }}
                     style={{
                         padding: "12px 18px",
                         background: "var(--brand)",

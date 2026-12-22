@@ -10,7 +10,12 @@
     },
     "meta": {
         "title": "Pick The Score — игра в прогнозы счёта",
-        "description": "Ваша компания. Ваша лига. Прогнозируйте счёт каждого матча до стартового свистка."
+        "description": "Ваша компания. Ваша лига. Прогнозируйте счёт каждого матча до стартового свистка.",
+        "login": "Вход",
+        "signup": "Регистрация",
+        "forgot": "Забыли пароль?",
+        "reset": "Новый пароль",
+        "welcome": "Выбор никнейма"
     },
     "share": {
         "round": "Тур {matchday}",
@@ -141,18 +146,31 @@
         "signingOut": "Выходим…"
     },
     "aria": {
-        "homeLink": "На главную",
+        "homeLink": "Pick The Score, на главную",
         "toggleMenu": "Профиль и язык",
         "scrollLeft": "Прокрутить туры влево",
         "scrollRight": "Прокрутить туры вправо",
-        "decrease": "Уменьшить {label}",
-        "increase": "Увеличить {label}",
-        "back": "Назад",
+        "decrease": "{label}: на гол меньше",
+        "increase": "{label}: на гол больше",
         "closeNotice": "Закрыть сообщение",
         "score": "Счёт: {team}",
-        "lastResults": "{team}: последние результаты ({count})",
+        "lastResults": "{team}, последние матчи: {results}",
         "showPassword": "Показать пароль",
-        "hidePassword": "Скрыть пароль"
+        "hidePassword": "Скрыть пароль",
+        "skipToContent": "Перейти к содержанию",
+        "loading": "Загружаем…",
+        "period": "Период",
+        "rounds": "Туры и стадии",
+        "currentRound": "Текущий тур",
+        "notChosen": "не выбрано",
+        "slide": "Экран {n} из {total}",
+        "pauseSlides": "Остановить смену экранов",
+        "playSlides": "Включить смену экранов",
+        "result": {
+            "W": "победа",
+            "D": "ничья",
+            "L": "поражение"
+        }
     },
     "action": {
         "back": "← Назад",
@@ -341,9 +359,9 @@
             "AWAY": "П2"
         },
         "pickLabel": {
-            "HOME": "Победа {home}, коэффициент {odds}",
-            "DRAW": "Ничья, коэффициент {odds}",
-            "AWAY": "Победа {away}, коэффициент {odds}"
+            "HOME": "победа {home}",
+            "DRAW": "ничья",
+            "AWAY": "победа {away}"
         },
         "slip": {
             "title": "Купон",

@@ -1,3 +1,4 @@
+import { pageTitle } from "@/app/lib/pageTitle";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
@@ -72,6 +73,8 @@ async function buildLeagueSummary(cid: number, userId: string): Promise<LeagueSu
         season: comp.activeSeason.year,
     };
 }
+
+export const generateMetadata = pageTitle("nav.leagues");
 
 export default async function LeaguesPage() {
     const session = await requireUser();

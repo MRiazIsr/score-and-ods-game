@@ -39,6 +39,7 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
         >
             <button
                 type="button"
+                aria-pressed={value === "football"}
                 style={pill(value === "football", false)}
                 onClick={() => onChange?.("football")}
             >
