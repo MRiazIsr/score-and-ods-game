@@ -91,7 +91,7 @@ export default function SignUpPage() {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={t("sub")}
             footer={
-                <div className="text-ink2" style={{ fontSize: 12, textAlign: "center" }}>
+                <div className="text-ink2" style={{ fontSize: 13, textAlign: "center" }}>
                     {t("haveAccount")}{" "}
                     <Link href="/login" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("signIn")}
@@ -157,13 +157,13 @@ export default function SignUpPage() {
 
                 <label
                     className="flex items-start gap-2 text-ink2"
-                    style={{ fontSize: 12, margin: "8px 0 18px" }}
+                    style={{ fontSize: 13, margin: "8px 0 18px" }}
                 >
                     <input
                         type="checkbox"
                         defaultChecked
                         required
-                        style={{ accentColor: "var(--brand)", marginTop: 2 }}
+                        style={{ accentColor: "var(--brand)", width: 20, height: 20, flexShrink: 0 }}
                     />
                     <span>
                         {t("termsPrefix")}{" "}

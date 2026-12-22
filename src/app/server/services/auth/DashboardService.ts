@@ -12,6 +12,8 @@ export interface UserStats {
     weekly: number;
     streak: number;
     hitRate: number;
+    /** Recent picks with a result (up to 25); 0 means there is nothing to show stats for yet. */
+    settledPicks: number;
 }
 
 export interface DashboardFeed {
@@ -103,6 +105,6 @@ export class DashboardService {
         // currently all competitions are aggregated globally which matches prior behaviour.
         void CompetitionsEntity;
 
-        return { total, weekly, streak, hitRate };
+        return { total, weekly, streak, hitRate, settledPicks: recent.length };
     }
 }

@@ -41,7 +41,7 @@ export function Input({
                     className="uppercase"
                     style={{
                         display: "block",
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: 700,
                         letterSpacing: 0.5,
                         color: focused ? "var(--brand)" : "var(--ink2)",
@@ -76,7 +76,7 @@ export function Input({
                         padding: "12px 14px",
                         background: "var(--card)",
                         color: "var(--ink)",
-                        fontSize: 14,
+                        fontSize: 16,
                         fontFamily: "inherit",
                         border: `1.5px solid ${borderColor}`,
                         borderRadius: 6,
@@ -86,24 +86,24 @@ export function Input({
                     }}
                 />
                 {validating && (
-                    <p style={{ marginTop: 6, fontSize: 12, color: "var(--ink2)" }}>
+                    <p style={{ marginTop: 6, fontSize: 13, color: "var(--ink2)" }}>
                         {t("validating")}
                     </p>
                 )}
                 {!validating && errorText && (
-                    <p id={`${inputId}-error`} style={{ marginTop: 6, fontSize: 12, color: "var(--brand-ink)" }}>
+                    <p id={`${inputId}-error`} style={{ marginTop: 6, fontSize: 13, color: "var(--brand-ink)" }}>
                         {errorText}
                     </p>
                 )}
                 {!validating && !errorText && success && (
-                    <p style={{ marginTop: 6, fontSize: 12, color: "var(--success)" }}>
+                    <p style={{ marginTop: 6, fontSize: 13, color: "var(--success)" }}>
                         {success}
                     </p>
                 )}
                 {!validating && !errorText && !success && hint && (
                     <p
                         id={`${inputId}-hint`}
-                        style={{ marginTop: 6, fontSize: 12, color: "var(--ink2)", lineHeight: 1.4 }}
+                        style={{ marginTop: 6, fontSize: 13, color: "var(--ink2)", lineHeight: 1.4 }}
                     >
                         {hint}
                     </p>

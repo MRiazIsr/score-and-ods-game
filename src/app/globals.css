@@ -74,6 +74,20 @@ html, body {
 /* Stadium button reset */
 button { font: inherit; }
 
+/* Finger-sized targets on phones. `tap` is for links that act as buttons;
+   `tap-free` opts out where the control sits inside a bigger one. */
+@media (max-width: 767px) {
+    button, select { min-height: 44px; }
+    .tap { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .tap-free { min-height: 0; }
+}
+
+/* Height of the phone tab bar, safe area included; 0 where the bar is hidden. */
+:root { --tab-bar: 0px; }
+@media (max-width: 767px) {
+    :root { --tab-bar: calc(60px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* subtle pulse used by the live chip */
 @keyframes s1pulse {
     0%, 100% { opacity: 1; }

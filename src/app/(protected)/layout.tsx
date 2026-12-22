@@ -19,7 +19,7 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
     return (
         <SessionProvider user={session.user}>
             <Header />
-            <main className="w-full" style={{ paddingTop: 64, minHeight: "100vh" }}>
+            <main className="w-full" style={{ paddingTop: 64, paddingBottom: "var(--tab-bar)", minHeight: "100vh" }}>
                 {children}
             </main>
         </SessionProvider>

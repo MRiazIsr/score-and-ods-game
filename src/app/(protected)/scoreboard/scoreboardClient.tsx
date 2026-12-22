@@ -54,7 +54,7 @@ export default function ScoreBoardClient({
                 <div>
                     <div
                         className="uppercase"
-                        style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
+                        style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
                     >
                         {t("scoreboard.label")}
                     </div>
@@ -64,7 +64,7 @@ export default function ScoreBoardClient({
                     >
                         {t("scoreboard.heading")}
                     </h1>
-                    <div className="text-ink2" style={{ fontSize: 13, marginTop: 4 }}>
+                    <div className="text-ink2" style={{ fontSize: 14, marginTop: 4 }}>
                         {t("scoreboard.subheading")}
                     </div>
                 </div>
@@ -94,7 +94,7 @@ export default function ScoreBoardClient({
                                     onClick={() => setTimeFilter(tab.id)}
                                     style={{
                                         padding: "7px 14px",
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: 600,
                                         borderRadius: 4,
                                         border: "none",
@@ -128,7 +128,7 @@ export default function ScoreBoardClient({
                 }}
             >
                 <Chip tone="brand">{t("scoring.label")}</Chip>
-                <span className="text-ink2" style={{ fontSize: 12 }}>
+                <span className="text-ink2" style={{ fontSize: 13 }}>
                     <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+3</strong> {t("landing.scoring.exact")} ·{" "}
                     <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+2</strong> {t("landing.scoring.goalDiff")} ·{" "}
                     <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+1</strong> {t("landing.scoring.outcome")}
@@ -163,7 +163,7 @@ export default function ScoreBoardClient({
                         color: "var(--loss-ink)",
                         padding: "14px 18px",
                         borderRadius: 8,
-                        fontSize: 13,
+                        fontSize: 14,
                     }}
                 >
                     {error}

@@ -5,7 +5,7 @@ import { DashboardService, type DashboardFeed, type UserStats } from "@/app/serv
 import { logError } from "@/app/lib/errors";
 
 const EMPTY_FEED: DashboardFeed = { live: [], upcoming: [], settled: [], formByTeam: {} };
-const EMPTY_STATS: UserStats = { total: 0, weekly: 0, streak: 0, hitRate: 0 };
+const EMPTY_STATS: UserStats = { total: 0, weekly: 0, streak: 0, hitRate: 0, settledPicks: 0 };
 
 export async function getDashboardFeed(): Promise<DashboardFeed> {
     const session = await getSession();

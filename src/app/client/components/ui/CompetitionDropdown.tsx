@@ -45,7 +45,7 @@ export function CompetitionDropdown({
                     border: "1.5px solid var(--line)",
                     borderRadius: 6,
                     color: "var(--ink)",
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: 600,
                     cursor: "pointer",
                     transition: "border-color 0.15s",
@@ -120,7 +120,7 @@ export function CompetitionDropdown({
                                     border: "none",
                                     textAlign: "left",
                                     cursor: "pointer",
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: active ? 700 : 500,
                                 }}
                             >

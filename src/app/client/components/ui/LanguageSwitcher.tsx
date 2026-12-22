@@ -45,9 +45,11 @@ export function LanguageSwitcher() {
                         onClick={() => setLocale(code)}
                         disabled={pending}
                         aria-pressed={active}
+                        className="tap-free h-9 md:h-auto"
                         style={{
+                            minWidth: 44,
                             padding: "4px 10px",
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 700,
                             letterSpacing: 0.5,
                             borderRadius: 999,

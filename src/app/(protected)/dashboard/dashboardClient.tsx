@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import type { Match } from "@/app/server/modules/competitions/types";
 import type { DashboardFeed, UserStats } from "@/app/server/services/auth/DashboardService";
 import { StatCard } from "@/app/client/components/stadium/StatCard";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
-import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
+import { LocalTime } from "@/app/client/components/stadium/LocalTime";
+import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
+import { timeUntil } from "@/app/client/lib/timeUntil";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
 import { LeaguesSidebar } from "@/app/client/components/stadium/LeaguesSidebar";
 
@@ -16,9 +20,27 @@ interface DashboardClientProps {
 
 export default function DashboardClient({ feed, stats }: DashboardClientProps) {
     const t = useTranslations();
-    const [sport, setSport] = useState<Sport>("football");
     const { live, upcoming, settled, formByTeam } = feed;
     const formFor = (teamId: number) => formByTeam[teamId] ?? [];
+
+    // The queue is fixed on arrival, so the match just predicted stays in place (with its
+    // confirmation) until the player moves on, although the refreshed feed drops it from the open ones.
+    const router = useRouter();
+    const [queue] = useState(() => upcoming.filter((m) => isPredictionOpen(m) && !m.predictedScore?.isPredicted));
+    const [savedIds, setSavedIds] = useState<number[]>([]);
+    const [currentId, setCurrentId] = useState(queue[0]?.id);
+    const onSaved = useCallback(
+        (id: number) => {
+            setSavedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+            router.refresh();
+        },
+        [router],
+    );
+    const current = queue.find((m) => m.id === currentId);
+    const left = queue.filter((m) => !savedIds.includes(m.id));
+    const isNewcomer = stats.settledPicks === 0;
+    const showNextPick = upcoming.length > 0;
+    const listed = upcoming.filter((m) => m.id !== current?.id);
 
     return (
         <div
@@ -29,22 +51,32 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
             }}
         >
             <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
-                <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
-                    <SportToggle value={sport} onChange={setSport} />
-                    <div style={{ fontSize: 11, color: "var(--ink2)" }}>
-                        {t("dashboard.weekLabel")}{" "}
-                        <span
-                            className="font-display"
-                            style={{ color: "var(--ink)", fontWeight: 700 }}
-                        >
-                            {t("dashboard.weekPoints", { weekly: stats.weekly })}
-                        </span>
-                    </div>
-                </div>
-
-                <div
-                    className="grid grid-cols-2 gap-2.5 md:grid-cols-[1.4fr_1fr_1fr_1fr]"
-                >
+                <h1 className="sr-only">{t("nav.dashboard")}</h1>
+                <div className={`grid items-start gap-5 ${showNextPick ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
+                    {showNextPick && (
+                        <section className={isNewcomer ? "max-lg:order-2" : ""}>
+                            <SectionHead
+                                title={t("dashboard.nextPick.heading")}
+                                chip={left.length ? t("dashboard.nextPick.left", { count: left.length }) : undefined}
+                            />
+                            {current ? (
+                                <NextPick
+                                    match={current}
+                                    homeForm={formFor(current.homeTeam.id)}
+                                    awayForm={formFor(current.awayTeam.id)}
+                                    saved={savedIds.includes(current.id)}
+                                    onSaved={onSaved}
+                                    onNext={left.length ? () => setCurrentId(left[0].id) : undefined}
+                                />
+                            ) : (
+                                <AllDone />
+                            )}
+                        </section>
+                    )}
+                    {isNewcomer ? (
+                        <Welcome />
+                    ) : (
+                        <div className={`grid grid-cols-2 gap-2.5 md:grid-cols-[1.4fr_1fr_1fr_1fr] ${showNextPick ? "lg:grid-cols-2" : ""}`}>
                     <StatCard
                         hero
                         label={t("stats.totalPoints")}
@@ -68,6 +100,8 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                         value={`${stats.hitRate}%`}
                         sub={t("stats.hitRateDescription")}
                     />
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -94,17 +128,17 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                         </>
                     )}
 
-                    <SectionHead
+                    {(listed.length > 0 || upcoming.length === 0) && <SectionHead
                         title={t("dashboard.upcoming")}
                         chip={
-                            upcoming.length
-                                ? t("dashboard.upcomingCount", { count: upcoming.length })
+                            listed.length
+                                ? t("dashboard.upcomingCount", { count: listed.length })
                                 : t("dashboard.nothingScheduled")
                         }
-                    />
-                    {upcoming.length > 0 ? (
+                    />}
+                    {listed.length > 0 ? (
                         <div className="grid" style={{ gap: 10 }}>
-                            {upcoming.map((m) => (
+                            {listed.map((m) => (
                                 <MatchCardCompact
                                     key={m.id}
                                     match={m}
@@ -114,7 +148,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                             ))}
                         </div>
                     ) : (
-                        <EmptyState message={t("dashboard.emptyUpcoming")} />
+                        upcoming.length === 0 && <EmptyState message={t("dashboard.emptyUpcoming")} />
                     )}
 
                     {settled.length > 0 && (
@@ -151,6 +185,96 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
     );
 }
 
+function NextPick({
+    match,
+    homeForm,
+    awayForm,
+    saved,
+    onSaved,
+    onNext,
+}: {
+    match: Match;
+    homeForm: DashboardFeed["formByTeam"][number];
+    awayForm: DashboardFeed["formByTeam"][number];
+    saved: boolean;
+    onSaved: (id: number) => void;
+    onNext?: () => void;
+}) {
+    const t = useTranslations("dashboard.nextPick");
+    const locale = useLocale();
+    return (
+        <div className="grid gap-2.5">
+            <MatchCardCompact
+                key={match.id}
+                match={match}
+                homeForm={homeForm}
+                awayForm={awayForm}
+                mode="predict"
+                onSaved={onSaved}
+            />
+            {!saved && (
+                <div style={{ fontSize: 13, color: "var(--ink2)" }}>
+                    {/* the server can't know "now" for the viewer: the text appears after hydration */}
+                    <LocalTime format={(tz) => (tz ? "–" : t("closes", { time: timeUntil(match.utcDate, locale) }))} />
+                </div>
+            )}
+            {saved && onNext && (
+                <button
+                    type="button"
+                    onClick={onNext}
+                    style={{
+                        padding: "12px 18px",
+                        background: "var(--brand)",
+                        color: "var(--on-fill)",
+                        border: "none",
+                        borderRadius: 6,
+                        fontSize: 14,
+                        fontWeight: 700,
+                    }}
+                >
+                    {t("next")}
+                </button>
+            )}
+            {saved && !onNext && <AllDone />}
+        </div>
+    );
+}
+
+function AllDone() {
+    const t = useTranslations("dashboard.nextPick");
+    return (
+        <div style={{ background: "var(--win-soft)", color: "var(--win-ink)", borderRadius: 8, padding: "14px 16px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>{t("allDone")}</div>
+            <div style={{ fontSize: 14, marginTop: 2 }}>{t("allDoneText")}</div>
+        </div>
+    );
+}
+
+function Welcome() {
+    const t = useTranslations();
+    const rules = [
+        { pts: 3, label: t("landing.scoring.exact") },
+        { pts: 2, label: t("landing.scoring.goalDiff") },
+        { pts: 1, label: t("landing.scoring.outcome") },
+    ];
+    return (
+        <section style={{ background: "var(--brand)", color: "var(--on-fill)", borderRadius: 8, padding: 20 }}>
+            <h2 className="font-display" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
+                {t("dashboard.welcome.heading")}
+            </h2>
+            <ul className="grid grid-cols-3 gap-2" style={{ marginTop: 14 }}>
+                {rules.map((r) => (
+                    <li key={r.pts} style={{ background: "var(--on-fill-12)", borderRadius: 6, padding: "10px 12px" }}>
+                        <div className="font-display" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1 }}>+{r.pts}</div>
+                        <div style={{ fontSize: 13, lineHeight: 1.3, marginTop: 6 }}>{r.label}</div>
+                    </li>
+                ))}
+            </ul>
+            <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 14 }}>{t("dashboard.welcome.text")}</p>
+        </section>
+    );
+}
+
 function EmptyState({ message }: { message: string }) {
     return (
         <div
@@ -160,7 +284,7 @@ function EmptyState({ message }: { message: string }) {
                 borderRadius: 8,
                 padding: "24px 20px",
                 textAlign: "center",
-                fontSize: 12,
+                fontSize: 13,
                 color: "var(--ink2)",
             }}
         >

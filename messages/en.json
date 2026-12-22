@@ -17,6 +17,8 @@
         "leagues": "Leagues",
         "bets": "Bets",
         "scoreboard": "Leaderboard",
+        "scoreboardShort": "Table",
+        "main": "Main sections",
         "landing": {
             "scoring": "Scoring",
             "comingSoon": "What's coming"
@@ -100,7 +102,9 @@
     },
     "aria": {
         "homeLink": "Pick The Score home",
-        "toggleMenu": "Toggle menu",
+        "toggleMenu": "Profile and language",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
         "scrollLeft": "Scroll matchdays left",
         "scrollRight": "Scroll matchdays right",
         "decrease": "Decrease {label}",
@@ -189,8 +193,18 @@
         "subheading": "Jump into a league, make your picks, climb the table.",
         "active": "{count, plural, one {# active} other {# active}}",
         "competitionStats": "Matchday {matchday} · {rounds, plural, one {# round} other {# rounds}}",
-        "weekLabel": "Week",
-        "weekPoints": "+{weekly}",
+        "nextPick": {
+            "heading": "Your next pick",
+            "left": "{count, plural, one {# pick left} other {# picks left}}",
+            "closes": "Picks close {time}",
+            "next": "Next match →",
+            "allDone": "All picks for the upcoming matches are in",
+            "allDoneText": "You can still change them until kickoff."
+        },
+        "welcome": {
+            "heading": "Call the score before kickoff",
+            "text": "The closer your pick, the more points you get. Your stats will appear here after the first finished match you predicted."
+        },
         "liveNow": "Live now",
         "liveCount": "{count, plural, one {# in play} other {# in play}}",
         "upcoming": "Upcoming",
@@ -220,10 +234,7 @@
         "description": "Pick a league to browse fixtures and lock in your predictions.",
         "tabs": {
             "all": "All",
-            "football": "Football",
-            "hockey": "Hockey",
-            "cups": "Cups & Tournaments",
-            "private": "Private"
+            "cups": "Cups & Tournaments"
         },
         "joined": "Joined",
         "fixtureCount": "{count, plural, one {# fixture} other {# fixtures}}"
