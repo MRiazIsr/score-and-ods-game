@@ -8,82 +8,27 @@ import { AuthShell } from "@/app/client/components/stadium/AuthShell";
 import { SocialAuthBlock } from "@/app/client/components/ui/SocialAuthBlock";
 import Link from "next/link";
 import Form from "next/form";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { signUp } from "@/app/actions/auth";
+import { NEXT_PARAM, withNext } from "@/app/lib/auth/nextPath";
+import { useNextPath } from "@/app/client/lib/useNextPath";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 
-const USERNAME_REGEX = /^[a-z0-9_]+$/;
-
-type AvailabilityState = "idle" | "checking" | "available" | "taken" | "format";
-
-/**
- * Live availability check for the username field only. Usernames are public
- * identifiers, so the API can answer truthfully. Email addresses deliberately
- * have no such endpoint (it would leak who is registered), so the email field
- * gets no live verdict — uniqueness is reported on submit instead.
- */
-function useUsernameAvailability(value: string): AvailabilityState {
-    const [state, setState] = useState<AvailabilityState>("idle");
-    const seq = useRef(0);
-
-    useEffect(() => {
-        const trimmed = value.trim().toLowerCase();
-        if (!trimmed) {
-            setState("idle");
-            return;
-        }
-
-        if (trimmed.length < 2 || trimmed.length > 32 || !USERNAME_REGEX.test(trimmed)) {
-            setState("format");
-            return;
-        }
-
-        setState("checking");
-        const id = ++seq.current;
-        const t = setTimeout(async () => {
-            try {
-                const params = new URLSearchParams({ username: trimmed });
-                const res = await fetch(`/api/auth/check-availability?${params}`);
-                if (id !== seq.current) return;
-                if (!res.ok) {
-                    // Rate limited (429) or server error: there is no verdict to
-                    // show, and "taken" would be a lie. Fall back to no hint.
-                    setState("idle");
-                    return;
-                }
-                const json = await res.json();
-                if (id !== seq.current) return;
-                setState(json.available ? "available" : "taken");
-            } catch {
-                if (id !== seq.current) return;
-                setState("idle");
-            }
-        }, 400);
-
-        return () => clearTimeout(t);
-    }, [value]);
-
-    return state;
-}
+/** Opens in a new tab, so the half-filled form is not lost. */
+const legalLink = (href: string) =>
+    function LegalLink(text: ReactNode) {
+        return (
+            <a href={href} target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>
+                {text}
+            </a>
+        );
+    };
 
 export default function SignUpPage() {
     const t = useTranslations("auth.signup");
-    const tv = useTranslations("auth.validation");
     const [state, action, pending] = useActionState(signUp, undefined);
-    const values = state?.values ?? {};
-
-    const [usernameVal, setUsernameVal] = useState(values.userName ?? "");
-
-    const usernameState = useUsernameAvailability(usernameVal);
-
-    const usernameHelper = (() => {
-        if (usernameState === "checking") return { validating: true };
-        if (usernameState === "format") return { error: tv("usernameFormat") };
-        if (usernameState === "taken") return { error: tv("usernameTaken") };
-        if (usernameState === "available") return { success: tv("usernameAvailable") };
-        return {};
-    })();
+    const next = useNextPath();
 
     return (
         <AuthShell
@@ -93,7 +38,7 @@ export default function SignUpPage() {
             footer={
                 <div className="text-ink2" style={{ fontSize: 13, textAlign: "center" }}>
                     {t("haveAccount")}{" "}
-                    <Link href="/login" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
+                    <Link href={withNext("/login", next)} style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("signIn")}
                     </Link>
                 </div>
@@ -106,74 +51,32 @@ export default function SignUpPage() {
             )}
 
             <Form action={action}>
+                <input type="hidden" name={NEXT_PARAM} value={next} />
                 <Input
                     name={FormFieldsKeysEntity.signUpGroup.EMAIL}
                     id="email"
                     type="email"
                     label={t("fields.email")}
                     placeHolder={t("fields.emailPlaceholder")}
-                    value={values.email}
+                    value={state?.values?.email}
                     autoComplete="email"
                     required
                     hint={t("fields.emailHint")}
                     error={state?.errors?.email}
                 />
 
-                <Input
-                    name={FormFieldsKeysEntity.signUpGroup.USERNAME}
-                    id="userName"
-                    type="text"
-                    label={t("fields.userName")}
-                    placeHolder={t("fields.userNamePlaceholder")}
-                    value={values.userName}
-                    autoComplete="username"
-                    required
-                    hint={t("fields.userNameHint")}
-                    error={state?.errors?.userName}
-                    onChange={(e) => setUsernameVal(e.target.value)}
-                    {...usernameHelper}
-                />
-
-                <Input
-                    name={FormFieldsKeysEntity.signUpGroup.TAG}
-                    id="tag"
-                    type="text"
-                    label={t("fields.tag")}
-                    placeHolder={t("fields.tagPlaceholder")}
-                    value={values.tag}
-                    hint={t("fields.tagHint", {
-                        userName: usernameVal || t("fields.tagHintFallback"),
-                    })}
-                    error={state?.errors?.tag}
-                />
-
                 <PasswordInput
                     label={t("fields.password")}
-                    value={values.password}
                     autoComplete="new-password"
                     error={state?.errors?.password}
                     hint={t("fields.passwordHint")}
                 />
 
-                <label
-                    className="flex items-start gap-2 text-ink2"
-                    style={{ fontSize: 13, margin: "8px 0 18px" }}
-                >
-                    <input
-                        type="checkbox"
-                        defaultChecked
-                        required
-                        style={{ accentColor: "var(--brand)", width: 20, height: 20, flexShrink: 0 }}
-                    />
-                    <span>
-                        {t("termsPrefix")}{" "}
-                        <span style={{ textDecoration: "underline" }}>{t("terms")}</span>{" "}
-                        {t("termsAnd")}{" "}
-                        <span style={{ textDecoration: "underline" }}>{t("privacy")}</span>.
-                    </span>
-                </label>
-
                 <SubmitButton buttonText={t("submit")} pending={pending} />
+
+                <p className="text-ink2" style={{ fontSize: 12, lineHeight: 1.4, marginTop: 12, textAlign: "center" }}>
+                    {t.rich("legal", { terms: legalLink("/terms"), privacy: legalLink("/privacy") })}
+                </p>
             </Form>
         </AuthShell>
     );

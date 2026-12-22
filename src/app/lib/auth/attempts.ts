@@ -12,12 +12,12 @@ import { UNKNOWN_IP, clientIpFromHeaders, consumeRateLimit } from "@/app/lib/rat
  * every header-less caller lands in one bucket, so a handful of attempts would lock
  * out everyone else in that state (all of `next dev`, and production too if a request
  * ever reaches the container without passing through Caddy). Fall back to the submitted
- * username there: it still caps guessing against any one account, without letting one
+ * email or username there: it still caps guessing against any one account, without letting one
  * visitor spend another's budget. Someone able to strip headers can already forge them,
  * so this trades no real protection away.
  */
 export async function allowAuthAttempt(
-    action: "signIn" | "signUp" | "forgot" | "reset",
+    action: "signIn" | "signUp" | "reset",
     limit: number,
     windowMs: number,
     subject: string,

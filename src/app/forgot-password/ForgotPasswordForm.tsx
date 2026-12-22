@@ -4,12 +4,14 @@ import Form from "next/form";
 import Link from "next/link";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { requestPasswordReset } from "@/app/actions/password";
+import { requestPasswordReset } from "@/app/actions/auth";
 import { AuthShell } from "@/app/client/components/stadium/AuthShell";
+import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
+import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 
-export function ForgotPasswordForm() {
+export default function ForgotPasswordForm() {
     const t = useTranslations("auth.forgot");
     const [state, action, pending] = useActionState(requestPasswordReset, undefined);
 
@@ -17,7 +19,7 @@ export function ForgotPasswordForm() {
         <AuthShell
             eyebrow={t("eyebrow")}
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
-            sub={state?.sentTo ? undefined : t("sub")}
+            sub={t("sub")}
             footer={
                 <div style={{ fontSize: 14, textAlign: "center" }}>
                     <Link href="/login" className="tap" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
@@ -26,28 +28,29 @@ export function ForgotPasswordForm() {
                 </div>
             }
         >
-            {state?.sentTo ? (
-                <div
+            {state?.success === false && state?.message && (
+                <ErrorNotification error={state.message} trigger={state} />
+            )}
+
+            {state?.success ? (
+                <p
                     role="status"
-                    style={{ background: "var(--win-soft)", color: "var(--win-ink)", borderRadius: 8, padding: "14px 16px" }}
+                    style={{ padding: 16, background: "var(--brand-soft)", borderRadius: 6, fontSize: 14, lineHeight: 1.5 }}
                 >
-                    <div style={{ fontSize: 16, fontWeight: 700 }}>{t("sentTitle")}</div>
-                    <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 4, overflowWrap: "anywhere" }}>
-                        {t("sentText", { email: state.sentTo })}
-                    </p>
-                </div>
+                    {state.message}
+                </p>
             ) : (
                 <Form action={action}>
                     <Input
-                        name="email"
+                        name={FormFieldsKeysEntity.resetGroup.EMAIL}
                         id="email"
                         type="email"
                         label={t("email")}
                         placeHolder="you@example.com"
+                        value={state?.values?.email}
                         autoComplete="email"
                         required
-                        hint={t("hint")}
-                        error={state?.error}
+                        error={state?.errors?.email}
                     />
                     <SubmitButton buttonText={t("submit")} pending={pending} />
                 </Form>

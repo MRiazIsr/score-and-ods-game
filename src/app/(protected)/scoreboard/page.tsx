@@ -1,16 +1,11 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/app/actions/auth";
+import { requireUser } from "@/app/lib/auth/requireUser";
 import { getCompetitions } from "@/app/actions/competitions";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import ScoreboardClient from "./scoreboardClient";
 import {Competition} from "@/app/server/modules/competitions/types";
 
 export default async function ScoreboardPage() {
-  const session = await getSession();
-
-  if (!session.isLoggedIn) {
-    redirect("/login");
-  }
+  const session = await requireUser();
 
   const competitions: Competition[] = await getCompetitions();
 

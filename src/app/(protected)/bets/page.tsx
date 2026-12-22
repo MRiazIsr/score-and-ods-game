@@ -1,12 +1,10 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/app/actions/auth";
+import { requireUser } from "@/app/lib/auth/requireUser";
 import { getCompetitions } from "@/app/actions/competitions";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import BetsClient from "./betsClient";
 
 export default async function BetsPage() {
-    const session = await getSession();
-    if (!session.isLoggedIn) redirect("/login");
+    const session = await requireUser();
 
     return (
         <div className="mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 sm:px-6 md:pt-8">

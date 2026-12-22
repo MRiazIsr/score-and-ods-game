@@ -1,13 +1,21 @@
 export class FormFieldsKeysEntity {
     static signUpGroup = {
-        TAG: 'tag',
         EMAIL: 'email',
-        USERNAME: 'userName',
         PASSWORD: 'password',
     }
 
     static signInGroup = {
-        USERNAME: 'userName',
+        IDENTIFIER: 'identifier',
         PASSWORD: 'password',
+    }
+
+    static resetGroup = {
+        EMAIL: 'email',
+        TOKEN: 'token',
+        PASSWORD: 'password',
+    }
+
+    static usernameGroup = {
+        USERNAME: 'userName',
     }
 }

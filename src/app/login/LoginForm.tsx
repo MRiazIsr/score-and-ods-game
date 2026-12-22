@@ -12,6 +12,8 @@ import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { signIn } from "@/app/actions/auth";
+import { NEXT_PARAM, withNext } from "@/app/lib/auth/nextPath";
+import { useNextPath } from "@/app/client/lib/useNextPath";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 
 const OAUTH_ERROR_KEYS: Record<string, string> = {
@@ -26,6 +28,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
     const tSocial = useTranslations("auth.social");
     const [state, action, pending] = useActionState(signIn, undefined);
 
+    const next = useNextPath();
     const searchParams = useSearchParams();
     const errorParam = searchParams.get("error");
     const oauthErrorKey = errorParam ? OAUTH_ERROR_KEYS[errorParam] : null;
@@ -40,7 +43,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                 <div style={{ fontSize: 13, textAlign: "center" }}>
                     <span className="text-ink2">
                         {t("newHere")}{" "}
-                        <Link href="/signup" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
+                        <Link href={withNext("/signup", next)} style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                             {t("createAccount")}
                         </Link>
                     </span>
@@ -61,20 +64,21 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
             )}
 
             <Form action={action}>
+                <input type="hidden" name={NEXT_PARAM} value={next} />
                 <Input
-                    name={FormFieldsKeysEntity.signInGroup.USERNAME}
-                    id="userName"
+                    name={FormFieldsKeysEntity.signInGroup.IDENTIFIER}
+                    id="identifier"
                     type="text"
-                    label={t("fields.userName")}
-                    placeHolder={t("fields.userNamePlaceholder")}
+                    label={t("fields.identifier")}
+                    placeHolder={t("fields.identifierPlaceholder")}
+                    value={state?.values?.identifier}
                     autoComplete="username"
                     required
-                    error={state?.errors?.userName}
+                    error={state?.errors?.identifier}
                 />
 
                 <PasswordInput
                     label={t("fields.password")}
-                    value=""
                     autoComplete="current-password"
                     error={state?.errors?.password}
                 />

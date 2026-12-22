@@ -1,13 +1,16 @@
-import { AuthService } from "@/app/server/services/auth/AuthService";
-import { ResetPasswordForm } from "./ResetPasswordForm";
+import type { Metadata } from "next";
+import { PasswordResetService } from "@/app/server/services/auth/PasswordResetService";
+import ResetPasswordForm from "./ResetPasswordForm";
 
-/** Opening the link changes nothing: mail scanners follow links too. */
-export default async function ResetPasswordPage({
-    searchParams,
-}: {
-    searchParams: Promise<{ token?: string | string[] }>;
-}) {
+/**
+ * "strict-origin" keeps the token out of the Referer header. "no-referrer" would also send
+ * `Origin: null` with a form submitted before JavaScript has loaded, and Next.js answers that with a 500.
+ */
+export const metadata: Metadata = { robots: { index: false }, referrer: "strict-origin" };
+
+/** Rendering only looks at the token: mail scanners open links, and that must not use them up. */
+export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
     const { token } = await searchParams;
-    const user = typeof token === "string" ? await new AuthService().findResetUser(token) : null;
-    return <ResetPasswordForm token={user ? (token as string) : null} userName={user?.username ?? ""} />;
+    const usable = typeof token === "string" && (await new PasswordResetService().isUsable(token));
+    return <ResetPasswordForm token={usable ? token : null} />;
 }

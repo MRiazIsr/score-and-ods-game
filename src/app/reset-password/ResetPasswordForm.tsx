@@ -4,53 +4,47 @@ import Form from "next/form";
 import Link from "next/link";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { resetPassword } from "@/app/actions/password";
+import { resetPassword } from "@/app/actions/auth";
 import { AuthShell } from "@/app/client/components/stadium/AuthShell";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { PasswordInput } from "@/app/client/components/ui/PasswordInput";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
+import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 
-export function ResetPasswordForm({ token, userName }: { token: string | null; userName: string }) {
+/** `token` is null when the link does not work any more. */
+export default function ResetPasswordForm({ token }: { token: string | null }) {
     const t = useTranslations("auth.reset");
     const [state, action, pending] = useActionState(resetPassword, undefined);
-
-    if (!token || state?.expired) {
-        return (
-            <AuthShell
-                eyebrow={t("eyebrow")}
-                headline={{ blue: t("expiredBlue"), italic: t("expiredItalic") }}
-                sub={t("expiredText")}
-            >
-                <Link
-                    href="/forgot-password"
-                    className="flex min-h-[48px] items-center justify-center"
-                    style={{ background: "var(--brand-ink)", color: "var(--on-fill)", borderRadius: 6, fontSize: 14, fontWeight: 700 }}
-                >
-                    {t("requestNew")}
-                </Link>
-            </AuthShell>
-        );
-    }
 
     return (
         <AuthShell
             eyebrow={t("eyebrow")}
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
-            sub={t("sub", { userName })}
+            sub={token ? t("sub") : t("expired")}
+            footer={
+                <div style={{ fontSize: 14, textAlign: "center" }}>
+                    <Link href="/forgot-password" className="tap" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
+                        {t("requestNew")}
+                    </Link>
+                </div>
+            }
         >
-            {state?.error && <ErrorNotification error={state.error} trigger={state} />}
-            <Form action={action}>
-                <input type="hidden" name="token" value={token} />
-                {/* lets a password manager update the right entry */}
-                <input type="text" name="username" value={userName} autoComplete="username" readOnly hidden />
-                <PasswordInput
-                    label={t("password")}
-                    autoComplete="new-password"
-                    hint={t("passwordRules")}
-                    error={state?.fieldError}
-                />
-                <SubmitButton buttonText={t("submit")} pending={pending} />
-            </Form>
+            {state?.success === false && state?.message && (
+                <ErrorNotification error={state.message} trigger={state} duration={15000} />
+            )}
+
+            {token && (
+                <Form action={action}>
+                    <input type="hidden" name={FormFieldsKeysEntity.resetGroup.TOKEN} value={token} />
+                    <PasswordInput
+                        label={t("password")}
+                        autoComplete="new-password"
+                        hint={t("passwordHint")}
+                        error={state?.errors?.password}
+                    />
+                    <SubmitButton buttonText={t("submit")} pending={pending} />
+                </Form>
+            )}
         </AuthShell>
     );
 }

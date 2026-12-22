@@ -46,15 +46,14 @@ services:
       API_URL: https://api.football-data.org/v4
       # The Odds API, for the betting game. Empty: no odds, no new rounds, the rest works.
       ODDS_API_KEY: ${ODDS_API_KEY:-}
-      # Resend, for password recovery letters. Empty: "Forgot password?" is hidden.
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM: ${MAIL_FROM:-noreply@pickthescore.app}
       # OAuth runtime secrets (populated by deploy.yml from GitHub Secrets).
       # Empty if not yet configured — providers surface "not configured" in UI.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # Password recovery mails (Resend). Without the key "Forgot password?" is hidden.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: "${MAIL_FROM:-Pick The Score <no-reply@mail.pickthescore.app>}"
       # Public origin (scheme + host, no trailing path) used as the OAuth redirect
       # allowlist. MUST be the public origin (https://pickthescore.app), NOT the
       # container address — the app binds to 127.0.0.1:3000 and sits behind Caddy.

@@ -1,25 +1,29 @@
-import { NextResponse } from "next/server";
-import { getSession } from "@/app/actions/auth";
-import { exchangeCode, fetchProfile, getGoogleConfig } from "@/app/lib/oauth/google";
+import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath, withNext } from "@/app/lib/auth/nextPath";
+import { openSession } from "@/app/lib/auth/openSession";
+import { NEXT_COOKIE, STATE_COOKIE, exchangeCode, fetchProfile, getGoogleConfig } from "@/app/lib/oauth/google";
 import { buildAppUrl } from "@/app/lib/oauth/url";
 import { logError } from "@/app/lib/errors";
 import { AuthService } from "@/app/server/services/auth/AuthService";
 
-const STATE_COOKIE = "oauth_state";
+export async function GET(request: NextRequest) {
+    const code = request.nextUrl.searchParams.get("code");
+    const stateParam = request.nextUrl.searchParams.get("state");
+    const cookieState = request.cookies.get(STATE_COOKIE)?.value;
+    const next = safeNextPath(request.cookies.get(NEXT_COOKIE)?.value);
 
-export async function GET(request: Request) {
-    const url = new URL(request.url);
-    const code = url.searchParams.get("code");
-    const stateParam = url.searchParams.get("state");
-    const cookieState = request.headers
-        .get("cookie")
-        ?.split(";")
-        .map((s) => s.trim())
-        .find((s) => s.startsWith(`${STATE_COOKIE}=`))
-        ?.split("=")[1];
-
-    const failure = (reason: string) =>
-        NextResponse.redirect(buildAppUrl(request, `/login?error=${reason}`));
+    /** Leave the round trip: both helper cookies have done their work. */
+    const finish = (url: URL) => {
+        const response = NextResponse.redirect(url);
+        response.cookies.delete(STATE_COOKIE);
+        response.cookies.delete(NEXT_COOKIE);
+        return response;
+    };
+    const failure = (reason: string) => {
+        const url = buildAppUrl(request, withNext("/login", next));
+        url.searchParams.set("error", reason);
+        return finish(url);
+    };
 
     const config = getGoogleConfig();
     if (!config) return failure("oauth_not_configured");
@@ -37,22 +41,16 @@ export async function GET(request: Request) {
         }
 
         const authService = new AuthService();
-        const sessionUser = await authService.upsertOAuthUser({
-            provider: "google",
-            providerId: profile.sub,
+        const signedIn = await authService.signInWithGoogle({
+            googleId: profile.sub,
             email: profile.email,
             emailVerified: profile.emailVerified,
             usernameHint: profile.email ? profile.email.split("@")[0] : profile.name ?? "user",
         });
 
-        const session = await getSession();
-        session.isLoggedIn = true;
-        session.user = sessionUser;
-        await session.save();
+        await openSession(signedIn);
 
-        const response = NextResponse.redirect(buildAppUrl(request, "/dashboard"));
-        response.cookies.delete(STATE_COOKIE);
-        return response;
+        return finish(buildAppUrl(request, next));
     } catch (err) {
         logError("api/auth/google/callback", err);
         return failure("oauth_failed");

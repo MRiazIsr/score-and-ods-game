@@ -10,7 +10,7 @@ Scoring rule (`src/app/server/services/ScoringService.ts`): 3 points for an exac
 - **Styling**: TailwindCSS 3
 - **i18n**: next-intl (`messages/en.json`, `messages/ru.json`)
 - **Database**: PostgreSQL 16 via Prisma 5
-- **Auth**: iron-session cookie sessions; password (argon2id), Google OAuth, Telegram Login Widget
+- **Auth**: iron-session cookie sessions; password (argon2id), Google OAuth
 - **Data source**: [football-data.org](https://www.football-data.org/) v4 API
 - **Runtime/tooling**: bun (install + build), Node 24 (production runtime)
 - **Hosting**: Docker image on a Hetzner VPS, behind Caddy and Cloudflare
@@ -42,11 +42,10 @@ See `.env.example` for the authoritative list. Summary:
 | `APP_ORIGIN` | Public origin, the only host OAuth redirects may go to |
 | `RESEND_API_KEY`, `MAIL_FROM` | Password recovery letters through Resend; without them "Forgot password?" is hidden |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth |
-| `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Telegram Login Widget |
 | `HETZNER_OBJECT_STORAGE_*` | Reserved: nothing reads it yet, backups stay on the server's disk |
 | `BACKUP_AGE_PUBLIC_KEY` | age public key used to encrypt DB dumps |
 
-Google and Telegram are optional locally — the corresponding buttons degrade to a disabled placeholder when their env vars are absent.
+Google is optional locally: without its variables the button leads back to the sign-in page with a message.
 
 ## Scripts
 
@@ -81,7 +80,7 @@ There is no admin UI: admin/ban flags are toggled directly in Postgres (see `dep
 
 ## Security headers
 
-`next.config.ts` sets `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy` on all routes. The whole `.app` zone is HSTS-preloaded in browsers. No `Content-Security-Policy` is set yet — the Telegram login widget, remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
+`next.config.ts` sets `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy` on all routes. The whole `.app` zone is HSTS-preloaded in browsers. No `Content-Security-Policy` is set yet — remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
 
 ## History
 

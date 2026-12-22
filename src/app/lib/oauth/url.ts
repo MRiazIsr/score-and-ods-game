@@ -160,3 +160,14 @@ export function buildAppUrl(request: Request, path: string): URL {
     }
     return new URL(path, request.url);
 }
+
+/**
+ * Absolute URL of a page for links that leave the site, such as emails. Built from
+ * APP_ORIGIN only: a link derived from request headers could point to an attacker's host.
+ */
+export function publicUrl(path: string): URL {
+    const appOrigin = appOriginOf();
+    if (appOrigin.kind === "set") return new URL(path, appOrigin.origin);
+    if (isProduction()) throw new Error("APP_ORIGIN is not set to a usable origin");
+    return new URL(path, `http://localhost:${process.env.PORT ?? 3000}`);
+}

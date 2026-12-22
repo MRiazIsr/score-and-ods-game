@@ -2,78 +2,51 @@ import { z } from "zod";
 import type { SessionOptions } from "./types";
 import { getRequiredEnv } from "@/app/lib/helpers/envHeplper";
 
-/** Messages are keys of `auth.validation`: the action translates them with `fieldErrorsOf`. */
-export const SignUpFormSchema = z.object({
-    tag: z
-        .string()
-        .trim()
-        .max(64, { message: "tagLong" })
-        .optional()
-        .or(z.literal("").transform(() => undefined)),
-    email: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .email({ message: "email" }),
-    userName: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .min(2, { message: "usernameFormat" })
-        .max(32, { message: "usernameFormat" })
-        .regex(/^[a-z0-9_]+$/, {
-            message: "usernameFormat",
-        }),
-    password: z
-        .string()
-        .min(8, { message: "passwordShort" })
-        .regex(/[a-zA-Z]/, { message: "passwordLetter" })
-        .regex(/[0-9]/, { message: "passwordDigit" })
-        .regex(/[^a-zA-Z0-9]/, { message: "passwordSymbol" }),
-});
+/** Messages are keys under `auth.validation`; the server actions translate them. */
+export const PasswordSchema = z
+    .string()
+    .min(8, { message: "passwordMin" })
+    .regex(/[a-zA-Z]/, { message: "passwordLetter" })
+    .regex(/[0-9]/, { message: "passwordNumber" })
+    .regex(/[^a-zA-Z0-9]/, { message: "passwordSpecial" });
+
+export const EmailSchema = z.string().trim().toLowerCase().email({ message: "emailInvalid" });
+
+export const UsernameSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{2,32}$/, { message: "usernameFormat" });
+
+export const SignUpFormSchema = z.object({ email: EmailSchema, password: PasswordSchema });
 
 export const SignInFormSchema = z.object({
-    userName: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .min(2, { message: "usernameShort" }),
-    password: z
-        .string()
-        .min(8, { message: "passwordShort" }),
+    identifier: z.string().trim().toLowerCase().min(1, { message: "required" }),
+    password: z.string().min(1, { message: "required" }),
 });
 
 export const sessionOptions: SessionOptions = {
     password: getRequiredEnv('SESSION_PASSWORD'),
     cookieName: getRequiredEnv('SESSION_COOKIE_NAME'),
+    ttl: 60 * 60 * 24 * 30,
     cookieOptions: {
         secure: process.env.NODE_ENV === 'production',
     },
 };
 
-/** Every field's problems as translated text. */
-export function fieldErrorsOf<T>(error: z.ZodError<T>, t: (key: string) => string) {
-    const translated: { [K in keyof T]?: string[] } = {};
-    for (const [field, keys] of Object.entries(error.flatten().fieldErrors) as [keyof T, string[]][]) {
-        translated[field] = keys.map((key) => t(key));
-    }
-    return translated;
-}
-
 export type FormState =
     | {
         errors?: {
-            tag?: string[];
             email?: string[];
+            identifier?: string[];
             userName?: string[];
             password?: string[];
         };
-        errorCode?: number;
+        /** What the form shows again after a failed submit. Never a password. */
         values?: {
-            tag?: string;
             email?: string;
+            identifier?: string;
             userName?: string;
-            password?: string;
         };
         message?: string;
         success?: boolean;
