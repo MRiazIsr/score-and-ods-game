@@ -9,7 +9,7 @@ interface ScoreBoardTableProps {
 }
 
 function avatarLabel(name: string) {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const parts = name.replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) return "??";
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -49,16 +49,14 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
         );
     }
 
-    const top3: ScoreBoardEntry[] = entries.slice(0, 3);
-    const rest: ScoreBoardEntry[] = entries.slice(3);
+    // No medals for zero points.
+    const top3: ScoreBoardEntry[] = entries.slice(0, 3).filter((e) => e.points > 0);
 
     const heights: Record<number, number> = { 0: 92, 1: 118, 2: 76 };
     const medals: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
-    const podiumOrder = [1, 0, 2].map((idx) => top3[idx]).filter(Boolean) as ScoreBoardEntry[];
+    const podiumOrder: Array<ScoreBoardEntry | undefined> = [1, 0, 2].map((idx) => top3[idx]);
 
-    const meInTop = top3.find((e) => e.userId === currentUserId);
-    const meInRest = rest.find((e) => e.userId === currentUserId);
-    const meEntry = meInRest || meInTop;
+    const meEntry = entries.find((e) => e.userId === currentUserId);
     const meRank = meEntry ? entries.findIndex((e) => e.userId === meEntry.userId) + 1 : undefined;
 
     return (
@@ -70,6 +68,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                     style={{ gridTemplateColumns: "1fr 1.2fr 1fr" }}
                 >
                     {podiumOrder.map((p, i) => {
+                        if (!p) return <div key={i} />;
                         const actualRank = entries.findIndex((e) => e.userId === p.userId) + 1;
                         const isMe = p.userId === currentUserId;
                         return (
@@ -95,7 +94,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                 </div>
                                 <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                                     {displayName(p)}
-                                    {isMe && <span style={{ color: "var(--brand)" }}> · You</span>}
+                                    {isMe && <span style={{ color: "var(--brand)" }}> · {t("scoreboard.you")}</span>}
                                 </div>
                                 <div
                                     className="font-display"
@@ -314,7 +313,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                     style={{ fontSize: 11, textAlign: "center", letterSpacing: 0.2 }}
                 >
                     {t("scoreboard.ranked")} <span style={{ color: "var(--brand)", fontWeight: 700 }}>#{meRank}</span> {t("scoreboard.rankedWith")}{" "}
-                    <span style={{ color: "var(--brand)", fontWeight: 700 }}>{meEntry.points.toLocaleString()}</span> {t("common.pointsShort")}.
+                    <span style={{ color: "var(--brand)", fontWeight: 700 }}>{meEntry.points.toLocaleString()}</span> {t("common.pointsShort").replace(/\.$/, "")}.
                 </div>
             )}
         </div>

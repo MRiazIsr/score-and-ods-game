@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
+import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import type { CrowdBucket } from "@/app/server/services/auth/CrowdService";
@@ -12,6 +13,7 @@ import { Stepper } from "@/app/client/components/stadium/Stepper";
 import { FormRibbon, type FormResult } from "@/app/client/components/stadium/FormRibbon";
 import { CrowdBars } from "@/app/client/components/stadium/CrowdBars";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { roundLabel } from "@/app/client/lib/stageLabel";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { saveMatchScore } from "@/app/actions/matches";
 import { SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
@@ -40,7 +42,7 @@ function computeWDL(form: TeamFormResult[]): { w: number; d: number; l: number }
 function useFormatKickoff() {
     const locale = useLocale();
     const t = useTranslations("match");
-    return (utcDate: string, status: string) => {
+    return (utcDate: string, status: string, timeZone?: string) => {
         if (status === "FINISHED") return t("finished");
         const d = new Date(utcDate);
         return d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
@@ -50,6 +52,7 @@ function useFormatKickoff() {
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
+            timeZone,
         });
     };
 }
@@ -88,6 +91,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const [a, setA] = useState(initialA);
 
     const locked = !isPredictionOpen(match);
+    const round = roundLabel(t, match);
     const hasPick = !!match.predictedScore?.isPredicted;
 
     const [state, formAction, pending] = useActionState(saveMatchScore, undefined);
@@ -121,7 +125,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 </Link>
                 <div style={{ flex: 1 }} />
                 <Chip>{match.competition.name}</Chip>
-                <Chip>{t("match.mdShort", { md: match.matchday })}</Chip>
+                {round && <Chip>{round}</Chip>}
                 {match.status === "IN_PLAY" || match.status === "LIVE" || match.status === "PAUSED" ? (
                     <Chip tone="live">{t("match.live")}</Chip>
                 ) : match.status === "FINISHED" ? (
@@ -140,7 +144,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         letterSpacing: 0.6,
                     }}
                 >
-                    {formatKickoff(match.utcDate, match.status)}
+                    <LocalTime format={(tz) => formatKickoff(match.utcDate, match.status, tz)} />
                 </div>
                 <div
                     className="mx-auto mt-6 grid max-w-[640px] items-center gap-2 sm:gap-8"
@@ -480,7 +484,7 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                                             f.result === "W" ? "var(--win-soft)" : f.result === "L" ? "var(--loss-soft)" : "var(--line)",
                                     }}
                                 >
-                                    {f.result}
+                                    {t(`result.${f.result}`)}
                                 </span>
                             </span>
                         </div>

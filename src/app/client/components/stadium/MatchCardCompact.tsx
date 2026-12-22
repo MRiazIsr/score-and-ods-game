@@ -5,6 +5,7 @@ import Image from "next/image";
 import Form from "next/form";
 import { useActionState, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { Chip } from "./Chip";
@@ -13,7 +14,7 @@ import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput"
 import { calculatePoints } from "@/app/server/services/ScoringService";
 import { saveMatchScore } from "@/app/actions/matches";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
-import { stageLabel } from "@/app/client/lib/stageLabel";
+import { roundLabel } from "@/app/client/lib/stageLabel";
 
 type Mode = "view" | "predict";
 
@@ -38,33 +39,21 @@ function isFinished(match: Match): boolean {
 
 function useFormatKickoff() {
     const locale = useLocale();
-    return (utcDate: string) => {
+    return (utcDate: string, timeZone?: string) => {
         const d = new Date(utcDate);
         const date = d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
             weekday: "short",
             day: "numeric",
             month: "short",
+            timeZone,
         });
         const time = d.toLocaleTimeString(locale === "ru" ? "ru-RU" : "en-GB", {
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
+            timeZone,
         });
         return `${date} · ${time}`;
-    };
-}
-
-function useRoundLabel(): (match: Match) => string {
-    const t = useTranslations();
-    return (match: Match) => {
-        if (match.matchday && match.matchday > 0) {
-            return t("competition.mdLabel", { md: match.matchday });
-        }
-        const stage = match.stage;
-        if (!stage || stage === "REGULAR_SEASON" || stage === "GROUP_STAGE") {
-            return "";
-        }
-        return stageLabel(t, stage);
     };
 }
 
@@ -159,7 +148,6 @@ function TeamRow({
 export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: Props) {
     const t = useTranslations();
     const formatKickoff = useFormatKickoff();
-    const roundLabel = useRoundLabel();
     const live = isLive(match);
     const finished = isFinished(match);
     const locked = !isPredictionOpen(match);
@@ -210,7 +198,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
         if (finished) return <Chip tone="final">{t("match.final")}</Chip>;
         return (
             <span style={{ fontWeight: 500, fontSize: 10, color: "var(--ink2)" }}>
-                {formatKickoff(match.utcDate)}
+                <LocalTime format={(tz) => formatKickoff(match.utcDate, tz)} />
             </span>
         );
     })();
@@ -254,7 +242,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
         );
     })();
 
-    const round = roundLabel(match);
+    const round = roundLabel(t, match);
 
     const footer = (() => {
         if (mode === "view") {
