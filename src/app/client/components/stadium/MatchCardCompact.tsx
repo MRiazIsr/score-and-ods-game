@@ -12,6 +12,7 @@ import { FormDots } from "./FormDots";
 import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput";
 import { calculatePoints } from "@/app/server/services/ScoringService";
 import { saveMatchScore } from "@/app/actions/matches";
+import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { stageLabel } from "@/app/client/lib/stageLabel";
 
 type Mode = "view" | "predict";
@@ -39,15 +40,17 @@ function useFormatKickoff() {
     const locale = useLocale();
     return (utcDate: string) => {
         const d = new Date(utcDate);
-        const weekday = d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
+        const date = d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
             weekday: "short",
+            day: "numeric",
+            month: "short",
         });
         const time = d.toLocaleTimeString(locale === "ru" ? "ru-RU" : "en-GB", {
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
         });
-        return `${weekday} · ${time}`;
+        return `${date} · ${time}`;
     };
 }
 
@@ -159,6 +162,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
     const roundLabel = useRoundLabel();
     const live = isLive(match);
     const finished = isFinished(match);
+    const locked = !isPredictionOpen(match);
 
     const regHome = match.score.regularTime.home ?? match.score.fullTime.home;
     const regAway = match.score.regularTime.away ?? match.score.fullTime.away;
@@ -224,14 +228,14 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                 </div>
             );
         }
-        if (mode === "predict" && !finished) {
+        if (mode === "predict" && !finished && (!locked || isPredicted)) {
             return (
                 <CompactScoreInput
                     homeScore={homeScore}
                     awayScore={awayScore}
                     onHomeScoreChange={setHomeScore}
                     onAwayScoreChange={setAwayScore}
-                    disabled={!isEditing || live}
+                    disabled={!isEditing || locked}
                 />
             );
         }
@@ -322,7 +326,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     </div>
                 );
             }
-            if (!finished) {
+            if (!locked) {
                 const hasPick = !!match.predictedScore?.isPredicted;
                 return (
                     <div
@@ -374,13 +378,16 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                             })}
                         </Chip>
                     )}
-                    {live && (
+                    {live && isPredicted && (
                         <Chip tone="live">
                             {t("match.pickPending", {
                                 home: homeScore,
                                 away: awayScore,
                             })}
                         </Chip>
+                    )}
+                    {locked && !isPredicted && (
+                        <span style={{ fontSize: 11, color: "var(--ink2)" }}>{t("match.noPick")}</span>
                     )}
                     {showMessage && state?.message && (
                         <span
@@ -395,7 +402,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                 </div>
 
                 <div style={{ marginLeft: "auto" }}>
-                    {!live &&
+                    {!locked &&
                         (isEditing ? (
                             <Form action={action} className="inline-flex">
                                 <input

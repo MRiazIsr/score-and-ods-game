@@ -1,9 +1,12 @@
 "use server";
 
+import { getTranslations } from "next-intl/server";
 import { Match, MatchdayTab } from "@/app/server/modules/competitions/types";
 import { CompetitionsService, type TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { getSession } from "@/app/actions/auth";
-import { friendlyMessage, logError } from "@/app/lib/errors";
+import { logError } from "@/app/lib/errors";
+
+const isValidScore = (n: number) => n >= 0 && n <= 99; // false for NaN
 
 type SaveMatchScoreState =
     | {
@@ -44,19 +47,20 @@ export async function saveMatchScore(
     const awayScore = parseInt(formData.get("awayScore") as string);
     const matchDay = parseInt(formData.get("matchDay") as string);
 
+    const t = await getTranslations("match.save");
     const session = await getSession();
 
     if (!session.isLoggedIn || !session.user?.userId) {
-        return { success: false, message: "Please sign in to save your prediction." };
+        return { success: false, message: t("signIn") };
     }
 
     if (
         isNaN(competitionId) ||
         isNaN(matchId) ||
-        isNaN(homeScore) ||
-        isNaN(awayScore)
+        !isValidScore(homeScore) ||
+        !isValidScore(awayScore)
     ) {
-        return { success: false, message: "Invalid data provided." };
+        return { success: false, message: t("invalid") };
     }
 
     try {
@@ -68,7 +72,7 @@ export async function saveMatchScore(
             { home: homeScore, away: awayScore },
             session.user.userId,
         );
-        return { success: true, message: "Score saved successfully!" };
+        return { success: true, message: t("saved") };
     } catch (err) {
         logError("actions/matches.saveMatchScore", err, {
             userId: session.user.userId,
@@ -76,6 +80,7 @@ export async function saveMatchScore(
             matchId,
             matchDay,
         });
-        return { success: false, message: friendlyMessage(err, "Failed to save score.") };
+        const started = err instanceof Error && err.message === "Match has already started";
+        return { success: false, message: t(started ? "started" : "failed") };
     }
 }

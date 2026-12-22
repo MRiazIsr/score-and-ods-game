@@ -28,3 +28,14 @@ export function loadConfig(): FetcherConfig {
     const apiUrl = process.env.API_URL ?? "https://api.football-data.org/v4";
     return { apiKey, apiUrl };
 }
+
+/** What to log for a failed sync. A raw AxiosError prints the request headers, API key included. */
+export function describeError(e: unknown): unknown {
+    if (!axios.isAxiosError(e)) return e;
+    return {
+        url: e.config?.url,
+        status: e.response?.status,
+        code: e.code,
+        message: e.response?.data?.message ?? e.message,
+    };
+}

@@ -1,10 +1,11 @@
-import type { Competition, Match, MatchdayTab, ScoreBoardData, ScoreBoardEntry } from "@/app/server/modules/competitions/types";
+import type { Competition, Match, MatchdayTab, ScoreBoardData, ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
+import { currentIsoWeek } from "@/app/server/services/isoWeek";
 import { calculatePoints, pointsBreakdown } from "@/app/server/services/ScoringService";
 
 export interface TeamFormResult {
@@ -107,14 +108,21 @@ export class CompetitionsService {
         return true;
     }
 
-    async getScoreBoardData(competitionId: number): Promise<ScoreBoardData> {
+    async getScoreBoardData(
+        competitionId: number,
+        period: ScoreBoardPeriod,
+    ): Promise<ScoreBoardData> {
         const comp = await competitionRepository.findByIdWithActiveSeason(competitionId);
         if (!comp || !comp.activeSeason) {
             return { competitionId, competitionName: "", entries: [] };
         }
 
+        const week = currentIsoWeek();
         const [rows, users] = await Promise.all([
-            predictionRepository.findScoreboardRows(competitionId, comp.activeSeason.id),
+            predictionRepository.findScoreboardRows(competitionId, {
+                seasonId: period === "all" ? undefined : comp.activeSeason.id,
+                kickoff: period === "week" ? { gte: week.start, lt: week.end } : undefined,
+            }),
             userRepository.findAllForLeaderboard(),
         ]);
 

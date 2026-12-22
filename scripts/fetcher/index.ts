@@ -5,7 +5,7 @@
  * Build: `npm run fetcher:build` → dist/fetcher/index.js
  * Run:   `node dist/fetcher/index.js`
  */
-import { createApiClient, loadConfig } from "./apiClient";
+import { createApiClient, describeError, loadConfig } from "./apiClient";
 import { syncCompetition } from "./syncCompetition";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { prisma } from "@/app/server/db/client";
@@ -23,7 +23,7 @@ async function main(): Promise<number> {
             await syncCompetition(api, cid);
         } catch (e) {
             failures++;
-            console.error(`[fetcher] competition ${cid} failed:`, e);
+            console.error(`[fetcher] competition ${cid} failed:`, describeError(e));
         }
     }
 
