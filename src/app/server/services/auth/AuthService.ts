@@ -18,7 +18,7 @@ export interface GoogleSignInInput {
     usernameHint: string;
 }
 
-function signedInAs(user: User): SignedIn {
+export function signedInAs(user: User): SignedIn {
     return {
         sessionUser: {
             userId: user.id,

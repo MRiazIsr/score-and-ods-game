@@ -109,6 +109,28 @@
             "sub": "Other players will see this name. You cannot change it later.",
             "username": "Username",
             "submit": "Start playing"
+        },
+        "forgot": {
+            "eyebrow": "Recovery",
+            "headlineBlue": "Forgot your",
+            "headlineItalic": "password?",
+            "sub": "Enter the email of your account. We will send a link to set a new password.",
+            "email": "Email",
+            "submit": "Send the link",
+            "sent": "If this email has an account, we sent a link to it. The link works for 1 hour. Check the spam folder too.",
+            "backToLogin": "Back to sign in"
+        },
+        "reset": {
+            "eyebrow": "Recovery",
+            "headlineBlue": "A new",
+            "headlineItalic": "password.",
+            "sub": "After saving you are signed in here and signed out on all other devices.",
+            "password": "New password",
+            "submit": "Save and sign in",
+            "expired": "This link no longer works. Request a new one.",
+            "failed": "Could not save the password. Please try again.",
+            "requestNew": "Request a new link",
+            "passwordHint": "At least 8 characters: a letter, a digit and a special symbol."
         }
     },
     "header": {
@@ -380,5 +402,14 @@
     "footer": {
         "copyright": "© Pick The Score · Call the score.",
         "domain": "pickthescore.app"
+    },
+    "email": {
+        "passwordReset": {
+            "subject": "New password for Pick The Score",
+            "intro": "You asked to set a new password for Pick The Score. Open this link:",
+            "button": "Set a new password",
+            "expiry": "The link works for 1 hour and only once.",
+            "ignore": "If you did not ask for this, ignore this email: your password stays the same."
+        }
     }
 }

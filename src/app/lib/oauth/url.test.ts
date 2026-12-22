@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { buildAppUrl } from "./url";
+import { buildAppUrl, publicUrl } from "./url";
 
 // The Docker build runs the tests with NODE_ENV=production, so each test sets what it needs.
 const env = process.env as Record<string, string | undefined>;
@@ -29,4 +29,15 @@ test("localhost is a valid target in development, but not in production", () => 
     expect(redirectFor({ host: "localhost:3001" })).toBe("http://localhost:3001/dashboard");
     env.NODE_ENV = "production";
     expect(redirectFor({ host: "localhost:3001" })).toBe("https://pickthescore.app/dashboard");
+});
+
+test("links in emails use APP_ORIGIN, and production refuses to guess it", () => {
+    env.APP_ORIGIN = "https://pickthescore.app";
+    expect(publicUrl("/reset-password").href).toBe("https://pickthescore.app/reset-password");
+
+    delete env.APP_ORIGIN;
+    env.NODE_ENV = "production";
+    expect(() => publicUrl("/reset-password")).toThrow("APP_ORIGIN");
+    env.NODE_ENV = "development";
+    expect(publicUrl("/reset-password").hostname).toBe("localhost");
 });

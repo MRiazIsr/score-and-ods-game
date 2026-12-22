@@ -3,12 +3,23 @@
 import { getIronSession, IronSession } from "iron-session";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { FormState, SignInFormSchema, SignUpFormSchema, UsernameSchema, sessionOptions } from "@/app/lib/auth/definitions";
+import {
+    EmailSchema,
+    FormState,
+    PasswordSchema,
+    SignInFormSchema,
+    SignUpFormSchema,
+    UsernameSchema,
+    sessionOptions,
+} from "@/app/lib/auth/definitions";
 import { EMPTY_SESSION_USER, SessionData } from "@/app/lib/auth/types";
 import { openSession } from "@/app/lib/auth/openSession";
 import { isSessionCurrent } from "@/app/lib/auth/sessionVersion";
 import { AuthService } from "@/app/server/services/auth/AuthService";
+import { PasswordResetService } from "@/app/server/services/auth/PasswordResetService";
+import { passwordResetMail } from "@/app/server/services/passwordResetMail";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 import { friendlyMessage, logError } from "@/app/lib/errors";
@@ -31,6 +42,10 @@ const SIGN_IN_RATE_WINDOW_MS = 60_000;
 const SIGN_UP_RATE_LIMIT = 10;
 const SIGN_UP_RATE_WINDOW_MS = 600_000;
 
+/** Per-IP budget for recovery mails; PasswordResetService also limits them per account and per day. */
+const RESET_RATE_LIMIT = 5;
+const RESET_RATE_WINDOW_MS = 600_000;
+
 /**
  * Meter one credential attempt against the caller's IP.
  *
@@ -47,7 +62,7 @@ const SIGN_UP_RATE_WINDOW_MS = 600_000;
  * so this trades no real protection away.
  */
 async function allowAuthAttempt(
-    action: "signIn" | "signUp",
+    action: "signIn" | "signUp" | "reset",
     limit: number,
     windowMs: number,
     subject: string,
@@ -223,6 +238,54 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
         logError("actions/auth.signIn", err, { identifier });
         const key = localizeAuthError(err instanceof Error ? err.message : "");
         return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")) };
+    }
+
+    redirect("/dashboard");
+}
+
+/**
+ * One answer for every valid email: the visitor must not learn whether it has an account.
+ * The lookup and the mail run after the response, so the timing does not tell either.
+ */
+export async function requestPasswordReset(state: FormState, formData: FormData): Promise<FormState> {
+    const t = await getTranslations("auth.forgot");
+    const tErrors = await getTranslations("auth.errors");
+    const typed = formData.get(FormFieldsKeysEntity.resetGroup.EMAIL)?.toString() ?? "";
+    const values = { email: typed };
+
+    if (!(await allowAuthAttempt("reset", RESET_RATE_LIMIT, RESET_RATE_WINDOW_MS, typed))) {
+        return { success: false, message: tErrors("tooManyAttempts"), values };
+    }
+
+    const email = EmailSchema.safeParse(typed);
+    if (!email.success) {
+        const errors = await translateFieldErrors({ email: ["emailInvalid"] });
+        return { success: false, message: tErrors("fixHighlighted"), errors, values };
+    }
+
+    const tMail = await getTranslations("email.passwordReset");
+    after(() => new PasswordResetService().request(email.data, (url) => passwordResetMail(tMail, url)));
+    return { success: true, message: t("sent") };
+}
+
+export async function resetPassword(state: FormState, formData: FormData): Promise<FormState> {
+    const t = await getTranslations("auth.reset");
+    const tErrors = await getTranslations("auth.errors");
+
+    const password = PasswordSchema.safeParse(formData.get(FormFieldsKeysEntity.resetGroup.PASSWORD)?.toString() ?? "");
+    if (!password.success) {
+        const errors = await translateFieldErrors({ password: password.error.issues.map((issue) => issue.message) });
+        return { success: false, message: tErrors("fixHighlighted"), errors };
+    }
+
+    try {
+        const token = formData.get(FormFieldsKeysEntity.resetGroup.TOKEN)?.toString() ?? "";
+        const signedIn = await new PasswordResetService().reset(token, password.data);
+        if (!signedIn) return { success: false, message: t("expired") };
+        await openSession(signedIn);
+    } catch (err) {
+        logError("actions/auth.resetPassword", err);
+        return { success: false, message: t("failed") };
     }
 
     redirect("/dashboard");

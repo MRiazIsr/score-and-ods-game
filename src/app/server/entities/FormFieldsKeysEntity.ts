@@ -9,6 +9,12 @@ export class FormFieldsKeysEntity {
         PASSWORD: 'password',
     }
 
+    static resetGroup = {
+        EMAIL: 'email',
+        TOKEN: 'token',
+        PASSWORD: 'password',
+    }
+
     static usernameGroup = {
         USERNAME: 'userName',
     }
