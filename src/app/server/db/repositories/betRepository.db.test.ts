@@ -45,7 +45,7 @@ describe.skipIf(!url)("betRepository", async () => {
     });
     afterAll(() => db.$disconnect());
 
-    test("a round opens once, only within 3 days and only with odds", async () => {
+    test("the round after the nearest one opens 3 days ahead, once and only with odds", async () => {
         await addMatch(1);
         await addMatch(2, { utcDate: hours(30) });
         await addMatch(3, { matchday: 18, utcDate: hours(73) });
@@ -54,6 +54,17 @@ describe.skipIf(!url)("betRepository", async () => {
         expect(await bets.openRounds(NOW)).toBe(0);
         expect(await bets.openRounds(hours(2))).toBe(1);
         expect((await bets.getBank(user, seasonId)).bank).toBe(2000);
+    });
+
+    test("the nearest round opens at once, however far away it is", async () => {
+        await addMatch(1, { matchday: 17, utcDate: hours(700) });
+        await addMatch(2, { matchday: 18, utcDate: hours(800) });
+        expect(await bets.openRounds(NOW)).toBe(1);
+        expect((await bets.findOpenRounds(seasonId, NOW)).map((r) => r.matchday)).toEqual([17]);
+        // The last match of round 17 has kicked off.
+        await db.match.update({ where: { id: 1 }, data: { status: "IN_PLAY" } });
+        expect(await bets.openRounds(NOW)).toBe(1);
+        expect((await bets.findOpenRounds(seasonId, NOW)).map((r) => r.matchday)).toEqual([18]);
     });
 
     test("a postponed match of an old round does not block the next round", async () => {
