@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { matchPreviewMetadata } from "@/app/server/services/matchShare";
 import { CompetitionsService, type TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { CrowdService, type CrowdBucket } from "@/app/server/services/auth/CrowdService";
@@ -25,6 +27,11 @@ function h2hInSeason(matches: Match[], homeId: number, awayId: number): Match[] 
         )
         .sort((a, b) => new Date(b.utcDate).getTime() - new Date(a.utcDate).getTime())
         .slice(0, 3);
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+    const preview = await matchPreviewMetadata(Number((await params).id));
+    return { ...preview, title: preview.openGraph?.title ?? undefined };
 }
 
 export default async function MatchDetailPage({ params }: { params: Promise<{ id: string }> }) {
