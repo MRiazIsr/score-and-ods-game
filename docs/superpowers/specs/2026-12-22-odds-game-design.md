@@ -76,8 +76,9 @@ bank accumulates. The rest was proposed and then approved by the owner.
 1. **Separate bank per competition and season.** A new season starts from zero.
 2. **Budget:** 1000 coins per round.
 3. **Round** = season + stage + matchday.
-4. **Opening a round.** After each sync, the fetcher opens every round that has a
-   match with odds kicking off within the next 3 days. A round opens once and
+4. **Opening a round.** After each sync, the fetcher opens the nearest round as soon
+   as it has odds. Any other round opens 3 days before one of its matches. (Until
+   2026-12-22 every round waited for the 3 days; changed by the owner.) A round opens once and
    grants its budget once. Two rounds can be open at the same time. A match moved
    out of its round therefore never blocks another round. If a match is moved
    earlier, its round opens and grants its budget earlier.
