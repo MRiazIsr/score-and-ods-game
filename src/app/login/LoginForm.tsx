@@ -21,7 +21,7 @@ const OAUTH_ERROR_KEYS: Record<string, string> = {
     oauth_failed: "failed",
 };
 
-export default function LoginForm() {
+export default function LoginForm({ canResetPassword }: { canResetPassword: boolean }) {
     const t = useTranslations("auth.login");
     const tSocial = useTranslations("auth.social");
     const [state, action, pending] = useActionState(signIn, undefined);
@@ -78,6 +78,14 @@ export default function LoginForm() {
                     autoComplete="current-password"
                     error={state?.errors?.password}
                 />
+
+                {canResetPassword && (
+                    <div className="text-right" style={{ margin: "-6px 0 10px" }}>
+                        <Link href="/forgot-password" className="tap" style={{ color: "var(--brand)", fontSize: 14, fontWeight: 600 }}>
+                            {t("forgotPassword")}
+                        </Link>
+                    </div>
+                )}
 
                 <SubmitButton buttonText={t("submit")} pending={pending} />
             </Form>

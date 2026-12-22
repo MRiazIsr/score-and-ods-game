@@ -40,6 +40,7 @@ See `.env.example` for the authoritative list. Summary:
 | `API_KEY`, `API_URL` | football-data.org credentials, used by the fetcher |
 | `NEXT_PUBLIC_API_URL` | Client-side API base URL |
 | `APP_ORIGIN` | Public origin, the only host OAuth redirects may go to |
+| `RESEND_API_KEY`, `MAIL_FROM` | Password recovery letters through Resend; without them "Forgot password?" is hidden |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth |
 | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Telegram Login Widget |
 | `HETZNER_OBJECT_STORAGE_*` | Reserved: nothing reads it yet, backups stay on the server's disk |

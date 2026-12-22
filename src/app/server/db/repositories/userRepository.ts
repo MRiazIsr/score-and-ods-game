@@ -82,16 +82,27 @@ export const userRepository = {
      * Link a Google identity whose email Google has verified.
      * If we never verified that email, the password was set by whoever registered it first,
      * without proof of ownership, so it is dropped.
-     * shortcut: a session opened with that password stays valid until its cookie expires
-     * (iron-session is stateless); add a session version to the user if that must be closed.
+     * Sessions opened with that password close too (see passwordFingerprint).
      */
-    async linkGoogleId(user: Pick<User, "id" | "emailVerifiedAt">, googleId: string): Promise<void> {
-        await prisma.user.update({
+    async linkGoogleId(user: Pick<User, "id" | "emailVerifiedAt">, googleId: string): Promise<User> {
+        return prisma.user.update({
             where: { id: user.id },
             data: user.emailVerifiedAt
                 ? { googleId }
                 : { googleId, emailVerifiedAt: new Date(), passwordHash: null },
         });
+    },
+
+    /**
+     * Set a password through a letter, which also proves the email is theirs.
+     * Matching the old hash lets only one of two simultaneous uses of a link through.
+     */
+    async replacePassword(user: Pick<User, "id" | "passwordHash">, passwordHash: string): Promise<boolean> {
+        const { count } = await prisma.user.updateMany({
+            where: { id: user.id, passwordHash: user.passwordHash, ...visibleUserWhere },
+            data: { passwordHash, emailVerifiedAt: new Date() },
+        });
+        return count === 1;
     },
 
     /**

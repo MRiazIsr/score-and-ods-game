@@ -3,6 +3,7 @@ import LoginForm from "@/app/login/LoginForm";
 import {IronSession} from "iron-session";
 import {SessionData} from "@/app/lib/auth/types";
 import {redirect} from "next/navigation";
+import { isMailConfigured } from "@/app/lib/mail";
 
 /**
  * OAuth failures come back as an `?error=<reason>` query param. LoginForm reads it with
@@ -17,7 +18,7 @@ const LoginPage = async () => {
         redirect("/dashboard");
     }
 
-    return ( <LoginForm/> );
+    return ( <LoginForm canResetPassword={isMailConfigured()} /> );
 
 };
 
