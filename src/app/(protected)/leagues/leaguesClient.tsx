@@ -265,7 +265,7 @@ function LeagueTile({
                             fontWeight: 600,
                         }}
                     >
-                        {competition.code || competition.type} · MD {competition.activeMatchDay ?? "—"}
+                        {competition.code || competition.type} · MD {competition.activeMatchDay || "—"}
                     </div>
                 </div>
             </div>
@@ -361,7 +361,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                             letterSpacing: 0.5,
                         }}
                     >
-                        {competition.code || competition.type} · {t("competition.matchday", { matchday: competition.activeMatchDay ?? "—" })}
+                        {competition.code || competition.type} · {t("competition.matchday", { matchday: competition.activeMatchDay || "—" })}
                     </div>
                     <div
                         className="font-display"

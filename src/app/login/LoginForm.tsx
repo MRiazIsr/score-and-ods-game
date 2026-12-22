@@ -62,7 +62,7 @@ export default function LoginForm() {
             )}
 
             {state?.success === false && state?.message && (
-                <ErrorNotification error={state.message} />
+                <ErrorNotification error={state.message} trigger={state} />
             )}
 
             <SocialAuthBlock />

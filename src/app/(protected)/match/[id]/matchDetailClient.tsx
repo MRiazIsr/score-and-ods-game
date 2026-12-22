@@ -12,6 +12,7 @@ import { Stepper } from "@/app/client/components/stadium/Stepper";
 import { FormRibbon, type FormResult } from "@/app/client/components/stadium/FormRibbon";
 import { CrowdBars } from "@/app/client/components/stadium/CrowdBars";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { roundLabel } from "@/app/client/lib/stageLabel";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { saveMatchScore } from "@/app/actions/matches";
 import { SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
@@ -88,6 +89,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const [a, setA] = useState(initialA);
 
     const locked = !isPredictionOpen(match);
+    const round = roundLabel(t, match);
     const hasPick = !!match.predictedScore?.isPredicted;
 
     const [state, formAction, pending] = useActionState(saveMatchScore, undefined);
@@ -121,7 +123,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 </Link>
                 <div style={{ flex: 1 }} />
                 <Chip>{match.competition.name}</Chip>
-                <Chip>{t("match.mdShort", { md: match.matchday })}</Chip>
+                {round && <Chip>{round}</Chip>}
                 {match.status === "IN_PLAY" || match.status === "LIVE" || match.status === "PAUSED" ? (
                     <Chip tone="live">{t("match.live")}</Chip>
                 ) : match.status === "FINISHED" ? (

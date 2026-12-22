@@ -277,7 +277,13 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
 export async function signOut() {
     try {
         const session = await getSession();
+        const { locale } = session;
         session.destroy();
+        if (locale) {
+            // The language choice shares the session cookie; keep it after sign-out.
+            session.locale = locale;
+            await session.save();
+        }
     } catch (err) {
         logError("actions/auth.signOut", err);
     }

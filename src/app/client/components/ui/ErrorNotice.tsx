@@ -4,6 +4,8 @@ import {useState, useEffect} from 'react';
 
 interface ErrorNotificationProps {
     error: string | undefined;
+    /** Pass the form state: a new submit then shows the notice again, even with the same text. */
+    trigger?: unknown;
     title?: string;
     onClose?: () => void;
     duration?: number;
@@ -11,6 +13,7 @@ interface ErrorNotificationProps {
 
 export function ErrorNotification({
                                       error,
+                                      trigger,
                                       title = "Error",
                                       onClose,
                                       duration = 5000,
@@ -24,7 +27,7 @@ export function ErrorNotification({
             }, duration);
             return () => clearTimeout(timer);
         }
-    }, [error, duration]);
+    }, [error, trigger, duration]);
 
     const handleClose = () => {
         setShow(false);
