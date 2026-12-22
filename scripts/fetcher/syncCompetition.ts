@@ -24,7 +24,7 @@ export async function syncCompetition(
 
     const seasonYear = new Date(data.currentSeason.startDate).getUTCFullYear();
 
-    // Step 1: Create competition first (without activeSeason FK) so Season FK is satisfiable.
+    // Step 1: Upsert the competition first so the Season FK is satisfiable.
     await competitionRepository.upsert({
         id: competitionId,
         code: data.code,
@@ -32,7 +32,6 @@ export async function syncCompetition(
         type: data.type,
         emblemUrl: data.emblem ?? null,
         currentMatchday: data.currentSeason.currentMatchday,
-        activeSeasonId: null,
     });
 
     // Step 2: Create season now that competition exists.
