@@ -1,0 +1,44 @@
+name: PR check
+
+# Builds the production image for every pull request, without a push or a deploy.
+# The build runs lint, the type check, the unit tests and `next build`.
+# It needs no repository secrets, so it also works for Dependabot and fork PRs.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # The build only needs non-empty values; the real ones are read at runtime.
+      - name: Placeholder build secrets
+        run: |
+          printf 'placeholder-build-only-session-password-0123' > /tmp/session_password
+          printf 'pr_check_session' > /tmp/session_cookie_name
+          printf 'placeholder' > /tmp/api_key
+          : > /tmp/next_public_telegram_bot_username
+
+      - name: Build image (no push)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          secret-files: |
+            session_password=/tmp/session_password
+            session_cookie_name=/tmp/session_cookie_name
+            api_key=/tmp/api_key
+            next_public_telegram_bot_username=/tmp/next_public_telegram_bot_username

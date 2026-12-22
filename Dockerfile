@@ -28,6 +28,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 # Prisma generate — produces .prisma/client and @prisma/client types.
 RUN bunx prisma generate
 
+# Unit tests gate every build: the PR check and the production deploy.
+RUN bun test
+
 # Build Next.js (secrets forwarded via build args — only needed at compile time
 # for iron-session password validation and NEXT_PUBLIC_* inlining).
 RUN --mount=type=secret,id=session_password \
