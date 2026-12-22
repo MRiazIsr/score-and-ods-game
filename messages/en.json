@@ -10,7 +10,12 @@
     },
     "meta": {
         "title": "Pick The Score — Score Prediction Game",
-        "description": "Your group. Your league. Predict every fixture before kickoff."
+        "description": "Your group. Your league. Predict every fixture before kickoff.",
+        "login": "Sign in",
+        "signup": "Sign up",
+        "forgot": "Forgot your password?",
+        "reset": "New password",
+        "welcome": "Choose a username"
     },
     "nav": {
         "dashboard": "Dashboard",
@@ -133,14 +138,27 @@
         "toggleMenu": "Profile and language",
         "scrollLeft": "Scroll matchdays left",
         "scrollRight": "Scroll matchdays right",
-        "decrease": "Decrease {label}",
-        "increase": "Increase {label}",
-        "back": "Back home",
+        "decrease": "{label}: one goal fewer",
+        "increase": "{label}: one goal more",
         "closeNotice": "Close message",
         "score": "Score: {team}",
-        "lastResults": "{team}: last {count} results",
+        "lastResults": "{team}, recent matches: {results}",
         "showPassword": "Show password",
-        "hidePassword": "Hide password"
+        "hidePassword": "Hide password",
+        "skipToContent": "Skip to content",
+        "loading": "Loading…",
+        "period": "Period",
+        "rounds": "Matchdays and stages",
+        "currentRound": "Current matchday",
+        "notChosen": "not chosen",
+        "slide": "Slide {n} of {total}",
+        "pauseSlides": "Stop changing slides",
+        "playSlides": "Start changing slides",
+        "result": {
+            "W": "win",
+            "D": "draw",
+            "L": "loss"
+        }
     },
     "action": {
         "back": "← Back",
@@ -329,9 +347,9 @@
             "AWAY": "2"
         },
         "pickLabel": {
-            "HOME": "{home} win, odds {odds}",
-            "DRAW": "Draw, odds {odds}",
-            "AWAY": "{away} win, odds {odds}"
+            "HOME": "{home} win",
+            "DRAW": "draw",
+            "AWAY": "{away} win"
         },
         "slip": {
             "title": "Slip",

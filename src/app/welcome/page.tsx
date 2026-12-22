@@ -1,8 +1,11 @@
+import { pageTitle } from "@/app/lib/pageTitle";
 import { redirect } from "next/navigation";
 import { getSession } from "@/app/actions/auth";
 import { safeNextPath, withNext } from "@/app/lib/auth/nextPath";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import WelcomeForm from "./WelcomeForm";
+
+export const generateMetadata = pageTitle("meta.welcome");
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
     const { next: raw } = await searchParams;

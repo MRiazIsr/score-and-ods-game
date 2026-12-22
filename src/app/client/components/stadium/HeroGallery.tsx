@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Pause, Play } from "lucide-react";
 
 export function HeroGallery() {
     const t = useTranslations();
     const [i, setI] = useState(0);
+    const [playing, setPlaying] = useState(true);
 
     const frames = [
         {
@@ -30,9 +32,14 @@ export function HeroGallery() {
     ];
 
     useEffect(() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+    }, []);
+
+    useEffect(() => {
+        if (!playing) return;
         const timer = setInterval(() => setI((v) => (v + 1) % frames.length), 5600);
         return () => clearInterval(timer);
-    }, [frames.length]);
+    }, [frames.length, playing]);
 
     const f = frames[i];
 
@@ -115,8 +122,12 @@ export function HeroGallery() {
                     <button
                         key={n}
                         type="button"
-                        onClick={() => setI(n)}
-                        aria-label={`${n + 1}`}
+                        onClick={() => {
+                            setI(n);
+                            setPlaying(false);
+                        }}
+                        aria-label={t("aria.slide", { n: n + 1, total: frames.length })}
+                        aria-current={n === i}
                         className="flex items-center justify-center"
                         style={{ minWidth: 28, height: 28, background: "transparent", border: "none", cursor: "pointer" }}
                     >
@@ -131,6 +142,15 @@ export function HeroGallery() {
                         />
                     </button>
                 ))}
+                <button
+                    type="button"
+                    onClick={() => setPlaying((v) => !v)}
+                    aria-label={t(playing ? "aria.pauseSlides" : "aria.playSlides")}
+                    className="flex items-center justify-center text-ink2"
+                    style={{ minWidth: 28, height: 28, background: "transparent", border: "none", cursor: "pointer" }}
+                >
+                    {playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+                </button>
             </div>
             <div className="text-center text-ink2" style={{ marginTop: 10, fontSize: 12, letterSpacing: 0.3 }}>
                 <span style={{ fontWeight: 700, color: "var(--ink)" }}>{String(i + 1).padStart(2, "0")}</span> / 02 ·{" "}

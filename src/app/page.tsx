@@ -58,6 +58,7 @@ export default function Landing() {
                 </div>
             </nav>
 
+            <main>
             {/* hero */}
             <HeroGallery />
 
@@ -79,12 +80,12 @@ export default function Landing() {
                     >
                         <span style={{ width: 18, height: 2, background: "var(--brand-ink)" }} /> {t("landing.feature1.label")}
                     </div>
-                    <h3
+                    <h2
                         className="font-display"
                         style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.6, marginTop: 10, lineHeight: 1.1 }}
                     >
                         {t("landing.feature1.heading")}
-                    </h3>
+                    </h2>
                     <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8 }}>
                         {t("landing.feature1.description")}
                     </p>
@@ -169,7 +170,7 @@ export default function Landing() {
                     >
                         <span style={{ width: 18, height: 2, background: "var(--error-line)" }} /> {t("landing.feature2.label")}
                     </div>
-                    <h3
+                    <h2
                         className="font-display"
                         style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.6, marginTop: 10, lineHeight: 1.1 }}
                     >
@@ -187,7 +188,7 @@ export default function Landing() {
                                     )}
                                 </span>
                             ))}
-                    </h3>
+                    </h2>
                     <p style={{ fontSize: 14, color: "var(--on-fill-65)", lineHeight: 1.5, marginTop: 8 }}>
                         {t("landing.feature2.description")}
                     </p>
@@ -269,7 +270,7 @@ export default function Landing() {
                                     width: "100%",
                                     textAlign: "center",
                                     padding: "6px 8px",
-                                    background: "#2481CC",
+                                    background: "#1D6FB0",
                                     color: "var(--on-fill)",
                                     border: "none",
                                     borderRadius: 6,
@@ -344,9 +345,9 @@ export default function Landing() {
                 >
                     <div className="flex justify-between items-center" style={{ marginBottom: 20 }}>
                         <div>
-                            <div className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>
+                            <h2 className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>
                                 {t("landing.scoring.heading")}
-                            </div>
+                            </h2>
                             <div className="text-ink2" style={{ fontSize: 13, marginTop: 2 }}>
                                 {t("landing.scoring.subheading")}
                             </div>
@@ -379,6 +380,8 @@ export default function Landing() {
                     </div>
                 </div>
             </section>
+
+            </main>
 
             {/* footer */}
             <footer className="border-t border-line text-ink2" style={{ padding: "24px 32px" }}>

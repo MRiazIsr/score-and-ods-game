@@ -17,6 +17,7 @@ const toneMap: Record<FormResult, { bg: string; fg: string }> = {
 
 export function FormRibbon({ results, align = "center" }: FormRibbonProps) {
     const t = useTranslations("match");
+    const tAria = useTranslations("aria");
     if (!results.length) {
         return (
             <div style={{ fontSize: 12, color: "var(--ink2)", textAlign: align }}>{t("noRecentForm")}</div>
@@ -25,6 +26,8 @@ export function FormRibbon({ results, align = "center" }: FormRibbonProps) {
 
     return (
         <div
+            role="img"
+            aria-label={results.map((r) => tAria(`result.${r}`)).join(", ")}
             style={{
                 display: "flex",
                 gap: 4,

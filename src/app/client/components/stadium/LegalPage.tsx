@@ -16,7 +16,7 @@ export function LegalPage({ page }: { page: "terms" | "privacy" }) {
     const sections = t.raw("sections") as LegalSection[];
 
     return (
-        <div className="mx-auto min-h-screen max-w-[720px] px-5 py-8">
+        <main className="mx-auto min-h-screen max-w-[720px] px-5 py-8">
             <div className="flex items-center justify-between">
                 <Link href="/" aria-label={tAria("homeLink")}>
                     <AppLogo />
@@ -41,6 +41,6 @@ export function LegalPage({ page }: { page: "terms" | "privacy" }) {
                     </ul>
                 </section>
             ))}
-        </div>
+        </main>
     );
 }

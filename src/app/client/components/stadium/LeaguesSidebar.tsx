@@ -17,9 +17,9 @@ export function LeaguesSidebar() {
             }}
         >
             <div className="flex items-center justify-between gap-2">
-                <span className="font-display" style={{ fontSize: 15, fontWeight: 700 }}>
+                <h2 className="font-display" style={{ fontSize: 15, fontWeight: 700 }}>
                     {t("sidebar.friendLeagues")}
-                </span>
+                </h2>
                 <Chip tone="brand">{t("common.soon")}</Chip>
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.5, color: "var(--ink2)", marginTop: 8 }}>

@@ -8,26 +8,19 @@ interface ErrorNotificationProps {
     /** Pass the form state: a new submit then shows the notice again, even with the same text. */
     trigger?: unknown;
     onClose?: () => void;
-    duration?: number;
 }
 
 export function ErrorNotification({
                                       error,
                                       trigger,
                                       onClose,
-                                      duration = 5000,
                                   }: ErrorNotificationProps) {
     const t = useTranslations("aria");
     const [show, setShow] = useState(false);
     useEffect(() => {
-        if (error) {
-            setShow(true);
-            const timer = setTimeout(() => {
-                setShow(false);
-            }, duration);
-            return () => clearTimeout(timer);
-        }
-    }, [error, trigger, duration]);
+        // Stays until closed or sent again: not everyone can read it within a few seconds.
+        if (error) setShow(true);
+    }, [error, trigger]);
 
     const handleClose = () => {
         setShow(false);

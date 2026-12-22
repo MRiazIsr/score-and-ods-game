@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import { notFound } from 'next/navigation';
+import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import MatchesClient from './matchesClient';
 import { getAllMatchTabs, getCompetitionData } from "@/app/actions/competitions";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+    const id = Number((await params).id);
+    const competition = Number.isInteger(id) ? await competitionRepository.findById(id) : null;
+    return { title: competition?.name };
+}
 
 export default async function CompetitionPage({ params }: {params: Promise<{ id: string }>}) {
     const { id } = await params;

@@ -11,10 +11,11 @@ interface FormDotsProps {
 }
 
 const SLOTS = 5;
-const COLORS: Record<"W" | "D" | "L", string> = {
-    W: "var(--win)",
-    D: "var(--draw)",
-    L: "var(--danger)",
+/** Shapes differ too, for those who cannot tell green from red: a dot, a dash and a ring. */
+const SHAPES: Record<"W" | "D" | "L", React.CSSProperties> = {
+    W: { background: "var(--win)" },
+    D: { background: "var(--ink2)", height: 3 },
+    L: { border: "2px solid var(--danger)" },
 };
 const EMPTY = "var(--line)";
 
@@ -36,7 +37,7 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                 justifyContent: align === "end" ? "flex-end" : "flex-start",
             }}
             role={teamName ? "img" : undefined}
-            aria-label={teamName ? tAria("lastResults", { team: teamName, count: ordered.length }) : undefined}
+            aria-label={teamName ? tAria("lastResults", { team: teamName, results: ordered.length ? ordered.map((r) => tAria(`result.${r.result}`)).join(", ") : t("noRecentForm") }) : undefined}
         >
             {Array.from({ length: padCount }).map((_, i) => (
                 <span
@@ -62,9 +63,9 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                             width: dotSize,
                             height: dotSize,
                             borderRadius: 999,
-                            background: COLORS[r.result],
                             display: "inline-block",
                             cursor: "default",
+                            ...SHAPES[r.result],
                         }}
                     />
                 );

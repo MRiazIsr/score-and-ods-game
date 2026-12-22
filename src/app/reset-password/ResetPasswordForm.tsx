@@ -30,7 +30,7 @@ export default function ResetPasswordForm({ token }: { token: string | null }) {
             }
         >
             {state?.success === false && state?.message && (
-                <ErrorNotification error={state.message} trigger={state} duration={15000} />
+                <ErrorNotification error={state.message} trigger={state} />
             )}
 
             {token && (

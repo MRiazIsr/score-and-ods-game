@@ -10,6 +10,8 @@ interface StepperProps {
     min?: number;
     color?: string;
     label: string;
+    /** Read out instead of a shortened label. */
+    fullLabel?: string;
     disabled?: boolean;
 }
 
@@ -20,6 +22,7 @@ export function Stepper({
     min = 0,
     color = "var(--ink)",
     label,
+    fullLabel = label,
     disabled = false,
 }: StepperProps) {
     const t = useTranslations("aria");
@@ -43,18 +46,20 @@ export function Stepper({
     };
 
     return (
-        <div style={{ textAlign: "center" }}>
+        <div role="group" aria-label={fullLabel} style={{ textAlign: "center" }}>
             <div
                 className="uppercase"
+                aria-hidden
                 style={{ fontSize: 12, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5, marginBottom: 10 }}
             >
                 {label}
             </div>
             <div className="flex items-center justify-center" style={{ gap: 4 }}>
-                <button type="button" onClick={() => bump(-1)} style={btn} aria-label={t("decrease", { label })}>
+                <button type="button" onClick={() => bump(-1)} disabled={disabled} style={btn} aria-label={t("decrease", { label: fullLabel })}>
                     −
                 </button>
                 <div
+                    aria-live="polite"
                     className="font-display text-[52px] sm:text-[64px]"
                     style={{
                         fontWeight: 700,
@@ -63,9 +68,14 @@ export function Stepper({
                         lineHeight: 1,
                     }}
                 >
-                    {value ?? "–"}
+                    {value ?? (
+                        <>
+                            <span aria-hidden>–</span>
+                            <span className="sr-only">{t("notChosen")}</span>
+                        </>
+                    )}
                 </div>
-                <button type="button" onClick={() => bump(1)} style={btn} aria-label={t("increase", { label })}>
+                <button type="button" onClick={() => bump(1)} disabled={disabled} style={btn} aria-label={t("increase", { label: fullLabel })}>
                     +
                 </button>
             </div>

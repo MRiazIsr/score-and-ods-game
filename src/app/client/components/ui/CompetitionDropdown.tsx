@@ -1,7 +1,7 @@
 "use client";
 
 import { Competition } from "@/app/server/modules/competitions/types";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import Image from "next/image";
 
 interface CompetitionDropdownProps {
@@ -17,6 +17,13 @@ export function CompetitionDropdown({
 }: CompetitionDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const listId = useId();
+
+    const close = () => {
+        setIsOpen(false);
+        buttonRef.current?.focus();
+    };
 
     const flatCompetitions = competitions.flat();
     const selected = flatCompetitions.find((c) => c.id === selectedCompetitionId);
@@ -32,9 +39,21 @@ export function CompetitionDropdown({
     }, []);
 
     return (
-        <div className="relative" ref={dropdownRef}>
+        <div
+            className="relative"
+            ref={dropdownRef}
+            onKeyDown={(e) => {
+                if (e.key === "Escape" && isOpen) close();
+            }}
+            onBlur={(e) => {
+                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+            }}
+        >
             <button
+                ref={buttonRef}
                 type="button"
+                aria-expanded={isOpen}
+                aria-controls={listId}
                 onClick={() => setIsOpen(!isOpen)}
                 style={{
                     display: "flex",
@@ -64,12 +83,13 @@ export function CompetitionDropdown({
                                 justifyContent: "center",
                             }}
                         >
-                            <Image src={selected.emblem} alt={selected.name} width={20} height={20} className="object-contain" />
+                            <Image src={selected.emblem} alt="" width={20} height={20} className="object-contain" />
                         </span>
                         <span>{selected.name}</span>
                     </span>
                 )}
                 <svg
+                    aria-hidden
                     className={`transition-transform ${isOpen ? "rotate-180" : ""}`}
                     width="14"
                     height="14"
@@ -86,6 +106,7 @@ export function CompetitionDropdown({
 
             {isOpen && (
                 <div
+                    id={listId}
                     style={{
                         position: "absolute",
                         top: "calc(100% + 6px)",
@@ -105,9 +126,11 @@ export function CompetitionDropdown({
                             <button
                                 key={c.id}
                                 type="button"
+                                aria-pressed={active}
+                                className="focus-inset"
                                 onClick={() => {
                                     onSelect(c.id);
-                                    setIsOpen(false);
+                                    close();
                                 }}
                                 style={{
                                     display: "flex",
@@ -135,7 +158,7 @@ export function CompetitionDropdown({
                                         justifyContent: "center",
                                     }}
                                 >
-                                    <Image src={c.emblem} alt={c.name} width={16} height={16} className="object-contain" />
+                                    <Image src={c.emblem} alt="" width={16} height={16} className="object-contain" />
                                 </span>
                                 <span>{c.name}</span>
                             </button>

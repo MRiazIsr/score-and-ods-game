@@ -99,7 +99,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
         // Read at request time: the public address is not known during the build.
         metadataBase: origin ? new URL(origin) : undefined,
-        title,
+        title: { default: title, template: "%s · Pick The Score" },
         description,
         ...previewMetadata(title, description, "/og/default.png"),
     };
@@ -119,9 +119,9 @@ export default async function RootLayout({
             className={`${inter.variable} ${interLatinExt.variable} ${interCyrillic.variable} ${spaceGrotesk.variable} ${spaceGroteskLatinExt.variable} ${architectsDaughter.variable} ${displayCyrillic.variable} ${handCyrillic.variable} ${jetbrainsMono.variable} antialiased`}
         >
             <NextIntlClientProvider locale={locale} messages={messages}>
-                <main className="min-h-screen bg-paper text-ink">
+                <div className="min-h-screen bg-paper text-ink">
                     {children}
-                </main>
+                </div>
             </NextIntlClientProvider>
         </body>
         </html>

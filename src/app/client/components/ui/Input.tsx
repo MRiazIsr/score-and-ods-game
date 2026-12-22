@@ -31,7 +31,7 @@ export function Input({
             ? "var(--success)"
             : focused
                 ? "var(--brand)"
-                : "var(--line)";
+                : "var(--field-line)";
 
     return (
         <div style={{ marginBottom: 14 }}>
@@ -49,7 +49,7 @@ export function Input({
                     }}
                 >
                     {label}
-                    {required && <span style={{ color: "var(--brand-ink)", marginLeft: 2 }}>*</span>}
+                    {required && <span aria-hidden style={{ color: "var(--brand-ink)", marginLeft: 2 }}>*</span>}
                 </label>
             )}
             <div className="relative">
@@ -69,7 +69,7 @@ export function Input({
                     onFocus={() => setFocused(true)}
                     aria-invalid={!!errorText}
                     aria-describedby={
-                        errorText ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
+                        errorText ? `${inputId}-error` : hint && !validating && !success ? `${inputId}-hint` : undefined
                     }
                     style={{
                         width: "100%",
@@ -80,11 +80,10 @@ export function Input({
                         fontFamily: "inherit",
                         border: `1.5px solid ${borderColor}`,
                         borderRadius: 6,
-                        outline: "none",
-                        transition: "border-color 0.15s, box-shadow 0.15s",
-                        boxShadow: focused ? "0 0 0 3px rgba(30,58,138,0.12)" : "none",
+                        transition: "border-color 0.15s",
                     }}
                 />
+                <div aria-live="polite">
                 {validating && (
                     <p style={{ marginTop: 6, fontSize: 13, color: "var(--ink2)" }}>
                         {t("validating")}
@@ -108,6 +107,7 @@ export function Input({
                         {hint}
                     </p>
                 )}
+                </div>
             </div>
         </div>
     );

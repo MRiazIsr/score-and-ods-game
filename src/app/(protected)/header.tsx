@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "@/app/lib/auth/SessionContext";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { usePathname } from "next/navigation";
@@ -25,6 +25,7 @@ export default function Header() {
     const session = useSession();
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
     const t = useTranslations();
     const navItemsList = useNavItems();
 
@@ -40,6 +41,11 @@ export default function Header() {
         <>
         <header
             className="fixed top-0 left-0 right-0 z-50"
+            onKeyDown={(e) => {
+                if (e.key !== "Escape" || !menuOpen) return;
+                setMenuOpen(false);
+                menuButtonRef.current?.focus();
+            }}
             style={{
                 height: 56,
                 background: "var(--card)",
@@ -92,6 +98,7 @@ export default function Header() {
                         <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>{name}</div>
                     </div>
                     <div
+                        aria-hidden
                         className="flex items-center justify-center font-display"
                         style={{
                             width: 32,
@@ -130,11 +137,13 @@ export default function Header() {
 
                 {/* phone: profile, language and sign-out */}
                 <button
+                    ref={menuButtonRef}
                     type="button"
                     className="font-display md:hidden"
                     onClick={() => setMenuOpen((v) => !v)}
-                    aria-label={t("aria.toggleMenu")}
+                    aria-label={`${initial}, ${t("aria.toggleMenu")}`}
                     aria-expanded={menuOpen}
+                    aria-controls="profile-menu"
                     style={{
                         width: 44,
                         height: 44,
@@ -157,6 +166,7 @@ export default function Header() {
             {/* mobile drawer */}
             {menuOpen && (
                 <div
+                    id="profile-menu"
                     className="flex flex-wrap items-center justify-between gap-3 md:hidden"
                     style={{
                         position: "absolute",
@@ -215,7 +225,7 @@ export default function Header() {
                         href={href}
                         onClick={() => setMenuOpen(false)}
                         aria-current={active ? "page" : undefined}
-                        className="flex flex-col items-center justify-center gap-1"
+                        className="focus-inset flex flex-col items-center justify-center gap-1"
                         style={{
                             fontSize: 12,
                             fontWeight: active ? 700 : 500,

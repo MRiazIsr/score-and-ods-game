@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState, useEffect, useCallback, useTransition, useRef, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { getCompetitionMatches } from "@/app/actions/matches";
+import { Spinner } from "@/app/client/components/ui/Spinner";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
 import { stageLabel } from "@/app/client/lib/stageLabel";
@@ -99,7 +100,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
             target.offsetLeft - (container.clientWidth / 2 - target.clientWidth / 2);
         container.scrollTo({
             left: Math.max(0, left),
-            behavior: initialCenterDone.current ? "smooth" : "instant",
+            behavior: initialCenterDone.current ? "auto" : "instant",
         });
         initialCenterDone.current = true;
     }, [selectedTab, competition.activeMatchDay]);
@@ -107,7 +108,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
     const scrollTabs = (direction: -1 | 1) => {
         const el = tabsContainerRef.current;
         if (!el) return;
-        el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+        el.scrollBy({ left: direction * el.clientWidth * 0.8 });
     };
 
     const onActiveBack = () => {
@@ -146,7 +147,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                     >
                         <Image
                             src={competition.emblem}
-                            alt={competition.name}
+                            alt=""
                             width={48}
                             height={48}
                             className="object-contain w-auto h-9 sm:h-12"
@@ -213,11 +214,14 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                 <div style={{ position: "relative" }}>
                     <div
                         ref={tabsContainerRef}
-                        className="md-tabs-scroll"
+                        className="md-tabs-scroll motion-safe:scroll-smooth"
+                        role="group"
+                        aria-label={t("aria.rounds")}
                         style={{
                             display: "flex",
                             gap: 6,
                             overflowX: "auto",
+                            scrollPaddingInline: 40, // the fades at the edges
                             padding: "4px 2px",
                         }}
                     >
@@ -260,7 +264,10 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                     key={key}
                                     ref={isCurrent ? activeTabRef : undefined}
                                     type="button"
+                                    aria-pressed={isSelected}
                                     onClick={() => selectTab(tab)}
+                                    // browsers leave a half-visible tab where it is
+                                    onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
                                     className="uppercase"
                                     style={{
                                         padding: "8px 14px",
@@ -291,7 +298,9 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                                 background: "var(--brand-ink)",
                                                 display: "inline-block",
                                             }}
-                                        />
+                                        >
+                                            <span className="sr-only">{t("aria.currentRound")}</span>
+                                        </span>
                                     )}
                                 </button>
                             );
@@ -389,30 +398,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
             {/* Any tab switch in flight shows the spinner, not just the first load:
                 the highlighted tab and the fixtures below it must always agree. */}
             {pending ? (
-                <div className="flex justify-center" style={{ padding: "60px 0" }}>
-                    <svg
-                        className="animate-spin"
-                        style={{ color: "var(--brand)" }}
-                        width="32"
-                        height="32"
-                        viewBox="0 0 24 24"
-                    >
-                        <circle
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            fill="none"
-                            opacity="0.25"
-                        />
-                        <path
-                            fill="currentColor"
-                            opacity="0.75"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                    </svg>
-                </div>
+                <Spinner />
             ) : matches.length === 0 ? (
                 <div
                     style={{

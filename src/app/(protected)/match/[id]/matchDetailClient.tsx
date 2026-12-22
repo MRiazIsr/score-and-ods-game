@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -13,6 +13,7 @@ import { Stepper } from "@/app/client/components/stadium/Stepper";
 import { FormRibbon, type FormResult } from "@/app/client/components/stadium/FormRibbon";
 import { CrowdBars } from "@/app/client/components/stadium/CrowdBars";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { isFocusLost } from "@/app/client/lib/focus";
 import { roundLabel } from "@/app/client/lib/stageLabel";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { saveMatchScore } from "@/app/actions/matches";
@@ -97,6 +98,11 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const hasPick = !!match.predictedScore?.isPredicted;
 
     const [state, formAction, pending] = useActionState(saveMatchScore, undefined);
+    const submitRef = useRef<HTMLButtonElement>(null);
+    // The button is disabled while saving, which drops the focus.
+    useEffect(() => {
+        if (state && isFocusLost()) submitRef.current?.focus();
+    }, [state]);
 
     const homeWDL = computeWDL(homeForm);
     const awayWDL = computeWDL(awayForm);
@@ -134,6 +140,10 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     <Chip tone="final">{t("match.final")}</Chip>
                 ) : null}
             </div>
+
+            <h1 className="sr-only">
+                {match.homeTeam.name} – {match.awayTeam.name}
+            </h1>
 
             {/* HERO */}
             <div className="px-4 pb-7 pt-8 text-center md:pt-10">
@@ -202,7 +212,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(15,25,15,0.06)",
                     }}
                 >
-                    <div
+                    <h2
                         className="uppercase"
                         style={{
                             fontSize: 12,
@@ -214,7 +224,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         }}
                     >
                         {t("match.yourPrediction")}
-                    </div>
+                    </h2>
 
                     {locked && !hasPick ? (
                         <div style={{ fontSize: 13, color: "var(--ink2)", textAlign: "center" }}>
@@ -225,12 +235,14 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                             <Stepper
                                 value={h}
                                 onChange={setH}
+                                fullLabel={match.homeTeam.name || undefined}
                                 label={match.homeTeam.tla || match.homeTeam.name || t("match.home")}
                                 disabled={locked}
                             />
                             <Stepper
                                 value={a}
                                 onChange={setA}
+                                fullLabel={match.awayTeam.name || undefined}
                                 label={match.awayTeam.tla || match.awayTeam.name || t("match.away")}
                                 disabled={locked}
                             />
@@ -285,6 +297,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                             <input type="hidden" name="homeScore" value={h ?? ""} />
                             <input type="hidden" name="awayScore" value={a ?? ""} />
                             <button
+                                ref={submitRef}
                                 type="submit"
                                 disabled={pending || !scoreReady}
                                 className="uppercase"
@@ -310,18 +323,17 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                       ? t("match.updatePickLong", { home: h, away: a })
                                       : t("match.lockInScore", { home: h, away: a })}
                             </button>
-                            {state?.message && (
-                                <div
-                                    style={{
-                                        marginTop: 10,
-                                        fontSize: 13,
-                                        color: state.success ? "var(--win-ink)" : "var(--loss-ink)",
-                                        textAlign: "center",
-                                    }}
-                                >
-                                    {state.message}
-                                </div>
-                            )}
+                            <div
+                                role="status"
+                                style={{
+                                    marginTop: state?.message ? 10 : 0,
+                                    fontSize: 13,
+                                    color: state?.success ? "var(--win-ink)" : "var(--loss-ink)",
+                                    textAlign: "center",
+                                }}
+                            >
+                                {pending ? null : state?.message}
+                            </div>
                         </form>
                     )}
 
@@ -362,7 +374,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         borderRadius: 10,
                     }}
                 >
-                    <div
+                    <h2
                         className="uppercase"
                         style={{
                             fontSize: 12,
@@ -373,7 +385,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         }}
                     >
                         {t("match.crowdPicks")}
-                    </div>
+                    </h2>
                     <CrowdBars buckets={crowd} />
                 </div>
 
@@ -423,7 +435,7 @@ function TeamHero({
                 }}
             >
                 {team.crest ? (
-                    <Image src={team.crest} alt={team.name ?? "Team"} width={48} height={48} className="w-[38px] h-[38px] sm:w-12 sm:h-12" style={{ objectFit: "contain" }} />
+                    <Image src={team.crest} alt="" width={48} height={48} className="w-[38px] h-[38px] sm:w-12 sm:h-12" style={{ objectFit: "contain" }} />
                 ) : (
                     <span className="font-display text-lg sm:text-2xl" style={{ fontWeight: 800 }}>
                         {(team.tla || team.name || "?").slice(0, 2)}
@@ -455,12 +467,12 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                 padding: 16,
             }}
         >
-            <div
+            <h3
                 className="uppercase"
                 style={{ fontSize: 12, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
             >
                 {t("lastFive", { team: team.name })}
-            </div>
+            </h3>
             {form.length === 0 ? (
                 <div style={{ fontSize: 13, color: "var(--ink2)", marginTop: 10 }}>
                     {t("noRecentResults")}
@@ -530,12 +542,12 @@ function H2HTile({
                 padding: 16,
             }}
         >
-            <div
+            <h3
                 className="uppercase"
                 style={{ fontSize: 12, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
             >
                 {t("h2h")}
-            </div>
+            </h3>
             {h2h.length === 0 ? (
                 <div style={{ fontSize: 13, color: "var(--ink2)", marginTop: 10 }}>
                     {t("noH2H")}
