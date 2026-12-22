@@ -22,6 +22,12 @@ enum MatchStatus {
   CANCELED
 }
 
+enum BetPick {
+  HOME
+  DRAW
+  AWAY
+}
+
 enum StandingTableType {
   TOTAL
   HOME
@@ -45,6 +51,7 @@ model User {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   predictions UserPrediction[]
+  betSlips    BetSlip[]
 
   @@index([isDeleted])
   @@map("users")
@@ -59,6 +66,7 @@ model Competition {
   currentMatchday Int?      @map("current_matchday")
   activeSeasonId  String?   @map("active_season_id") @db.Uuid
   lastSyncedAt    DateTime? @map("last_synced_at")
+  oddsSyncedAt    DateTime? @map("odds_synced_at")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
@@ -85,6 +93,7 @@ model Season {
   matches     Match[]
   standings   Standing[]
   topScorers  TopScorer[]
+  betRounds   BetRound[]
 
   @@unique([competitionId, year])
   @@map("seasons")
@@ -140,6 +149,9 @@ model Match {
   homeScorePen  Int?        @map("home_score_pen")
   awayScorePen  Int?        @map("away_score_pen")
   duration      String?     @db.VarChar(32)
+  oddsHome      Decimal?    @map("odds_home") @db.Decimal(6, 2)
+  oddsDraw      Decimal?    @map("odds_draw") @db.Decimal(6, 2)
+  oddsAway      Decimal?    @map("odds_away") @db.Decimal(6, 2)
   rawData       Json?       @map("raw_data")
   lastSyncedAt  DateTime?   @map("last_synced_at")
   createdAt     DateTime    @default(now()) @map("created_at")
@@ -150,6 +162,7 @@ model Match {
   homeTeam    Team             @relation("HomeTeam", fields: [homeTeamId], references: [id])
   awayTeam    Team             @relation("AwayTeam", fields: [awayTeamId], references: [id])
   predictions UserPrediction[]
+  betLegs     BetLeg[]
 
   @@index([competitionId, seasonId, matchday])
   @@index([status, utcDate])
@@ -231,4 +244,53 @@ model TopScorer {
   @@unique([competitionId, seasonId, playerId])
   @@index([competitionId, seasonId, goals(sort: Desc)])
   @@map("top_scorers")
+}
+
+/// A round that is open for betting. Each one grants `budget` to every player.
+model BetRound {
+  id       String   @id @default(uuid()) @db.Uuid
+  seasonId String   @map("season_id") @db.Uuid
+  stage    String   @db.VarChar(64)
+  matchday Int // 0 when the match has none: NULLs would not collide in the unique key
+  budget   Int
+  openedAt DateTime @default(now()) @map("opened_at")
+
+  season Season    @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  slips  BetSlip[]
+
+  @@unique([seasonId, stage, matchday])
+  @@map("bet_rounds")
+}
+
+model BetSlip {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  roundId   String    @map("round_id") @db.Uuid
+  stake     Int
+  payout    Int? // null = not settled yet
+  settledAt DateTime? @map("settled_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  round BetRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  legs  BetLeg[]
+
+  @@index([userId, roundId])
+  @@index([roundId])
+  @@map("bet_slips")
+}
+
+model BetLeg {
+  id      String  @id @default(uuid()) @db.Uuid
+  slipId  String  @map("slip_id") @db.Uuid
+  matchId Int     @map("match_id")
+  pick    BetPick
+  odds    Decimal @db.Decimal(6, 2)
+
+  slip  BetSlip @relation(fields: [slipId], references: [id], onDelete: Cascade)
+  match Match   @relation(fields: [matchId], references: [id])
+
+  @@unique([slipId, matchId])
+  @@index([matchId])
+  @@map("bet_legs")
 }

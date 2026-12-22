@@ -16,6 +16,7 @@
     "nav": {
         "dashboard": "Dashboard",
         "leagues": "Leagues",
+        "bets": "Bets",
         "scoreboard": "Global Leaderboard",
         "landing": {
             "privateLeagues": "Private leagues",
@@ -279,6 +280,78 @@
         "statsExact": "Exact {count}",
         "statsDiff": "Diff {count}",
         "statsResult": "Result {count}"
+    },
+    "bets": {
+        "label": "Virtual coins · No real money",
+        "heading": "Bets",
+        "subheading": "Every round adds {budget} coins. Pick outcomes, build an express and grow your bank.",
+        "bank": "Bank",
+        "inPlay": "In play",
+        "profit": "Profit",
+        "tab": {
+            "matches": "Matches",
+            "slips": "My slips",
+            "leaderboard": "Leaderboard"
+        },
+        "noOdds": "There are no odds right now. A round opens 3 days before its first match.",
+        "pick": {
+            "HOME": "1",
+            "DRAW": "X",
+            "AWAY": "2"
+        },
+        "pickLabel": {
+            "HOME": "{home} win, odds {odds}",
+            "DRAW": "Draw, odds {odds}",
+            "AWAY": "{away} win, odds {odds}"
+        },
+        "slip": {
+            "title": "Slip",
+            "single": "Slip: single",
+            "express": "Slip: express ({count})",
+            "empty": "Choose an outcome to start a slip. Two or more make an express.",
+            "odds": "Odds",
+            "stake": "Stake",
+            "return": "Possible payout",
+            "remove": "Remove {match}",
+            "otherRound": "One slip takes matches of one round only, so the previous picks were removed.",
+            "place": "Place bet",
+            "confirm": "Stake {stake} coins? A placed bet cannot be cancelled.",
+            "confirmYes": "Yes, place it",
+            "confirmNo": "Back",
+            "placing": "Placing…"
+        },
+        "slips": {
+            "empty": "You have no bets this season yet.",
+            "single": "Single",
+            "express": "Express",
+            "stake": "Stake {stake}",
+            "odds": "Odds {odds}",
+            "possible": "Possible {payout}",
+            "payout": "Payout {payout}"
+        },
+        "state": {
+            "open": "Open",
+            "won": "Won",
+            "lost": "Lost",
+            "returned": "Returned"
+        },
+        "leaderboard": {
+            "empty": "Nobody has placed a bet this season yet.",
+            "player": "Player",
+            "profit": "Profit",
+            "bank": "Bank",
+            "won": "Won"
+        },
+        "loadFailed": "Could not load the bets. Please try again.",
+        "place": {
+            "placed": "Bet placed. Good luck!",
+            "signIn": "Sign in to place a bet.",
+            "invalid": "Check your slip: the stake must be a whole number from 1.",
+            "closed": "Betting on one of these matches is closed. The list is updated.",
+            "oddsChanged": "The odds have changed. Check the new ones and try again.",
+            "insufficient": "You do not have enough coins.",
+            "failed": "Could not place the bet. Please try again."
+        }
     },
     "time": {
         "week": "Week",

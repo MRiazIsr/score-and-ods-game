@@ -44,6 +44,8 @@ services:
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME}
       API_KEY: ${API_KEY}
       API_URL: https://api.football-data.org/v4
+      # The Odds API, for the betting game. Empty: no odds, no new rounds, the rest works.
+      ODDS_API_KEY: ${ODDS_API_KEY:-}
       # OAuth runtime secrets (populated by deploy.yml from GitHub Secrets).
       # Empty if not yet configured — providers surface "not configured" in UI.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
