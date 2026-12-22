@@ -11,6 +11,8 @@ import Form from "next/form";
 import { useActionState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { signUp } from "@/app/actions/auth";
+import { NEXT_PARAM, withNext } from "@/app/lib/auth/nextPath";
+import { useNextPath } from "@/app/client/lib/useNextPath";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 
 /** Opens in a new tab, so the half-filled form is not lost. */
@@ -27,6 +29,7 @@ export default function SignUpPage() {
     const t = useTranslations("auth.signup");
     const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(signUp, undefined);
+    const next = useNextPath();
 
     return (
         <AuthShell
@@ -36,7 +39,7 @@ export default function SignUpPage() {
             footer={
                 <div className="text-ink2" style={{ fontSize: 12, textAlign: "center" }}>
                     {t("haveAccount")}{" "}
-                    <Link href="/login" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
+                    <Link href={withNext("/login", next)} style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("signIn")}
                     </Link>
                 </div>
@@ -49,6 +52,7 @@ export default function SignUpPage() {
             <SocialAuthBlock />
 
             <Form action={action}>
+                <input type="hidden" name={NEXT_PARAM} value={next} />
                 <Input
                     name={FormFieldsKeysEntity.signUpGroup.EMAIL}
                     id="email"

@@ -1,5 +1,9 @@
 import { getOptionalEnv } from "@/app/lib/helpers/envHeplper";
 
+/** Short-lived cookies between /api/auth/google and its callback. */
+export const STATE_COOKIE = "oauth_state";
+export const NEXT_COOKIE = "oauth_next";
+
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";

@@ -15,6 +15,7 @@ import {
     sessionOptions,
 } from "@/app/lib/auth/definitions";
 import { EMPTY_SESSION_USER, SessionData } from "@/app/lib/auth/types";
+import { NEXT_PARAM, safeNextPath } from "@/app/lib/auth/nextPath";
 import { openSession } from "@/app/lib/auth/openSession";
 import { isSessionCurrent } from "@/app/lib/auth/sessionVersion";
 import { AuthService } from "@/app/server/services/auth/AuthService";
@@ -176,6 +177,9 @@ async function translateFieldErrors(errors: Record<string, string[] | undefined>
     return Object.fromEntries(Object.entries(errors).map(([field, keys]) => [field, (keys ?? []).map((k) => t(k))]));
 }
 
+/** Where the form wants to go after success. */
+const nextOf = (formData: FormData) => safeNextPath(formData.get(NEXT_PARAM)?.toString());
+
 export async function signUp(state: FormState, formData: FormData): Promise<FormState> {
     const t = await getTranslations("auth.errors");
 
@@ -207,7 +211,7 @@ export async function signUp(state: FormState, formData: FormData): Promise<Form
         return { success: false, message: key ? t(key) : friendlyMessage(err, t("registrationFailed")), values };
     }
 
-    redirect("/dashboard");
+    redirect(nextOf(formData));
 }
 
 export async function signIn(state: FormState, formData: FormData): Promise<FormState> {
@@ -240,7 +244,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
         return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")) };
     }
 
-    redirect("/dashboard");
+    redirect(nextOf(formData));
 }
 
 /**
@@ -320,7 +324,7 @@ export async function chooseUsername(state: FormState, formData: FormData): Prom
         return { success: false, message: t("usernameFailed"), values: { userName: typed } };
     }
 
-    redirect("/dashboard");
+    redirect(nextOf(formData));
 }
 
 export async function signOut() {

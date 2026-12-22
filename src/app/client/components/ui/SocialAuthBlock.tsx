@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { withNext } from "@/app/lib/auth/nextPath";
+import { useNextPath } from "@/app/client/lib/useNextPath";
 import { SocialButton } from "./SocialButton";
 
 /**
@@ -9,13 +11,14 @@ import { SocialButton } from "./SocialButton";
  */
 export function SocialAuthBlock() {
     const t = useTranslations("auth.social");
+    const next = useNextPath();
 
     return (
         <div style={{ marginBottom: 22 }}>
             <div className="grid" style={{ gap: 8, marginBottom: 14 }}>
                 <SocialButton
                     provider="google"
-                    href="/api/auth/google"
+                    href={withNext("/api/auth/google", next)}
                     label={t("continueGoogle")}
                 />
             </div>

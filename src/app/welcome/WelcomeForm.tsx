@@ -4,6 +4,8 @@ import Form from "next/form";
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { chooseUsername } from "@/app/actions/auth";
+import { NEXT_PARAM } from "@/app/lib/auth/nextPath";
+import { useNextPath } from "@/app/client/lib/useNextPath";
 import { AuthShell } from "@/app/client/components/stadium/AuthShell";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { Input } from "@/app/client/components/ui/Input";
@@ -16,6 +18,7 @@ export default function WelcomeForm({ suggestion, currentUsername }: { suggestio
     const tValidation = useTranslations("auth.validation");
     const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(chooseUsername, undefined);
+    const next = useNextPath();
     const [username, setUsername] = useState(suggestion);
     const availability = useUsernameAvailability(username, currentUsername);
 
@@ -38,6 +41,7 @@ export default function WelcomeForm({ suggestion, currentUsername }: { suggestio
             )}
 
             <Form action={action}>
+                <input type="hidden" name={NEXT_PARAM} value={next} />
                 <Input
                     name={FormFieldsKeysEntity.usernameGroup.USERNAME}
                     id="userName"
