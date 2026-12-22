@@ -50,6 +50,12 @@
     --disabled-ink: #A1A1AA;
 }
 
+/* The Cyrillic fonts come first but only cover Cyrillic characters (see layout.tsx). */
+body {
+    --font-display: var(--font-display-cyrillic), var(--font-display-latin);
+    --font-hand: var(--font-hand-cyrillic), var(--font-hand-latin);
+}
+
 html, body {
     margin: 0;
     padding: 0;
