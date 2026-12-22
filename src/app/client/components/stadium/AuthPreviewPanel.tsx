@@ -1,10 +1,13 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 
 // The right-hand preview panel on Sign in / Create account / Reset password.
 // Soft brand-blue tint, "Predict." up top, mini match card, "Win." above the mini leaderboard.
 
 export function AuthPreviewPanel() {
-    const t = useTranslations("auth.preview");
+    const t = useTranslations("authPreview");
+    const tMatch = useTranslations("match");
     return (
         <aside
             className="relative overflow-hidden h-full min-h-screen"
@@ -100,8 +103,8 @@ export function AuthPreviewPanel() {
                     {/* form ribbons — ARS left-aligned, MCI right-aligned */}
                     <div className="grid grid-cols-2 gap-3" style={{ marginTop: 14 }}>
                         {[
-                            { label: t("lastFive", { team: "ARS" }), ribbon: ["W", "W", "D", "W", "L"], align: "left" as const },
-                            { label: t("lastFive", { team: "MCI" }), ribbon: ["W", "L", "W", "W", "W"], align: "right" as const },
+                            { label: t("lastFive", { team: "ARS" }), ribbon: ["W", "W", "D", "W", "L"] as const, align: "left" as const },
+                            { label: t("lastFive", { team: "MCI" }), ribbon: ["W", "L", "W", "W", "W"] as const, align: "right" as const },
                         ].map((row) => (
                             <div
                                 key={row.label}
@@ -141,7 +144,7 @@ export function AuthPreviewPanel() {
                                                         : "var(--danger)",
                                             }}
                                         >
-                                            {r}
+                                            {tMatch(`result.${r}`)}
                                         </span>
                                     ))}
                                 </div>
@@ -159,7 +162,7 @@ export function AuthPreviewPanel() {
                         }}
                     >
                         <span style={{ fontSize: 11, fontWeight: 600, color: "var(--brand)" }}>
-                            {t("ifThisHolds")}
+                            {t("ifHolds")}
                         </span>
                         <span className="font-display" style={{ fontSize: 12, fontWeight: 700, color: "var(--brand)" }}>
                             {t("lockIn")}
@@ -203,7 +206,7 @@ export function AuthPreviewPanel() {
                             letterSpacing: 0.5,
                         }}
                     >
-                        <span>{t("league")}</span>
+                        <span>{t("table")}</span>
                         <span>{t("gain")}</span>
                     </div>
                     {[

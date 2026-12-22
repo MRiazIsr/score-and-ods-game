@@ -13,7 +13,6 @@ import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity
 
 export default function ForgotPasswordForm() {
     const t = useTranslations("auth.forgot");
-    const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(requestPasswordReset, undefined);
 
     return (
@@ -30,7 +29,7 @@ export default function ForgotPasswordForm() {
             }
         >
             {state?.success === false && state?.message && (
-                <ErrorNotification title={tErrors("title")} error={state.message} trigger={state} />
+                <ErrorNotification error={state.message} trigger={state} />
             )}
 
             {state?.success ? (

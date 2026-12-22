@@ -17,7 +17,6 @@ import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity
 export default function WelcomeForm({ suggestion, currentUsername }: { suggestion: string; currentUsername: string }) {
     const t = useTranslations("auth.welcome");
     const tValidation = useTranslations("auth.validation");
-    const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(chooseUsername, undefined);
     const next = useNextPath();
     const [username, setUsername] = useState(suggestion);
@@ -48,7 +47,7 @@ export default function WelcomeForm({ suggestion, currentUsername }: { suggestio
             }
         >
             {state?.success === false && state?.message && (
-                <ErrorNotification title={tErrors("title")} error={state.message} trigger={state} />
+                <ErrorNotification error={state.message} trigger={state} />
             )}
 
             <Form action={action}>

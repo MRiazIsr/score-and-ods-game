@@ -27,7 +27,6 @@ const legalLink = (href: string) =>
 
 export default function SignUpPage() {
     const t = useTranslations("auth.signup");
-    const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(signUp, undefined);
     const next = useNextPath();
 
@@ -45,11 +44,11 @@ export default function SignUpPage() {
                 </div>
             }
         >
-            {state?.success === false && state?.message && (
-                <ErrorNotification title={tErrors("title")} error={state.message} trigger={state} />
-            )}
-
             <SocialAuthBlock />
+
+            {state?.success === false && state?.message && (
+                <ErrorNotification error={state.message} trigger={state} />
+            )}
 
             <Form action={action}>
                 <input type="hidden" name={NEXT_PARAM} value={next} />

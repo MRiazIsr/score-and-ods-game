@@ -20,6 +20,7 @@ const EMPTY = "var(--line)";
 
 export function FormDots({ form, teamName, align = "start", size = "sm" }: FormDotsProps) {
     const t = useTranslations("match");
+    const tAria = useTranslations("aria");
     const dotSize = size === "md" ? 10 : 8;
     const gap = size === "md" ? 5 : 4;
 
@@ -34,7 +35,8 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                 gap,
                 justifyContent: align === "end" ? "flex-end" : "flex-start",
             }}
-            aria-label={teamName ? `${teamName} last ${ordered.length} results` : undefined}
+            role={teamName ? "img" : undefined}
+            aria-label={teamName ? tAria("lastResults", { team: teamName, count: ordered.length }) : undefined}
         >
             {Array.from({ length: padCount }).map((_, i) => (
                 <span
@@ -49,8 +51,8 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                 />
             ))}
             {ordered.map((r, i) => {
-                const tip = `${r.isHome ? "vs" : "@"} ${r.opponent} · ${r.scored}–${r.conceded} · ${t(`result.${r.result}`)}${
-                    r.decidedBy ? ` · ${r.decidedBy === "P" ? "pens" : "a.e.t."}` : ""
+                const tip = `${t(r.isHome ? "homeOpponent" : "awayOpponent", { opponent: r.opponent })} · ${r.scored}–${r.conceded} · ${t(`result.${r.result}`)}${
+                    r.decidedBy ? ` · ${t(r.decidedBy === "P" ? "decidedPenalties" : "decidedExtraTime")}` : ""
                 }`;
                 return (
                     <span

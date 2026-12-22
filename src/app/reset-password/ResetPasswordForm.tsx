@@ -14,7 +14,6 @@ import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity
 /** `token` is null when the link does not work any more. */
 export default function ResetPasswordForm({ token }: { token: string | null }) {
     const t = useTranslations("auth.reset");
-    const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(resetPassword, undefined);
 
     return (
@@ -31,7 +30,7 @@ export default function ResetPasswordForm({ token }: { token: string | null }) {
             }
         >
             {state?.success === false && state?.message && (
-                <ErrorNotification title={tErrors("title")} error={state.message} trigger={state} duration={15000} />
+                <ErrorNotification error={state.message} trigger={state} duration={15000} />
             )}
 
             {token && (

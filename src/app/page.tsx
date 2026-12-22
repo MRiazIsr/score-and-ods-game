@@ -18,15 +18,12 @@ export default function Landing() {
         <div className="min-h-screen bg-paper text-ink font-sans">
             {/* nav */}
             <nav
-                className="flex items-center justify-between border-b border-line"
-                style={{ padding: "18px 32px" }}
+                className="flex items-center justify-between gap-2 border-b border-line px-4 py-[18px] sm:px-8"
             >
                 <AppLogo />
                 <div className="hidden md:flex gap-7 text-ink2" style={{ fontSize: 13, fontWeight: 500 }}>
-                    <span>{t("nav.landing.privateLeagues")}</span>
-                    <span>{t("nav.landing.widgets")}</span>
-                    <span>{t("nav.landing.telegramApp")}</span>
-                    <span>{t("nav.landing.scoring")}</span>
+                    <a href="#scoring" className="hover:text-ink">{t("nav.landing.scoring")}</a>
+                    <a href="#soon" className="hover:text-ink">{t("nav.landing.comingSoon")}</a>
                 </div>
                 <div className="flex gap-2 items-center">
                     <LanguageSwitcher />
@@ -34,7 +31,8 @@ export default function Landing() {
                         href="/login"
                         className="inline-flex items-center"
                         style={{
-                            padding: "8px 14px",
+                            padding: "8px 10px",
+                            whiteSpace: "nowrap",
                             background: "transparent",
                             border: "none",
                             fontSize: 13,
@@ -46,7 +44,7 @@ export default function Landing() {
                     </Link>
                     <Link
                         href="/signup"
-                        className="inline-flex items-center rounded"
+                        className="hidden sm:inline-flex items-center rounded"
                         style={{
                             padding: "8px 16px",
                             background: "var(--brand-ink)",
@@ -55,7 +53,7 @@ export default function Landing() {
                             fontWeight: 600,
                         }}
                     >
-                        {t("cta.startLeague")}
+                        {t("cta.predictNow")}
                     </Link>
                 </div>
             </nav>
@@ -64,7 +62,7 @@ export default function Landing() {
             <HeroGallery />
 
             {/* feature tiles */}
-            <section className="mx-auto grid gap-4" style={{ maxWidth: 1080, padding: "40px 32px 0", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))" }}>
+            <section id="soon" className="mx-auto grid gap-4 px-4 pt-10 sm:px-8 md:grid-cols-2" style={{ maxWidth: 1080 }}>
                 {/* 01 · Private leagues */}
                 <div
                     className="relative overflow-hidden"
@@ -265,11 +263,11 @@ export default function Landing() {
                                 </div>
                                 <div style={{ marginTop: 2 }}>{t("landing.preview.botMessage")}</div>
                             </div>
-                            <button
-                                type="button"
+                            <div
                                 style={{
                                     marginTop: 8,
                                     width: "100%",
+                                    textAlign: "center",
                                     padding: "6px 8px",
                                     background: "#2481CC",
                                     color: "var(--on-fill)",
@@ -280,57 +278,18 @@ export default function Landing() {
                                 }}
                             >
                                 {t("cta.openPickTheScore")}
-                            </button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* continuation footer row under tiles */}
-            <section
-                className="mx-auto grid gap-4"
-                style={{ maxWidth: 1080, padding: "12px 32px 0", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))" }}
-            >
-                <div
-                    style={{
-                        background: "var(--card)",
-                        border: "1px solid var(--line)",
-                        borderTop: "none",
-                        borderBottomLeftRadius: 12,
-                        borderBottomRightRadius: 12,
-                        padding: "14px 18px",
-                    }}
-                    className="flex items-center justify-between"
-                >
-                    <span className="text-ink2" style={{ fontSize: 11 }}>
-                        {t("landing.pricing")}
-                    </span>
-                    <Link href="/signup" style={{ fontSize: 11, fontWeight: 700, color: "var(--brand-ink)" }}>
-                        {t("cta.startLeagueArrow")}
-                    </Link>
-                </div>
-                <div
-                    style={{
-                        background: "var(--ink)",
-                        color: "var(--on-fill)",
-                        borderTop: "1px solid rgba(255,255,255,0.08)",
-                        borderBottomLeftRadius: 12,
-                        borderBottomRightRadius: 12,
-                        padding: "14px 18px",
-                    }}
-                    className="flex items-center justify-between"
-                >
-                    <span className="font-mono" style={{ fontSize: 11, color: "var(--on-fill-55)" }}>
-                        {t.raw("landing.embedCode")}
-                    </span>
-                    <button type="button" style={{ fontSize: 11, fontWeight: 700, color: "var(--error-line)", background: "transparent", border: "none" }}>
-                        {t("action.copy")}
-                    </button>
-                </div>
-            </section>
+            <p className="text-center text-ink2 px-4" style={{ fontSize: 13, marginTop: 14 }}>
+                {t("landing.soonNote")}
+            </p>
 
             {/* soft CTA */}
-            <section className="mx-auto text-center" style={{ maxWidth: 720, margin: "72px auto 0", padding: "0 32px" }}>
+            <section className="mx-auto text-center" style={{ maxWidth: 720, margin: "72px auto 0", padding: "0 16px" }}>
                 <div className="uppercase text-ink2" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6 }}>
                     {t("landing.softCta")}
                 </div>
@@ -340,7 +299,7 @@ export default function Landing() {
                 <p className="text-ink2" style={{ fontSize: 15, lineHeight: 1.5, marginTop: 10 }}>
                     {t("landing.softCtaDescription")}
                 </p>
-                <div className="flex gap-2.5 justify-center" style={{ marginTop: 24 }}>
+                <div className="flex flex-wrap gap-2.5 justify-center" style={{ marginTop: 24 }}>
                     <Link
                         href="/signup"
                         style={{
@@ -373,7 +332,7 @@ export default function Landing() {
             </section>
 
             {/* scoring card */}
-            <section id="scoring" className="mx-auto" style={{ maxWidth: 780, margin: "32px auto 48px", padding: "0 32px" }}>
+            <section id="scoring" className="mx-auto" style={{ maxWidth: 780, margin: "32px auto 48px", padding: "0 16px" }}>
                 <div
                     className="shadow-s1"
                     style={{

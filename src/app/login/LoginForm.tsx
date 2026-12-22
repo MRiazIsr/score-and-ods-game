@@ -26,7 +26,6 @@ const OAUTH_ERROR_KEYS: Record<string, string> = {
 export default function LoginForm() {
     const t = useTranslations("auth.login");
     const tSocial = useTranslations("auth.social");
-    const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(signIn, undefined);
 
     const next = useNextPath();
@@ -42,11 +41,7 @@ export default function LoginForm() {
             sub={t("sub")}
             footer={
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style={{ fontSize: 12 }}>
-                    <Link
-                        href="/forgot-password"
-                        className="text-ink2 hover:text-ink"
-                        style={{ fontWeight: 500 }}
-                    >
+                    <Link href="/forgot-password" className="text-ink2 hover:text-ink" style={{ fontWeight: 500 }}>
                         {t("forgotPassword")}
                     </Link>
                     <span className="text-ink2">
@@ -62,14 +57,14 @@ export default function LoginForm() {
               * Longer than the 5s default: these are instructions to act on ("try again"), not status chatter. Dismissible.
               */}
             {oauthErrorMessage && (
-                <ErrorNotification title={tErrors("title")} error={oauthErrorMessage} duration={15000} />
-            )}
-
-            {state?.success === false && state?.message && (
-                <ErrorNotification title={tErrors("title")} error={state.message} trigger={state} />
+                <ErrorNotification error={oauthErrorMessage} duration={15000} />
             )}
 
             <SocialAuthBlock />
+
+            {state?.success === false && state?.message && (
+                <ErrorNotification error={state.message} trigger={state} />
+            )}
 
             <Form action={action}>
                 <input type="hidden" name={NEXT_PARAM} value={next} />
