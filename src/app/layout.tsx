@@ -1,26 +1,55 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Inter, Space_Grotesk, Architects_Daughter, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
 
-const inter = Inter({
-    variable: "--font-inter",
-    subsets: ["latin"],
-    weight: ["400", "500", "600", "700", "800"],
+// All fonts are files in the repository: builds used to download them from Google Fonts
+// and failed whenever its answer changed. The files are Google's own subsets; the parts with
+// a unicode-range load only when a page has such characters (see the font stacks in globals.css).
+const inter = localFont({
+    src: "./fonts/inter-latin.woff2",
+    variable: "--font-inter-latin",
+    weight: "400 800",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const interLatinExt = localFont({
+    src: "./fonts/inter-latin-ext.woff2",
+    variable: "--font-inter-latin-ext",
+    weight: "400 800",
+    preload: false,
+    adjustFontFallback: false,
+    declarations: [{ prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
+
+const interCyrillic = localFont({
+    src: "./fonts/inter-cyrillic.woff2",
+    variable: "--font-inter-cyrillic",
+    weight: "400 800",
+    preload: false,
+    adjustFontFallback: false,
+    declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
+});
+
+const spaceGrotesk = localFont({
+    src: "./fonts/space-grotesk-latin.woff2",
     variable: "--font-display-latin",
-    subsets: ["latin"],
-    weight: ["500", "600", "700"],
+    weight: "500 700",
 });
 
-const architectsDaughter = Architects_Daughter({
+const spaceGroteskLatinExt = localFont({
+    src: "./fonts/space-grotesk-latin-ext.woff2",
+    variable: "--font-display-latin-ext",
+    weight: "500 700",
+    preload: false,
+    adjustFontFallback: false,
+    declarations: [{ prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
+
+const architectsDaughter = localFont({
+    src: "./fonts/architects-daughter-latin.woff2",
     variable: "--font-hand-latin",
-    subsets: ["latin"],
-    weight: ["400"],
+    weight: "400",
 });
 
 // Space Grotesk and Architects Daughter have no Cyrillic, so Russian headings use
@@ -48,10 +77,10 @@ const handCyrillic = localFont({
     ],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+    src: "./fonts/jetbrains-mono-latin.woff2",
     variable: "--font-mono",
-    subsets: ["latin"],
-    weight: ["400", "500", "600", "700"],
+    weight: "400 700",
 });
 
 export const viewport: Viewport = {
@@ -79,7 +108,7 @@ export default async function RootLayout({
     return (
         <html lang={locale}>
         <body
-            className={`${inter.variable} ${spaceGrotesk.variable} ${architectsDaughter.variable} ${displayCyrillic.variable} ${handCyrillic.variable} ${jetbrainsMono.variable} antialiased`}
+            className={`${inter.variable} ${interLatinExt.variable} ${interCyrillic.variable} ${spaceGrotesk.variable} ${spaceGroteskLatinExt.variable} ${architectsDaughter.variable} ${displayCyrillic.variable} ${handCyrillic.variable} ${jetbrainsMono.variable} antialiased`}
         >
             <NextIntlClientProvider locale={locale} messages={messages}>
                 <main className="min-h-screen bg-paper text-ink">
