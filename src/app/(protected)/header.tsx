@@ -26,6 +26,7 @@ function useNavItems() {
     return [
         { href: "/dashboard", label: t("dashboard") },
         { href: "/leagues", label: t("leagues") },
+        { href: "/bets", label: t("bets") },
         { href: "/scoreboard", label: t("scoreboard") },
     ];
 }

@@ -6,6 +6,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # @eslint/eslintrc 3.3+ fails under bun in the lint step of `next build`
+    # ("parent.require is not a function"). Remove this when the lint config no longer needs it.
+    ignore:
+      - dependency-name: "@eslint/eslintrc"
     groups:
       minor-and-patch:
         patterns: ["*"]

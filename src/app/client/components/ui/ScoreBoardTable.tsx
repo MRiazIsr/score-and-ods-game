@@ -313,7 +313,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                     style={{ fontSize: 11, textAlign: "center", letterSpacing: 0.2 }}
                 >
                     {t("scoreboard.ranked")} <span style={{ color: "var(--brand)", fontWeight: 700 }}>#{meRank}</span> {t("scoreboard.rankedWith")}{" "}
-                    <span style={{ color: "var(--brand)", fontWeight: 700 }}>{meEntry.points.toLocaleString()}</span> {t("common.pointsShort")}.
+                    <span style={{ color: "var(--brand)", fontWeight: 700 }}>{meEntry.points.toLocaleString()}</span> {t("common.pointsShort").replace(/\.$/, "")}.
                 </div>
             )}
         </div>
