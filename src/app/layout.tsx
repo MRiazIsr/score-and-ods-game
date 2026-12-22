@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { publicOrigin } from "@/app/lib/oauth/url";
+import { previewMetadata } from "@/app/server/services/matchShare";
 import "./globals.css";
 
 // All fonts are files in the repository: builds used to download them from Google Fonts
@@ -91,9 +93,15 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("meta");
+    const origin = publicOrigin();
+    const title = t("title");
+    const description = t("description");
     return {
-        title: t("title"),
-        description: t("description"),
+        // Read at request time: the public address is not known during the build.
+        metadataBase: origin ? new URL(origin) : undefined,
+        title,
+        description,
+        ...previewMetadata(title, description, "/og/default.png"),
     };
 }
 
