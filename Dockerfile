@@ -1,23 +1,22 @@
 # syntax=docker/dockerfile:1.7
-ARG NODE_VERSION=20
-ARG BUN_VERSION=1
+# Image tags are literal (no ARG) so Dependabot can bump them.
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 1. deps — install all bun deps (prod + dev), needed for build.
 #    libc6-compat + openssl cover Prisma engines on Alpine.
 #    python3 + make + g++ cover argon2 in the rare case prebuilt binaries miss.
 # ──────────────────────────────────────────────────────────────────────────────
-FROM oven/bun:${BUN_VERSION}-alpine AS deps
+FROM oven/bun:1-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat openssl python3 make g++
-COPY package.json bun.lockb ./
+COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 2. builder — prisma generate + next build + fetcher bundle.
 # ──────────────────────────────────────────────────────────────────────────────
-FROM oven/bun:${BUN_VERSION}-alpine AS builder
+FROM oven/bun:1-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache libc6-compat openssl
 COPY --from=deps /app/node_modules ./node_modules
@@ -49,7 +48,7 @@ RUN bun run fetcher:build
 #    We keep node here (not bun) because we only `node server.js`; bun in runtime
 #    would just bloat the image without benefit.
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:${NODE_VERSION}-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 RUN apk add --no-cache dumb-init curl libc6-compat openssl && \
     addgroup -S app && adduser -S -G app app

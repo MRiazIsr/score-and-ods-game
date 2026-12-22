@@ -1,0 +1,23 @@
+# Weekly dependency updates. Merging a Dependabot PR into main deploys to production.
+version: 2
+updates:
+  # Needs the text lockfile (bun.lock); the binary bun.lockb is not supported.
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # Base images in the Dockerfile. A new major of node is a prompt to check its LTS status.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
