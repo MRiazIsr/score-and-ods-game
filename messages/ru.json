@@ -300,6 +300,7 @@
         "home": "Дома",
         "away": "В гостях",
         "wdl": "В {w} · Н {d} · П {l}",
+        "result": { "W": "В", "D": "Н", "L": "П" },
         "predictionPoints": "+{pts} {pts, plural, one {очко} few {очка} many {очков} other {очков}}",
         "yourPrediction": "Ваш прогноз",
         "ifThisHolds": "Если так и сложится",

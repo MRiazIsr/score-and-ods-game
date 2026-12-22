@@ -5,6 +5,7 @@ import Image from "next/image";
 import Form from "next/form";
 import { useActionState, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { Chip } from "./Chip";
@@ -38,17 +39,19 @@ function isFinished(match: Match): boolean {
 
 function useFormatKickoff() {
     const locale = useLocale();
-    return (utcDate: string) => {
+    return (utcDate: string, timeZone?: string) => {
         const d = new Date(utcDate);
         const date = d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
             weekday: "short",
             day: "numeric",
             month: "short",
+            timeZone,
         });
         const time = d.toLocaleTimeString(locale === "ru" ? "ru-RU" : "en-GB", {
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
+            timeZone,
         });
         return `${date} · ${time}`;
     };
@@ -195,7 +198,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
         if (finished) return <Chip tone="final">{t("match.final")}</Chip>;
         return (
             <span style={{ fontWeight: 500, fontSize: 10, color: "var(--ink2)" }}>
-                {formatKickoff(match.utcDate)}
+                <LocalTime format={(tz) => formatKickoff(match.utcDate, tz)} />
             </span>
         );
     })();

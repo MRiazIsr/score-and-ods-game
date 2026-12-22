@@ -52,7 +52,7 @@ export function FormRibbon({ results, align = "center" }: FormRibbonProps) {
                             letterSpacing: 0.4,
                         }}
                     >
-                        {r}
+                        {t(`result.${r}`)}
                     </span>
                 );
             })}

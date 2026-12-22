@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
+import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Competition, Match } from "@/app/server/modules/competitions/types";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
@@ -26,7 +27,7 @@ type Tab = (typeof TAB_KEYS)[number];
 
 function useFormatKickoff() {
     const locale = useLocale();
-    return (utcDate: string) => {
+    return (utcDate: string, timeZone?: string) => {
         const d = new Date(utcDate);
         return d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
             day: "numeric",
@@ -34,6 +35,7 @@ function useFormatKickoff() {
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
+            timeZone,
         });
     };
 }
@@ -228,6 +230,7 @@ function LeagueTile({
                         height: 38,
                         borderRadius: 4,
                         background: "var(--paper)",
+                        color: "var(--ink)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -265,7 +268,7 @@ function LeagueTile({
                             fontWeight: 600,
                         }}
                     >
-                        {competition.code || competition.type} · MD {competition.activeMatchDay || "—"}
+                        {competition.code || competition.type} · {t("competition.mdLabel", { md: competition.activeMatchDay || "—" })}
                     </div>
                 </div>
             </div>
@@ -450,7 +453,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                     flexShrink: 0,
                                 }}
                             >
-                                {formatKickoff(m.utcDate)}
+                                <LocalTime format={(tz) => formatKickoff(m.utcDate, tz)} />
                             </div>
                             <div className="flex items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>
                                 <span
