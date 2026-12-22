@@ -156,7 +156,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                         <div
                             className="uppercase"
                             style={{
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: 700,
                                 letterSpacing: 0.6,
                                 color: "var(--ink2)",
@@ -192,7 +192,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 background: "transparent",
                                 border: "1px solid var(--brand-ink)",
                                 color: "var(--brand-ink)",
-                                fontSize: 9,
+                                fontSize: 12,
                                 fontWeight: 700,
                                 letterSpacing: 0.6,
                                 cursor: "pointer",
@@ -200,7 +200,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 lineHeight: 1.4,
                             }}
                         >
-                            <span aria-hidden="true" style={{ fontSize: 11, lineHeight: 1 }}>
+                            <span aria-hidden="true" style={{ fontSize: 12, lineHeight: 1 }}>
                                 ←
                             </span>
                             {t("competition.backToMD", { md: competition.activeMatchDay })}
@@ -268,7 +268,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                         color,
                                         border: `1px solid ${borderColor}`,
                                         borderRadius: 6,
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         fontWeight: 700,
                                         letterSpacing: 0.4,
                                         cursor: "pointer",
@@ -332,6 +332,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             type="button"
                             onClick={() => scrollTabs(-1)}
                             aria-label={t("aria.scrollLeft")}
+                            className="hidden items-center justify-center md:flex"
                             style={{
                                 position: "absolute",
                                 top: "50%",
@@ -342,9 +343,6 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 borderRadius: 999,
                                 background: "var(--card)",
                                 border: "1px solid var(--line)",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
                                 cursor: "pointer",
                                 color: "var(--ink)",
                                 fontSize: 14,
@@ -362,6 +360,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             type="button"
                             onClick={() => scrollTabs(1)}
                             aria-label={t("aria.scrollRight")}
+                            className="hidden items-center justify-center md:flex"
                             style={{
                                 position: "absolute",
                                 top: "50%",
@@ -372,9 +371,6 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 borderRadius: 999,
                                 background: "var(--card)",
                                 border: "1px solid var(--line)",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
                                 cursor: "pointer",
                                 color: "var(--ink)",
                                 fontSize: 14,
@@ -425,7 +421,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                         borderRadius: 8,
                         padding: "24px 20px",
                         textAlign: "center",
-                        fontSize: 12,
+                        fontSize: 13,
                         color: "var(--ink2)",
                     }}
                 >

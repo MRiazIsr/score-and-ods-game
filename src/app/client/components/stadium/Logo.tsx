@@ -18,7 +18,7 @@ export function AppLogo({ size = 28, label = "Pick The Score", tone = "brand" }:
         flexShrink: 0,
     };
     return (
-        <span className="inline-flex items-center gap-2 font-display font-bold tracking-tight" style={{ fontSize: size * 0.65 }}>
+        <span className="inline-flex items-center gap-2 whitespace-nowrap font-display font-bold tracking-tight" style={{ fontSize: size * 0.65 }}>
             <span style={markStyle}>
                 <span
                     style={{

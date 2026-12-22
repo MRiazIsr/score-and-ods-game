@@ -21,7 +21,7 @@ export default function Landing() {
                 className="flex items-center justify-between gap-2 border-b border-line px-4 py-[18px] sm:px-8"
             >
                 <AppLogo />
-                <div className="hidden md:flex gap-7 text-ink2" style={{ fontSize: 13, fontWeight: 500 }}>
+                <div className="hidden md:flex gap-7 text-ink2" style={{ fontSize: 14, fontWeight: 500 }}>
                     <a href="#scoring" className="hover:text-ink">{t("nav.landing.scoring")}</a>
                     <a href="#soon" className="hover:text-ink">{t("nav.landing.comingSoon")}</a>
                 </div>
@@ -35,7 +35,7 @@ export default function Landing() {
                             whiteSpace: "nowrap",
                             background: "transparent",
                             border: "none",
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: 600,
                             color: "var(--ink)",
                         }}
@@ -49,7 +49,7 @@ export default function Landing() {
                             padding: "8px 16px",
                             background: "var(--brand-ink)",
                             color: "var(--on-fill)",
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: 600,
                         }}
                     >
@@ -75,7 +75,7 @@ export default function Landing() {
                 >
                     <div
                         className="inline-flex items-center gap-2 uppercase"
-                        style={{ fontSize: 10, fontWeight: 700, color: "var(--brand-ink)", letterSpacing: 0.6 }}
+                        style={{ fontSize: 12, fontWeight: 700, color: "var(--brand-ink)", letterSpacing: 0.6 }}
                     >
                         <span style={{ width: 18, height: 2, background: "var(--brand-ink)" }} /> {t("landing.feature1.label")}
                     </div>
@@ -85,7 +85,7 @@ export default function Landing() {
                     >
                         {t("landing.feature1.heading")}
                     </h3>
-                    <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
+                    <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8 }}>
                         {t("landing.feature1.description")}
                     </p>
 
@@ -121,7 +121,7 @@ export default function Landing() {
                                     <div className="font-display" style={{ fontSize: 14, fontWeight: 700 }}>
                                         {t("landing.preview.leagueName")}
                                     </div>
-                                    <div className="text-ink2" style={{ fontSize: 11 }}>
+                                    <div className="text-ink2" style={{ fontSize: 12 }}>
                                         {t("landing.preview.leagueStats")}
                                     </div>
                                 </div>
@@ -129,7 +129,7 @@ export default function Landing() {
                             <span
                                 className="uppercase"
                                 style={{
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: "var(--brand)",
                                     background: "var(--brand-soft)",
                                     padding: "4px 8px",
@@ -145,7 +145,7 @@ export default function Landing() {
                             className="font-mono"
                             style={{
                                 marginTop: 12,
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: "var(--ink2)",
                                 background: "var(--card)",
                                 padding: "8px 10px",
@@ -165,7 +165,7 @@ export default function Landing() {
                 >
                     <div
                         className="inline-flex items-center gap-2 uppercase"
-                        style={{ fontSize: 10, fontWeight: 700, color: "var(--error-line)", letterSpacing: 0.6 }}
+                        style={{ fontSize: 12, fontWeight: 700, color: "var(--error-line)", letterSpacing: 0.6 }}
                     >
                         <span style={{ width: 18, height: 2, background: "var(--error-line)" }} /> {t("landing.feature2.label")}
                     </div>
@@ -188,24 +188,24 @@ export default function Landing() {
                                 </span>
                             ))}
                     </h3>
-                    <p style={{ fontSize: 13, color: "var(--on-fill-65)", lineHeight: 1.5, marginTop: 8 }}>
+                    <p style={{ fontSize: 14, color: "var(--on-fill-65)", lineHeight: 1.5, marginTop: 8 }}>
                         {t("landing.feature2.description")}
                     </p>
 
                     <div className="grid grid-cols-2 gap-2.5" style={{ marginTop: 22 }}>
                         {/* widget preview */}
                         <div style={{ background: "var(--card)", color: "var(--ink)", borderRadius: 8, padding: 12 }}>
-                            <div className="uppercase text-ink2" style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.4 }}>
+                            <div className="uppercase text-ink2" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4 }}>
                                 {t("landing.preview.widgetLabel")}
                             </div>
                             <div className="flex items-center gap-1.5" style={{ marginTop: 8 }}>
                                 <span style={{ width: 18, height: 18, borderRadius: 9, background: "#3D195B" }} />
-                                <span style={{ fontSize: 11, fontWeight: 600 }}>ARS</span>
-                                <span className="text-ink2" style={{ fontSize: 9 }}>
+                                <span style={{ fontSize: 12, fontWeight: 600 }}>ARS</span>
+                                <span className="text-ink2" style={{ fontSize: 12 }}>
                                     {t("common.vs")}
                                 </span>
                                 <span style={{ width: 18, height: 18, borderRadius: 9, background: "#DA020E" }} />
-                                <span style={{ fontSize: 11, fontWeight: 600 }}>LIV</span>
+                                <span style={{ fontSize: 12, fontWeight: 600 }}>LIV</span>
                             </div>
                             <div className="flex gap-1" style={{ marginTop: 10 }}>
                                 <span
@@ -216,7 +216,7 @@ export default function Landing() {
                                         borderRadius: 4,
                                         border: "1.5px solid var(--brand-ink)",
                                         color: "var(--brand-ink)",
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: 700,
                                     }}
                                 >
@@ -229,14 +229,14 @@ export default function Landing() {
                                         height: 24,
                                         borderRadius: 4,
                                         border: "1.5px solid var(--line)",
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: 700,
                                     }}
                                 >
                                     –
                                 </span>
                             </div>
-                            <div className="text-ink2" style={{ fontSize: 9, marginTop: 6 }}>
+                            <div className="text-ink2" style={{ fontSize: 12, marginTop: 6 }}>
                                 {t("landing.preview.predictions")}
                             </div>
                         </div>
@@ -245,7 +245,7 @@ export default function Landing() {
                         <div style={{ background: "#17212B", borderRadius: 8, padding: 12 }}>
                             <div
                                 className="uppercase"
-                                style={{ fontSize: 9, color: "rgba(255,255,255,0.5)", fontWeight: 700, letterSpacing: 0.4 }}
+                                style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", fontWeight: 700, letterSpacing: 0.4 }}
                             >
                                 {t("landing.preview.telegramLabel")}
                             </div>
@@ -255,10 +255,10 @@ export default function Landing() {
                                     background: "rgba(255,255,255,0.06)",
                                     padding: "8px 10px",
                                     borderRadius: 6,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                 }}
                             >
-                                <div style={{ color: "#6AB3F3", fontWeight: 600, fontSize: 10 }}>
+                                <div style={{ color: "#6AB3F3", fontWeight: 600, fontSize: 12 }}>
                                     {t("landing.preview.botName")}
                                 </div>
                                 <div style={{ marginTop: 2 }}>{t("landing.preview.botMessage")}</div>
@@ -273,7 +273,7 @@ export default function Landing() {
                                     color: "var(--on-fill)",
                                     border: "none",
                                     borderRadius: 6,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: 600,
                                 }}
                             >
@@ -284,13 +284,13 @@ export default function Landing() {
                 </div>
             </section>
 
-            <p className="text-center text-ink2 px-4" style={{ fontSize: 13, marginTop: 14 }}>
+            <p className="text-center text-ink2 px-4" style={{ fontSize: 14, marginTop: 14 }}>
                 {t("landing.soonNote")}
             </p>
 
             {/* soft CTA */}
             <section className="mx-auto text-center" style={{ maxWidth: 720, margin: "72px auto 0", padding: "0 16px" }}>
-                <div className="uppercase text-ink2" style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6 }}>
+                <div className="uppercase text-ink2" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6 }}>
                     {t("landing.softCta")}
                 </div>
                 <h2 className="font-display" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1, marginTop: 8 }}>
@@ -347,7 +347,7 @@ export default function Landing() {
                             <div className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>
                                 {t("landing.scoring.heading")}
                             </div>
-                            <div className="text-ink2" style={{ fontSize: 12, marginTop: 2 }}>
+                            <div className="text-ink2" style={{ fontSize: 13, marginTop: 2 }}>
                                 {t("landing.scoring.subheading")}
                             </div>
                         </div>
@@ -370,8 +370,8 @@ export default function Landing() {
                                 >
                                     +{r.pts}
                                 </div>
-                                <div style={{ fontSize: 12, fontWeight: 600, marginTop: 8 }}>{r.label}</div>
-                                <div className="font-mono text-ink2" style={{ fontSize: 10, marginTop: 3 }}>
+                                <div style={{ fontSize: 13, fontWeight: 600, marginTop: 8 }}>{r.label}</div>
+                                <div className="font-mono text-ink2" style={{ fontSize: 12, marginTop: 3 }}>
                                     {r.ex}
                                 </div>
                             </div>
@@ -382,7 +382,7 @@ export default function Landing() {
 
             {/* footer */}
             <footer className="border-t border-line text-ink2" style={{ padding: "24px 32px" }}>
-                <div className="mx-auto flex items-center justify-between" style={{ maxWidth: 1080, fontSize: 11 }}>
+                <div className="mx-auto flex items-center justify-between" style={{ maxWidth: 1080, fontSize: 12 }}>
                     <span>{t("footer.copyright")}</span>
                     <span className="font-mono">{t("footer.domain")}</span>
                 </div>

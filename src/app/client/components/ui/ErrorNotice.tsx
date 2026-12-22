@@ -56,7 +56,7 @@ export function ErrorNotification({
                 onClick={handleClose}
                 aria-label={t("closeNotice")}
                 className="flex flex-shrink-0 items-center justify-center"
-                style={{ width: 32, height: 32, margin: "-6px -6px -6px 0" }}
+                style={{ width: 44, height: 44, margin: "-10px -12px -10px 0" }}
             >
                 <X className="h-4 w-4" aria-hidden />
             </button>

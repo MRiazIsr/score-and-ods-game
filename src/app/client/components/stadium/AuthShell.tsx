@@ -26,15 +26,15 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                     {/* form panel */}
                     <section className="flex flex-col min-h-screen px-5 py-8 md:px-10">
                         <div className="flex items-center justify-between">
-                            <Link href="/" aria-label={t("aria.back")}>
+                            <Link href="/" aria-label={t("aria.back")} className="tap">
                                 <AppLogo />
                             </Link>
-                            <div className="flex items-center" style={{ gap: 16 }}>
+                            <div className="flex items-center" style={{ gap: 10 }}>
                                 <LanguageSwitcher />
                                 <Link
                                     href="/"
-                                    className="uppercase text-ink2 hover:text-ink"
-                                    style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.5 }}
+                                    className="tap whitespace-nowrap uppercase text-ink2 hover:text-ink"
+                                    style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}
                                 >
                                     {t("action.back")}
                                 </Link>
@@ -47,7 +47,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                         >
                             <div
                                 className="uppercase"
-                                style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
+                                style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
                             >
                                 {eyebrow}
                             </div>
@@ -78,7 +78,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
 
                         <div
                             className="uppercase text-ink2"
-                            style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.5 }}
+                            style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5 }}
                         >
                             {t("footer.copyright")}
                         </div>

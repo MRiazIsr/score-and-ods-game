@@ -37,7 +37,7 @@ export default function LoginForm() {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={t("sub")}
             footer={
-                <div style={{ fontSize: 12, textAlign: "center" }}>
+                <div style={{ fontSize: 13, textAlign: "center" }}>
                     <span className="text-ink2">
                         {t("newHere")}{" "}
                         <Link href="/signup" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>

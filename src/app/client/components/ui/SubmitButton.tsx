@@ -15,7 +15,7 @@ export const SubmitButton = ({ buttonText, pending }: ButtonProps) => {
                 color: "var(--on-fill)",
                 border: "none",
                 borderRadius: 6,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 700,
                 letterSpacing: 0.5,
                 cursor: pending ? "not-allowed" : "pointer",

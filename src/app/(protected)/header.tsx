@@ -1,33 +1,22 @@
 "use client";
 
 import { useSession } from "@/app/lib/auth/SessionContext";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
+import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
 
-function useIsNarrowViewport(): boolean {
-    const [isNarrow, setIsNarrow] = useState(false);
-    useEffect(() => {
-        const mq = window.matchMedia("(max-width: 767px)");
-        setIsNarrow(mq.matches);
-        const handler = (e: MediaQueryListEvent) => setIsNarrow(e.matches);
-        mq.addEventListener("change", handler);
-        return () => mq.removeEventListener("change", handler);
-    }, []);
-    return isNarrow;
-}
-
 function useNavItems() {
     const t = useTranslations("nav");
     return [
-        { href: "/dashboard", label: t("dashboard") },
-        { href: "/leagues", label: t("leagues") },
-        { href: "/bets", label: t("bets") },
-        { href: "/scoreboard", label: t("scoreboard") },
+        { href: "/dashboard", label: t("dashboard"), short: t("dashboard"), Icon: House },
+        { href: "/leagues", label: t("leagues"), short: t("leagues"), Icon: Trophy },
+        { href: "/bets", label: t("bets"), short: t("bets"), Icon: Ticket },
+        { href: "/scoreboard", label: t("scoreboard"), short: t("scoreboardShort"), Icon: ChartNoAxesColumn },
     ];
 }
 
@@ -35,9 +24,7 @@ export default function Header() {
     const [, logOut, pending] = useActionState(signOut, undefined);
     const session = useSession();
     const pathname = usePathname();
-    const router = useRouter();
     const [menuOpen, setMenuOpen] = useState(false);
-    const isNarrow = useIsNarrowViewport();
     const t = useTranslations();
     const navItemsList = useNavItems();
 
@@ -47,12 +34,10 @@ export default function Header() {
         "Player";
     const initial = name.replace(/^@/, "").slice(0, 2).toUpperCase();
 
-    const go = (path: string) => {
-        router.push(path);
-        setMenuOpen(false);
-    };
+    const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
     return (
+        <>
         <header
             className="fixed top-0 left-0 right-0 z-50"
             style={{
@@ -66,47 +51,45 @@ export default function Header() {
                 style={{ maxWidth: 1200, margin: "0 auto", padding: "0 20px" }}
             >
                 {/* left: logo + primary nav */}
-                <div className="flex items-center gap-6">
-                    <Link href="/dashboard" aria-label={t("aria.homeLink")}>
+                <div className="flex items-center gap-3 lg:gap-6">
+                    <Link href="/dashboard" aria-label={t("aria.homeLink")} className="tap">
                         <AppLogo />
                     </Link>
 
-                    <nav className="flex gap-1" style={{ display: isNarrow ? "none" : "flex" }}>
+                    <nav className="hidden gap-1 md:flex" aria-label={t("nav.main")}>
                         {navItemsList.map((item) => {
-                            const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                            const active = isActive(item.href);
                             return (
-                                <button
+                                <Link
                                     key={item.href}
-                                    type="button"
-                                    onClick={() => go(item.href)}
+                                    href={item.href}
+                                    aria-current={active ? "page" : undefined}
+                                    className="whitespace-nowrap"
                                     style={{
-                                        padding: "7px 12px",
+                                        padding: "7px 10px",
                                         background: active ? "var(--brand-soft)" : "transparent",
                                         color: active ? "var(--brand)" : "var(--ink2)",
-                                        border: "none",
                                         borderRadius: 4,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: active ? 700 : 500,
-                                        cursor: "pointer",
                                         transition: "background 0.15s, color 0.15s",
-                                        fontFamily: "inherit",
                                     }}
                                 >
                                     {item.label}
-                                </button>
+                                </Link>
                             );
                         })}
                     </nav>
                 </div>
 
                 {/* right: avatar + sign out */}
-                <div className="items-center gap-3" style={{ display: isNarrow ? "none" : "flex" }}>
+                <div className="hidden items-center gap-3 md:flex">
                     <LanguageSwitcher />
-                    <div className="text-ink2 text-right" style={{ fontSize: 12, lineHeight: 1.2 }}>
-                        <div className="uppercase" style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5 }}>
+                    <div className="hidden whitespace-nowrap text-right text-ink2 lg:block" style={{ fontSize: 13, lineHeight: 1.2 }}>
+                        <div className="uppercase" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
                             {t("header.signedIn")}
                         </div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>{name}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>{name}</div>
                     </div>
                     <div
                         className="flex items-center justify-center font-display"
@@ -116,7 +99,7 @@ export default function Header() {
                             borderRadius: 16,
                             background: "var(--brand-ink)",
                             color: "var(--on-fill)",
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 700,
                         }}
                     >
@@ -133,7 +116,7 @@ export default function Header() {
                                 color: pending ? "var(--draw-strong)" : "var(--ink2)",
                                 border: "1.5px solid var(--line)",
                                 borderRadius: 4,
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight: 700,
                                 letterSpacing: 0.5,
                                 cursor: pending ? "not-allowed" : "pointer",
@@ -145,34 +128,36 @@ export default function Header() {
                     </form>
                 </div>
 
-                {/* mobile menu button */}
-                {isNarrow && (
-                    <button
-                        type="button"
-                        onClick={() => setMenuOpen((v) => !v)}
-                        aria-label={t("aria.toggleMenu")}
-                        style={{
-                            width: 36,
-                            height: 36,
-                            background: "transparent",
-                            border: "1.5px solid var(--line)",
-                            borderRadius: 6,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            cursor: "pointer",
-                        }}
+                {/* phone: profile, language and sign-out */}
+                <button
+                    type="button"
+                    className="font-display md:hidden"
+                    onClick={() => setMenuOpen((v) => !v)}
+                    aria-label={t("aria.toggleMenu")}
+                    aria-expanded={menuOpen}
+                    style={{
+                        width: 44,
+                        height: 44,
+                        padding: 5,
+                        marginRight: -5,
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                    }}
+                >
+                    <span
+                        className="flex h-full w-full items-center justify-center rounded-full"
+                        style={{ background: "var(--brand-ink)", color: "var(--on-fill)", fontSize: 12, fontWeight: 700 }}
                     >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round">
-                            <path d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-                )}
+                        {initial}
+                    </span>
+                </button>
             </div>
 
             {/* mobile drawer */}
-            {isNarrow && menuOpen && (
+            {menuOpen && (
                 <div
+                    className="flex flex-wrap items-center justify-between gap-3 md:hidden"
                     style={{
                         position: "absolute",
                         top: 56,
@@ -184,60 +169,66 @@ export default function Header() {
                         padding: 16,
                     }}
                 >
-                    <div className="text-ink2" style={{ fontSize: 11, marginBottom: 10 }}>
+                    <div className="text-ink2" style={{ flexBasis: "100%", fontSize: 14 }}>
                         {t("header.signedInAs")} <strong style={{ color: "var(--ink)" }}>{name}</strong>
                     </div>
-                    <div style={{ marginBottom: 12 }}>
-                        <LanguageSwitcher />
-                    </div>
-                    <div className="grid gap-2">
-                        {navItemsList.map((item) => {
-                            const active = pathname === item.href || pathname.startsWith(item.href + "/");
-                            return (
-                                <button
-                                    key={item.href}
-                                    type="button"
-                                    onClick={() => go(item.href)}
-                                    style={{
-                                        padding: "10px 12px",
-                                        background: active ? "var(--brand-soft)" : "var(--paper)",
-                                        color: active ? "var(--brand)" : "var(--ink)",
-                                        border: "none",
-                                        borderRadius: 6,
-                                        fontSize: 13,
-                                        fontWeight: active ? 700 : 500,
-                                        cursor: "pointer",
-                                        textAlign: "left",
-                                        fontFamily: "inherit",
-                                    }}
-                                >
-                                    {item.label}
-                                </button>
-                            );
-                        })}
-                        <form action={logOut}>
-                            <button
-                                type="submit"
-                                disabled={pending}
-                                style={{
-                                    width: "100%",
-                                    padding: "10px 12px",
-                                    background: "var(--brand-ink)",
-                                    color: "var(--on-fill)",
-                                    border: "none",
-                                    borderRadius: 6,
-                                    fontSize: 13,
-                                    fontWeight: 700,
-                                    cursor: pending ? "not-allowed" : "pointer",
-                                    fontFamily: "inherit",
-                                }}
-                            >
-                                {pending ? t("header.signingOut") : t("header.signOut")}
-                            </button>
-                        </form>
-                    </div>
+                    <LanguageSwitcher />
+                    <form action={logOut}>
+                        <button
+                            type="submit"
+                            disabled={pending}
+                            style={{
+                                padding: "0 18px",
+                                background: "transparent",
+                                color: "var(--ink)",
+                                border: "1.5px solid var(--line)",
+                                borderRadius: 6,
+                                fontSize: 14,
+                                fontWeight: 700,
+                                cursor: pending ? "not-allowed" : "pointer",
+                            }}
+                        >
+                            {pending ? t("header.signingOut") : t("header.signOut")}
+                        </button>
+                    </form>
                 </div>
             )}
         </header>
+
+        {/* phone tab bar */}
+        <nav
+            className="fixed bottom-0 left-0 right-0 z-50 grid md:hidden"
+            aria-label={t("nav.main")}
+            style={{
+                height: "var(--tab-bar)",
+                paddingBottom: "env(safe-area-inset-bottom, 0px)",
+                gridTemplateColumns: `repeat(${navItemsList.length}, 1fr)`,
+                background: "var(--card)",
+                borderTop: "1px solid var(--line)",
+            }}
+        >
+            {navItemsList.map(({ href, short, Icon }) => {
+                const active = isActive(href);
+                return (
+                    <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setMenuOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className="flex flex-col items-center justify-center gap-1"
+                        style={{
+                            fontSize: 12,
+                            fontWeight: active ? 700 : 500,
+                            color: active ? "var(--brand)" : "var(--ink2)",
+                            boxShadow: active ? "inset 0 2px 0 var(--brand)" : "none",
+                        }}
+                    >
+                        <Icon size={22} strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+                        {short}
+                    </Link>
+                );
+            })}
+        </nav>
+        </>
     );
 }

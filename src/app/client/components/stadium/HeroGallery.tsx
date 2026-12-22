@@ -47,7 +47,7 @@ export function HeroGallery() {
                         color: "var(--brand)",
                         padding: "6px 12px",
                         borderRadius: 999,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         letterSpacing: 0.5,
                     }}
@@ -117,19 +117,22 @@ export function HeroGallery() {
                         type="button"
                         onClick={() => setI(n)}
                         aria-label={`${n + 1}`}
-                        style={{
-                            width: n === i ? 28 : 8,
-                            height: 8,
-                            borderRadius: 4,
-                            background: n === i ? "var(--brand-ink)" : "var(--line)",
-                            border: "none",
-                            cursor: "pointer",
-                            transition: "width 0.3s, background 0.2s",
-                        }}
-                    />
+                        className="flex items-center justify-center"
+                        style={{ minWidth: 28, height: 28, background: "transparent", border: "none", cursor: "pointer" }}
+                    >
+                        <span
+                            style={{
+                                width: n === i ? 28 : 8,
+                                height: 8,
+                                borderRadius: 4,
+                                background: n === i ? "var(--brand-ink)" : "var(--line)",
+                                transition: "width 0.3s, background 0.2s",
+                            }}
+                        />
+                    </button>
                 ))}
             </div>
-            <div className="text-center text-ink2" style={{ marginTop: 10, fontSize: 11, letterSpacing: 0.3 }}>
+            <div className="text-center text-ink2" style={{ marginTop: 10, fontSize: 12, letterSpacing: 0.3 }}>
                 <span style={{ fontWeight: 700, color: "var(--ink)" }}>{String(i + 1).padStart(2, "0")}</span> / 02 ·{" "}
                 {f.label}
             </div>
