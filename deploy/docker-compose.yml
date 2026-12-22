@@ -54,6 +54,19 @@ services:
     # This prevents direct access to port 3000 from outside the server.
     ports:
       - "127.0.0.1:3000:3000"
+    # Hardening: code that runs inside the container cannot keep files after a restart,
+    # gain privileges, or take all memory and CPU of the host.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
       interval: 30s
