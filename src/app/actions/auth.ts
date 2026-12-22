@@ -23,7 +23,7 @@ import { PasswordResetService } from "@/app/server/services/auth/PasswordResetSe
 import { passwordResetMail } from "@/app/server/services/passwordResetMail";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
-import { friendlyMessage, logError } from "@/app/lib/errors";
+import { logError } from "@/app/lib/errors";
 import { allowAuthAttempt } from "@/app/lib/auth/attempts";
 
 /**
@@ -180,7 +180,7 @@ export async function signUp(state: FormState, formData: FormData): Promise<Form
     } catch (err) {
         logError("actions/auth.signUp", err, { email });
         const key = localizeAuthError(err instanceof Error ? err.message : "");
-        return { success: false, message: key ? t(key) : friendlyMessage(err, t("registrationFailed")), values };
+        return { success: false, message: key ? t(key) : t("registrationFailed"), values };
     }
 
     redirect(nextOf(formData));
@@ -215,7 +215,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
     } catch (err) {
         logError("actions/auth.signIn", err, { identifier });
         const key = localizeAuthError(err instanceof Error ? err.message : "");
-        return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")), values };
+        return { success: false, message: key ? t(key) : t("signInFailed"), values };
     }
 
     redirect(nextOf(formData));

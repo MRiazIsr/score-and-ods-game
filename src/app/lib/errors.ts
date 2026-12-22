@@ -1,10 +1,9 @@
 /**
- * Server-side error helpers: structured logging + safe user-facing messages.
+ * Server-side error helpers: structured logging.
  *
  * Rules:
  *  - Never leak raw error messages or stack traces to the client.
  *  - Always log full context server-side (console → captured by Docker / journald).
- *  - Map known Prisma error codes to friendly messages.
  */
 
 type LogContext = Record<string, string | number | boolean | null | undefined>;
@@ -45,27 +44,4 @@ export function logError(
     } else {
         console.error(`[${tag}]`, base, err instanceof Error ? err.stack : undefined);
     }
-}
-
-/**
- * Translate an error into a safe user-facing message.
- * Returns a short, neutral string. Never surfaces stack traces or internal details.
- */
-export function friendlyMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
-    if (isPrismaError(err)) {
-        switch (err.code) {
-            case "P2003":
-                // Foreign key violation — commonly stale session / deleted linked record.
-                return "Your session is no longer valid. Please sign in again.";
-            case "P2002":
-                // Unique constraint violation.
-                return "This record already exists.";
-            case "P2025":
-                // Record not found.
-                return "The item you requested was not found.";
-            default:
-                return fallback;
-        }
-    }
-    return fallback;
 }

@@ -59,6 +59,7 @@
             "legal": "By creating an account you accept the <terms>Terms</terms> and the <privacy>Privacy policy</privacy>."
         },
         "validation": {
+            "passwordLetter": "Add at least one letter.",
             "checking": "Checking…",
             "usernameFormat": "Only lowercase letters, digits and underscore, 2–32 characters.",
             "usernameTaken": "This username is already taken.",
@@ -66,7 +67,6 @@
             "required": "Fill in this field.",
             "emailInvalid": "That doesn't look like an email.",
             "passwordMin": "At least 8 characters.",
-            "passwordLetter": "Add at least one letter.",
             "passwordNumber": "Add at least one digit.",
             "passwordSpecial": "Add at least one special symbol."
         },
