@@ -21,7 +21,7 @@ export default function HomeClient({ competitions }: Props) {
                 <div>
                     <div
                         className="uppercase"
-                        style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "#4A5148" }}
+                        style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
                     >
                         {t("dashboard.matchdayLabel")}
                     </div>
@@ -52,8 +52,8 @@ export default function HomeClient({ competitions }: Props) {
                         onClick={() => router.push(`/competition/${c.id}`)}
                         className="group text-left"
                         style={{
-                            background: "#fff",
-                            border: "1px solid #E4E1D6",
+                            background: "var(--card)",
+                            border: "1px solid var(--line)",
                             borderRadius: 10,
                             padding: 0,
                             overflow: "hidden",
@@ -64,20 +64,20 @@ export default function HomeClient({ competitions }: Props) {
                         onMouseEnter={(e) => {
                             e.currentTarget.style.transform = "translateY(-2px)";
                             e.currentTarget.style.boxShadow = "0 12px 32px rgba(15,25,15,0.08)";
-                            e.currentTarget.style.borderColor = "#1E3A8A";
+                            e.currentTarget.style.borderColor = "var(--brand)";
                         }}
                         onMouseLeave={(e) => {
                             e.currentTarget.style.transform = "translateY(0)";
                             e.currentTarget.style.boxShadow = "none";
-                            e.currentTarget.style.borderColor = "#E4E1D6";
+                            e.currentTarget.style.borderColor = "var(--line)";
                         }}
                     >
                         <div
                             className="flex items-center justify-center"
                             style={{
                                 height: 132,
-                                background: "#F4F2EC",
-                                borderBottom: "1px solid #E4E1D6",
+                                background: "var(--paper)",
+                                borderBottom: "1px solid var(--line)",
                                 position: "relative",
                             }}
                         >
@@ -97,11 +97,11 @@ export default function HomeClient({ competitions }: Props) {
                                     fontSize: 9,
                                     fontWeight: 700,
                                     letterSpacing: 0.5,
-                                    color: "#4A5148",
-                                    background: "#fff",
+                                    color: "var(--ink2)",
+                                    background: "var(--card)",
                                     padding: "3px 6px",
                                     borderRadius: 3,
-                                    border: "1px solid #E4E1D6",
+                                    border: "1px solid var(--line)",
                                 }}
                             >
                                 {c.code || c.type}
@@ -114,7 +114,7 @@ export default function HomeClient({ competitions }: Props) {
                                     fontSize: 15,
                                     fontWeight: 700,
                                     letterSpacing: -0.2,
-                                    color: "#0B0F0A",
+                                    color: "var(--ink)",
                                 }}
                             >
                                 {c.name}
@@ -126,7 +126,7 @@ export default function HomeClient({ competitions }: Props) {
                                         rounds: c.matchDays?.length ?? 0,
                                     })}
                                 </span>
-                                <span style={{ fontSize: 11, fontWeight: 700, color: "#9D0010" }}>
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--brand-ink)" }}>
                                     {t("action.predict")}
                                 </span>
                             </div>

@@ -43,8 +43,8 @@ export function HeroGallery() {
                     className="inline-flex items-center gap-2 uppercase"
                     style={{
                         marginBottom: 20,
-                        background: "#E0E7FF",
-                        color: "#1E3A8A",
+                        background: "var(--brand-soft)",
+                        color: "var(--brand)",
                         padding: "6px 12px",
                         borderRadius: 999,
                         fontSize: 11,
@@ -52,7 +52,7 @@ export function HeroGallery() {
                         letterSpacing: 0.5,
                     }}
                 >
-                    <span style={{ width: 6, height: 6, borderRadius: 3, background: "#1E3A8A" }} /> {f.eyebrow}
+                    <span style={{ width: 6, height: 6, borderRadius: 3, background: "var(--brand)" }} /> {f.eyebrow}
                 </div>
 
                 <h1
@@ -63,12 +63,12 @@ export function HeroGallery() {
                         margin: 0,
                         letterSpacing: -2.4,
                         fontWeight: 400,
-                        color: "#1E3A8A",
+                        color: "var(--brand)",
                     }}
                 >
                     {f.h1a}
                     <br />
-                    <span style={{ color: "rgb(140, 1, 1)", fontStyle: "italic" }}>{f.h1b}</span>
+                    <span style={{ color: "var(--headline-red)", fontStyle: "italic" }}>{f.h1b}</span>
                 </h1>
 
                 <p
@@ -83,8 +83,8 @@ export function HeroGallery() {
                         href={f.ctaPrimary.href}
                         style={{
                             padding: "13px 22px",
-                            background: "#9D0010",
-                            color: "#fff",
+                            background: "var(--brand-ink)",
+                            color: "var(--on-fill)",
                             borderRadius: 6,
                             fontSize: 14,
                             fontWeight: 700,
@@ -98,8 +98,8 @@ export function HeroGallery() {
                         style={{
                             padding: "13px 22px",
                             background: "transparent",
-                            color: "#0B0F0A",
-                            border: "1.5px solid #0B0F0A",
+                            color: "var(--ink)",
+                            border: "1.5px solid var(--ink)",
                             borderRadius: 6,
                             fontSize: 14,
                             fontWeight: 700,
@@ -121,7 +121,7 @@ export function HeroGallery() {
                             width: n === i ? 28 : 8,
                             height: 8,
                             borderRadius: 4,
-                            background: n === i ? "#9D0010" : "#E4E1D6",
+                            background: n === i ? "var(--brand-ink)" : "var(--line)",
                             border: "none",
                             cursor: "pointer",
                             transition: "width 0.3s, background 0.2s",
@@ -130,7 +130,7 @@ export function HeroGallery() {
                 ))}
             </div>
             <div className="text-center text-ink2" style={{ marginTop: 10, fontSize: 11, letterSpacing: 0.3 }}>
-                <span style={{ fontWeight: 700, color: "#0B0F0A" }}>{String(i + 1).padStart(2, "0")}</span> / 02 ·{" "}
+                <span style={{ fontWeight: 700, color: "var(--ink)" }}>{String(i + 1).padStart(2, "0")}</span> / 02 ·{" "}
                 {f.label}
             </div>
         </section>

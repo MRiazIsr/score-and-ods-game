@@ -12,15 +12,15 @@ export default {
                 header: "5rem",
             },
             colors: {
-                // Stadium palette — matches the Pitchr design bundle
-                paper: "#F4F2EC",
-                ink: "#0B0F0A",
-                ink2: "#4A5148",
-                line: "#E4E1D6",
-                brand: "#1E3A8A",
-                "brand-soft": "#E0E7FF",
-                "brand-ink": "#9D0010",
-                accent: "#F59E0B",
+                // Stadium palette — values live in src/app/globals.css
+                paper: "var(--paper)",
+                ink: "var(--ink)",
+                ink2: "var(--ink2)",
+                line: "var(--line)",
+                brand: "var(--brand)",
+                "brand-soft": "var(--brand-soft)",
+                "brand-ink": "var(--brand-ink)",
+                accent: "var(--accent)",
             },
             fontFamily: {
                 sans: ['var(--font-inter)', "-apple-system", "system-ui", "sans-serif"],

@@ -50,7 +50,7 @@ export function PasswordInput({
                     height: 28,
                     background: "transparent",
                     border: "none",
-                    color: "#4A5148",
+                    color: "var(--ink2)",
                     cursor: "pointer",
                 }}
             >

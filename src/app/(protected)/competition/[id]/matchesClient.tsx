@@ -125,8 +125,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                     <div
                         className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px] flex-shrink-0"
                         style={{
-                            background: "#fff",
-                            border: "1px solid #E4E1D6",
+                            background: "var(--card)",
+                            border: "1px solid var(--line)",
                             borderRadius: 12,
                         }}
                     >
@@ -145,7 +145,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 fontSize: 11,
                                 fontWeight: 700,
                                 letterSpacing: 0.6,
-                                color: "#4A5148",
+                                color: "var(--ink2)",
                             }}
                         >
                             {t("competition.matchPredictionLabel", {
@@ -176,8 +176,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 padding: "2px 7px",
                                 borderRadius: 3,
                                 background: "transparent",
-                                border: "1px solid #9D0010",
-                                color: "#9D0010",
+                                border: "1px solid var(--brand-ink)",
+                                color: "var(--brand-ink)",
                                 fontSize: 9,
                                 fontWeight: 700,
                                 letterSpacing: 0.6,
@@ -219,21 +219,21 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             let color: string;
                             let borderColor: string;
                             if (isSelected) {
-                                bg = "#1E3A8A";
-                                color = "#fff";
-                                borderColor = "#1E3A8A";
+                                bg = "var(--brand)";
+                                color = "var(--on-fill)";
+                                borderColor = "var(--brand)";
                             } else if (isPlayed) {
-                                bg = "#E4E1D6";
-                                color = "#4A5148";
+                                bg = "var(--line)";
+                                color = "var(--ink2)";
                                 borderColor = "transparent";
                             } else if (isCurrent) {
-                                bg = "#fff";
-                                color = "#1E3A8A";
-                                borderColor = "#1E3A8A";
+                                bg = "var(--card)";
+                                color = "var(--brand)";
+                                borderColor = "var(--brand)";
                             } else {
-                                bg = "#fff";
-                                color = "#4A5148";
-                                borderColor = "#E4E1D6";
+                                bg = "var(--card)";
+                                color = "var(--ink2)";
+                                borderColor = "var(--line)";
                             }
 
                             const label =
@@ -274,7 +274,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                                 width: 6,
                                                 height: 6,
                                                 borderRadius: 999,
-                                                background: "#9D0010",
+                                                background: "var(--brand-ink)",
                                                 display: "inline-block",
                                             }}
                                         />
@@ -294,7 +294,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 width: 36,
                                 pointerEvents: "none",
                                 background:
-                                    "linear-gradient(to right, #F4F2EC, rgba(244,242,236,0))",
+                                    "linear-gradient(to right, var(--paper), transparent)",
                             }}
                         />
                     )}
@@ -308,7 +308,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 width: 36,
                                 pointerEvents: "none",
                                 background:
-                                    "linear-gradient(to left, #F4F2EC, rgba(244,242,236,0))",
+                                    "linear-gradient(to left, var(--paper), transparent)",
                             }}
                         />
                     )}
@@ -326,13 +326,13 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 width: 26,
                                 height: 26,
                                 borderRadius: 999,
-                                background: "#fff",
-                                border: "1px solid #E4E1D6",
+                                background: "var(--card)",
+                                border: "1px solid var(--line)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
                                 cursor: "pointer",
-                                color: "#0B0F0A",
+                                color: "var(--ink)",
                                 fontSize: 14,
                                 lineHeight: 1,
                                 padding: 0,
@@ -356,13 +356,13 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                 width: 26,
                                 height: 26,
                                 borderRadius: 999,
-                                background: "#fff",
-                                border: "1px solid #E4E1D6",
+                                background: "var(--card)",
+                                border: "1px solid var(--line)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
                                 cursor: "pointer",
-                                color: "#0B0F0A",
+                                color: "var(--ink)",
                                 fontSize: 14,
                                 lineHeight: 1,
                                 padding: 0,
@@ -380,7 +380,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                 <div className="flex justify-center" style={{ padding: "60px 0" }}>
                     <svg
                         className="animate-spin"
-                        style={{ color: "#1E3A8A" }}
+                        style={{ color: "var(--brand)" }}
                         width="32"
                         height="32"
                         viewBox="0 0 24 24"
@@ -404,13 +404,13 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
             ) : matches.length === 0 ? (
                 <div
                     style={{
-                        background: "#fff",
-                        border: "1px dashed #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px dashed var(--line)",
                         borderRadius: 8,
                         padding: "24px 20px",
                         textAlign: "center",
                         fontSize: 12,
-                        color: "#4A5148",
+                        color: "var(--ink2)",
                     }}
                 >
                     {t("competition.noFixtures")}

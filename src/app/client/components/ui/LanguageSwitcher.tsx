@@ -27,8 +27,8 @@ export function LanguageSwitcher() {
             aria-label={t("language")}
             className="inline-flex items-center"
             style={{
-                background: "#fff",
-                border: "1px solid #E4E1D6",
+                background: "var(--card)",
+                border: "1px solid var(--line)",
                 borderRadius: 999,
                 padding: 2,
                 gap: 2,
@@ -52,8 +52,8 @@ export function LanguageSwitcher() {
                             letterSpacing: 0.5,
                             borderRadius: 999,
                             border: "none",
-                            background: active ? "#1E3A8A" : "transparent",
-                            color: active ? "#fff" : "#4A5148",
+                            background: active ? "var(--brand)" : "transparent",
+                            color: active ? "var(--on-fill)" : "var(--ink2)",
                             cursor: pending ? "wait" : "pointer",
                             textTransform: "uppercase",
                         }}

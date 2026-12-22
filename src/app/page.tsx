@@ -39,7 +39,7 @@ export default function Landing() {
                             border: "none",
                             fontSize: 13,
                             fontWeight: 600,
-                            color: "#0B0F0A",
+                            color: "var(--ink)",
                         }}
                     >
                         {t("auth.login.linkLogIn")}
@@ -49,8 +49,8 @@ export default function Landing() {
                         className="inline-flex items-center rounded"
                         style={{
                             padding: "8px 16px",
-                            background: "#9D0010",
-                            color: "#fff",
+                            background: "var(--brand-ink)",
+                            color: "var(--on-fill)",
                             fontSize: 13,
                             fontWeight: 600,
                         }}
@@ -69,17 +69,17 @@ export default function Landing() {
                 <div
                     className="relative overflow-hidden"
                     style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px solid var(--line)",
                         borderRadius: 12,
                         padding: "26px 26px 0",
                     }}
                 >
                     <div
                         className="inline-flex items-center gap-2 uppercase"
-                        style={{ fontSize: 10, fontWeight: 700, color: "#9D0010", letterSpacing: 0.6 }}
+                        style={{ fontSize: 10, fontWeight: 700, color: "var(--brand-ink)", letterSpacing: 0.6 }}
                     >
-                        <span style={{ width: 18, height: 2, background: "#9D0010" }} /> {t("landing.feature1.label")}
+                        <span style={{ width: 18, height: 2, background: "var(--brand-ink)" }} /> {t("landing.feature1.label")}
                     </div>
                     <h3
                         className="font-display"
@@ -95,8 +95,8 @@ export default function Landing() {
                     <div
                         style={{
                             marginTop: 22,
-                            background: "#F4F2EC",
-                            border: "1px solid #E4E1D6",
+                            background: "var(--paper)",
+                            border: "1px solid var(--line)",
                             borderTopLeftRadius: 8,
                             borderTopRightRadius: 8,
                             padding: 16,
@@ -111,8 +111,8 @@ export default function Landing() {
                                         width: 34,
                                         height: 34,
                                         borderRadius: 6,
-                                        background: "#9D0010",
-                                        color: "#fff",
+                                        background: "var(--brand-ink)",
+                                        color: "var(--on-fill)",
                                         fontWeight: 800,
                                         fontSize: 14,
                                     }}
@@ -132,8 +132,8 @@ export default function Landing() {
                                 className="uppercase"
                                 style={{
                                     fontSize: 10,
-                                    color: "#1E3A8A",
-                                    background: "#E0E7FF",
+                                    color: "var(--brand)",
+                                    background: "var(--brand-soft)",
                                     padding: "4px 8px",
                                     borderRadius: 4,
                                     fontWeight: 700,
@@ -148,11 +148,11 @@ export default function Landing() {
                             style={{
                                 marginTop: 12,
                                 fontSize: 11,
-                                color: "#4A5148",
-                                background: "#fff",
+                                color: "var(--ink2)",
+                                background: "var(--card)",
                                 padding: "8px 10px",
                                 borderRadius: 4,
-                                border: "1px dashed #E4E1D6",
+                                border: "1px dashed var(--line)",
                             }}
                         >
                             pickthescore.app/j/4Fk9-Tm2
@@ -163,13 +163,13 @@ export default function Landing() {
                 {/* 02 · Export anywhere */}
                 <div
                     className="relative overflow-hidden"
-                    style={{ background: "#0B0F0A", color: "#fff", borderRadius: 12, padding: "26px 26px 0" }}
+                    style={{ background: "var(--ink)", color: "var(--on-fill)", borderRadius: 12, padding: "26px 26px 0" }}
                 >
                     <div
                         className="inline-flex items-center gap-2 uppercase"
-                        style={{ fontSize: 10, fontWeight: 700, color: "#FCA5A5", letterSpacing: 0.6 }}
+                        style={{ fontSize: 10, fontWeight: 700, color: "var(--error-line)", letterSpacing: 0.6 }}
                     >
-                        <span style={{ width: 18, height: 2, background: "#FCA5A5" }} /> {t("landing.feature2.label")}
+                        <span style={{ width: 18, height: 2, background: "var(--error-line)" }} /> {t("landing.feature2.label")}
                     </div>
                     <h3
                         className="font-display"
@@ -180,7 +180,7 @@ export default function Landing() {
                             .map((line, i, arr) => (
                                 <span key={i}>
                                     {i === arr.length - 1 ? (
-                                        <span style={{ color: "#FCA5A5" }}>{line}</span>
+                                        <span style={{ color: "var(--error-line)" }}>{line}</span>
                                     ) : (
                                         <>
                                             {line}
@@ -190,13 +190,13 @@ export default function Landing() {
                                 </span>
                             ))}
                     </h3>
-                    <p style={{ fontSize: 13, color: "rgba(255,255,255,0.65)", lineHeight: 1.5, marginTop: 8 }}>
+                    <p style={{ fontSize: 13, color: "var(--on-fill-65)", lineHeight: 1.5, marginTop: 8 }}>
                         {t("landing.feature2.description")}
                     </p>
 
                     <div className="grid grid-cols-2 gap-2.5" style={{ marginTop: 22 }}>
                         {/* widget preview */}
-                        <div style={{ background: "#fff", color: "#0B0F0A", borderRadius: 8, padding: 12 }}>
+                        <div style={{ background: "var(--card)", color: "var(--ink)", borderRadius: 8, padding: 12 }}>
                             <div className="uppercase text-ink2" style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.4 }}>
                                 {t("landing.preview.widgetLabel")}
                             </div>
@@ -216,8 +216,8 @@ export default function Landing() {
                                         width: 24,
                                         height: 24,
                                         borderRadius: 4,
-                                        border: "1.5px solid #9D0010",
-                                        color: "#9D0010",
+                                        border: "1.5px solid var(--brand-ink)",
+                                        color: "var(--brand-ink)",
                                         fontSize: 13,
                                         fontWeight: 700,
                                     }}
@@ -230,7 +230,7 @@ export default function Landing() {
                                         width: 24,
                                         height: 24,
                                         borderRadius: 4,
-                                        border: "1.5px solid #E4E1D6",
+                                        border: "1.5px solid var(--line)",
                                         fontSize: 13,
                                         fontWeight: 700,
                                     }}
@@ -272,7 +272,7 @@ export default function Landing() {
                                     width: "100%",
                                     padding: "6px 8px",
                                     background: "#2481CC",
-                                    color: "#fff",
+                                    color: "var(--on-fill)",
                                     border: "none",
                                     borderRadius: 6,
                                     fontSize: 10,
@@ -293,8 +293,8 @@ export default function Landing() {
             >
                 <div
                     style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px solid var(--line)",
                         borderTop: "none",
                         borderBottomLeftRadius: 12,
                         borderBottomRightRadius: 12,
@@ -305,14 +305,14 @@ export default function Landing() {
                     <span className="text-ink2" style={{ fontSize: 11 }}>
                         {t("landing.pricing")}
                     </span>
-                    <Link href="/signup" style={{ fontSize: 11, fontWeight: 700, color: "#9D0010" }}>
+                    <Link href="/signup" style={{ fontSize: 11, fontWeight: 700, color: "var(--brand-ink)" }}>
                         {t("cta.startLeagueArrow")}
                     </Link>
                 </div>
                 <div
                     style={{
-                        background: "#0B0F0A",
-                        color: "#fff",
+                        background: "var(--ink)",
+                        color: "var(--on-fill)",
                         borderTop: "1px solid rgba(255,255,255,0.08)",
                         borderBottomLeftRadius: 12,
                         borderBottomRightRadius: 12,
@@ -320,10 +320,10 @@ export default function Landing() {
                     }}
                     className="flex items-center justify-between"
                 >
-                    <span className="font-mono" style={{ fontSize: 11, color: "rgba(255,255,255,0.55)" }}>
+                    <span className="font-mono" style={{ fontSize: 11, color: "var(--on-fill-55)" }}>
                         {t("landing.embedCode")}
                     </span>
-                    <button type="button" style={{ fontSize: 11, fontWeight: 700, color: "#FCA5A5", background: "transparent", border: "none" }}>
+                    <button type="button" style={{ fontSize: 11, fontWeight: 700, color: "var(--error-line)", background: "transparent", border: "none" }}>
                         {t("action.copy")}
                     </button>
                 </div>
@@ -345,8 +345,8 @@ export default function Landing() {
                         href="/signup"
                         style={{
                             padding: "14px 24px",
-                            background: "#9D0010",
-                            color: "#fff",
+                            background: "var(--brand-ink)",
+                            color: "var(--on-fill)",
                             borderRadius: 6,
                             fontSize: 14,
                             fontWeight: 700,
@@ -360,8 +360,8 @@ export default function Landing() {
                         style={{
                             padding: "14px 24px",
                             background: "transparent",
-                            color: "#0B0F0A",
-                            border: "1.5px solid #0B0F0A",
+                            color: "var(--ink)",
+                            border: "1.5px solid var(--ink)",
                             borderRadius: 6,
                             fontSize: 14,
                             fontWeight: 700,
@@ -377,8 +377,8 @@ export default function Landing() {
                 <div
                     className="shadow-s1"
                     style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px solid var(--line)",
                         borderRadius: 10,
                         padding: 24,
                     }}
@@ -400,14 +400,14 @@ export default function Landing() {
                                 key={r.pts}
                                 style={{
                                     padding: 14,
-                                    background: "#F4F2EC",
+                                    background: "var(--paper)",
                                     borderRadius: 6,
-                                    border: "1px solid #E4E1D6",
+                                    border: "1px solid var(--line)",
                                 }}
                             >
                                 <div
                                     className="font-display"
-                                    style={{ fontSize: 32, fontWeight: 700, color: "#1E3A8A", lineHeight: 1 }}
+                                    style={{ fontSize: 32, fontWeight: 700, color: "var(--brand)", lineHeight: 1 }}
                                 >
                                     +{r.pts}
                                 </div>

@@ -97,7 +97,7 @@ export default function SignUpPage() {
             footer={
                 <div className="text-ink2" style={{ fontSize: 12, textAlign: "center" }}>
                     {t("haveAccount")}{" "}
-                    <Link href="/login" style={{ color: "#9D0010", fontWeight: 700 }}>
+                    <Link href="/login" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("signIn")}
                     </Link>
                 </div>
@@ -172,7 +172,7 @@ export default function SignUpPage() {
                         type="checkbox"
                         defaultChecked
                         required
-                        style={{ accentColor: "#1E3A8A", marginTop: 2 }}
+                        style={{ accentColor: "var(--brand)", marginTop: 2 }}
                     />
                     <span>
                         {t("termsPrefix")}{" "}

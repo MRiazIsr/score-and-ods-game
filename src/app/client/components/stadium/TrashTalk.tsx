@@ -13,26 +13,26 @@ export function TrashTalk() {
     return (
         <div
             style={{
-                background: "#fff",
-                border: "1px solid #E4E1D6",
+                background: "var(--card)",
+                border: "1px solid var(--line)",
                 borderRadius: 8,
                 overflow: "hidden",
                 opacity: 0.85,
             }}
         >
-            <div style={{ padding: "12px 14px", borderBottom: "1px solid #E4E1D6" }}>
+            <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--line)" }}>
                 <div
                     className="uppercase"
                     style={{
                         fontSize: 11,
                         fontWeight: 700,
                         letterSpacing: 0.5,
-                        color: "#4A5148",
+                        color: "var(--ink2)",
                     }}
                 >
                     {t("trashTalk")}
                 </div>
-                <div style={{ fontSize: 10, color: "#4A5148", marginTop: 2 }}>{t("trashTalkPreview")}</div>
+                <div style={{ fontSize: 10, color: "var(--ink2)", marginTop: 2 }}>{t("trashTalkPreview")}</div>
             </div>
             {PLACEHOLDER_MESSAGES.map((c, i) => (
                 <div
@@ -41,7 +41,7 @@ export function TrashTalk() {
                         padding: "10px 14px",
                         display: "flex",
                         gap: 10,
-                        borderTop: i ? "1px solid #E4E1D6" : "none",
+                        borderTop: i ? "1px solid var(--line)" : "none",
                     }}
                 >
                     <div
@@ -50,8 +50,8 @@ export function TrashTalk() {
                             width: 22,
                             height: 22,
                             borderRadius: 11,
-                            background: "#9D0010",
-                            color: "#fff",
+                            background: "var(--brand-ink)",
+                            color: "var(--on-fill)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -72,9 +72,9 @@ export function TrashTalk() {
                             }}
                         >
                             <span>{c.who}</span>
-                            <span style={{ color: "#4A5148", fontWeight: 400 }}>{c.ts}</span>
+                            <span style={{ color: "var(--ink2)", fontWeight: 400 }}>{c.ts}</span>
                         </div>
-                        <div style={{ fontSize: 12, color: "#4A5148", marginTop: 1 }}>{c.msg}</div>
+                        <div style={{ fontSize: 12, color: "var(--ink2)", marginTop: 1 }}>{c.msg}</div>
                     </div>
                 </div>
             ))}

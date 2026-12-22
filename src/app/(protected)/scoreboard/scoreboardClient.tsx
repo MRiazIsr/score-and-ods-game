@@ -56,7 +56,7 @@ export default function ScoreBoardClient({
                 <div>
                     <div
                         className="uppercase"
-                        style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "#4A5148" }}
+                        style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
                     >
                         {t("scoreboard.label")}
                     </div>
@@ -76,8 +76,8 @@ export default function ScoreBoardClient({
                     <div
                         className="flex"
                         style={{
-                            background: "#fff",
-                            border: "1px solid #E4E1D6",
+                            background: "var(--card)",
+                            border: "1px solid var(--line)",
                             padding: 3,
                             borderRadius: 6,
                             gap: 2,
@@ -101,8 +101,8 @@ export default function ScoreBoardClient({
                                         borderRadius: 4,
                                         border: "none",
                                         cursor: "pointer",
-                                        background: active ? "#9D0010" : "transparent",
-                                        color: active ? "#fff" : "#4A5148",
+                                        background: active ? "var(--brand-ink)" : "transparent",
+                                        color: active ? "var(--on-fill)" : "var(--ink2)",
                                         transition: "background 0.15s, color 0.15s",
                                     }}
                                 >
@@ -123,24 +123,24 @@ export default function ScoreBoardClient({
             <div
                 className="flex flex-wrap items-center gap-3"
                 style={{
-                    background: "#fff",
-                    border: "1px solid #E4E1D6",
+                    background: "var(--card)",
+                    border: "1px solid var(--line)",
                     borderRadius: 8,
                     padding: "10px 14px",
                 }}
             >
                 <Chip tone="brand">{t("scoring.label")}</Chip>
                 <span className="text-ink2" style={{ fontSize: 12 }}>
-                    <strong style={{ color: "#1E3A8A", fontWeight: 700 }}>+3</strong> {t("landing.scoring.exact")} ·{" "}
-                    <strong style={{ color: "#1E3A8A", fontWeight: 700 }}>+2</strong> {t("landing.scoring.goalDiff")} ·{" "}
-                    <strong style={{ color: "#1E3A8A", fontWeight: 700 }}>+1</strong> {t("landing.scoring.outcome")}
+                    <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+3</strong> {t("landing.scoring.exact")} ·{" "}
+                    <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+2</strong> {t("landing.scoring.goalDiff")} ·{" "}
+                    <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+1</strong> {t("landing.scoring.outcome")}
                 </span>
             </div>
 
             {/* content */}
             {loading ? (
                 <div className="flex justify-center" style={{ padding: "60px 0" }}>
-                    <svg className="animate-spin" style={{ color: "#1E3A8A" }} width="36" height="36" viewBox="0 0 24 24">
+                    <svg className="animate-spin" style={{ color: "var(--brand)" }} width="36" height="36" viewBox="0 0 24 24">
                         <circle
                             cx="12"
                             cy="12"
@@ -160,9 +160,9 @@ export default function ScoreBoardClient({
             ) : error ? (
                 <div
                     style={{
-                        background: "#FEF2F2",
-                        border: "1px solid #FCA5A5",
-                        color: "#991B1B",
+                        background: "var(--error-wash)",
+                        border: "1px solid var(--error-line)",
+                        color: "var(--loss-ink)",
                         padding: "14px 18px",
                         borderRadius: 8,
                         fontSize: 13,

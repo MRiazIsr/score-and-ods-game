@@ -11,11 +11,11 @@ interface FormDotsProps {
 
 const SLOTS = 5;
 const COLORS: Record<"W" | "D" | "L", string> = {
-    W: "#16A34A",
-    D: "#A8A29E",
-    L: "#DC2626",
+    W: "var(--win)",
+    D: "var(--draw)",
+    L: "var(--danger)",
 };
-const EMPTY = "#E4E1D6";
+const EMPTY = "var(--line)";
 
 export function FormDots({ form, teamName, align = "start", size = "sm" }: FormDotsProps) {
     const dotSize = size === "md" ? 10 : 8;

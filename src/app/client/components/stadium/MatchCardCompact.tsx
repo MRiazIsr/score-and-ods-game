@@ -86,8 +86,8 @@ function TeamRow({
                 width: 36,
                 height: 36,
                 borderRadius: 8,
-                background: "#F4F2EC",
-                border: "1px solid #E4E1D6",
+                background: "var(--paper)",
+                border: "1px solid var(--line)",
                 flexShrink: 0,
             }}
         >
@@ -102,7 +102,7 @@ function TeamRow({
             ) : (
                 <span
                     className="font-display"
-                    style={{ fontSize: 11, fontWeight: 800, color: "#0B0F0A" }}
+                    style={{ fontSize: 11, fontWeight: 800, color: "var(--ink)" }}
                 >
                     {(tla || name || "?").slice(0, 3).toUpperCase()}
                 </span>
@@ -117,7 +117,7 @@ function TeamRow({
                 style={{
                     fontSize: 14,
                     fontWeight: 700,
-                    color: "#0B0F0A",
+                    color: "var(--ink)",
                     lineHeight: 1.2,
                 }}
                 title={name}
@@ -205,7 +205,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
         if (live) return <Chip tone="live">{t("match.live")}</Chip>;
         if (finished) return <Chip tone="final">{t("match.final")}</Chip>;
         return (
-            <span style={{ fontWeight: 500, fontSize: 10, color: "#4A5148" }}>
+            <span style={{ fontWeight: 500, fontSize: 10, color: "var(--ink2)" }}>
                 {formatKickoff(match.utcDate)}
             </span>
         );
@@ -216,10 +216,10 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
             return (
                 <div
                     className="font-display flex items-center"
-                    style={{ gap: 8, fontSize: 24, fontWeight: 700, color: "#0B0F0A" }}
+                    style={{ gap: 8, fontSize: 24, fontWeight: 700, color: "var(--ink)" }}
                 >
                     <span>{regHome}</span>
-                    <span style={{ color: "#4A5148" }}>–</span>
+                    <span style={{ color: "var(--ink2)" }}>–</span>
                     <span>{regAway}</span>
                 </div>
             );
@@ -241,7 +241,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                 style={{
                     fontSize: 18,
                     fontWeight: 700,
-                    color: "#4A5148",
+                    color: "var(--ink2)",
                     letterSpacing: 2,
                 }}
             >
@@ -266,7 +266,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         style={{
                             marginTop: 10,
                             padding: "8px 10px",
-                            background: positive ? "#E0E7FF" : "#FEE2E2",
+                            background: positive ? "var(--brand-soft)" : "var(--loss-soft)",
                             borderRadius: 6,
                         }}
                     >
@@ -274,7 +274,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                             style={{
                                 fontSize: 11,
                                 fontWeight: 600,
-                                color: positive ? "#1E3A8A" : "#991B1B",
+                                color: positive ? "var(--brand)" : "var(--loss-ink)",
                             }}
                         >
                             {t("match.yourPick", {
@@ -287,7 +287,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                             style={{
                                 fontSize: 14,
                                 fontWeight: 700,
-                                color: positive ? "#1E3A8A" : "#991B1B",
+                                color: positive ? "var(--brand)" : "var(--loss-ink)",
                             }}
                         >
                             {positive
@@ -304,19 +304,19 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         style={{
                             marginTop: 10,
                             padding: "8px 10px",
-                            background: "#FFFBEB",
+                            background: "var(--live-wash)",
                             borderRadius: 6,
                         }}
                     >
                         <span
-                            style={{ fontSize: 11, color: "#92400E", fontWeight: 600 }}
+                            style={{ fontSize: 11, color: "var(--live-ink)", fontWeight: 600 }}
                         >
                             {t("match.yourPick", {
                                 home: match.predictedScore.home,
                                 away: match.predictedScore.away,
                             })}
                         </span>
-                        <span style={{ fontSize: 11, color: "#92400E" }}>
+                        <span style={{ fontSize: 11, color: "var(--live-ink)" }}>
                             {t("match.liveResultPending")}
                         </span>
                     </div>
@@ -334,9 +334,9 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                             className="uppercase"
                             style={{
                                 padding: "6px 12px",
-                                color: hasPick ? "#1E3A8A" : "#9D0010",
+                                color: hasPick ? "var(--brand)" : "var(--brand-ink)",
                                 background: "transparent",
-                                border: `1px solid ${hasPick ? "#1E3A8A" : "#9D0010"}`,
+                                border: `1px solid ${hasPick ? "var(--brand)" : "var(--brand-ink)"}`,
                                 borderRadius: 4,
                                 fontSize: 10.5,
                                 fontWeight: 700,
@@ -386,7 +386,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         <span
                             style={{
                                 fontSize: 11,
-                                color: state.success ? "#166534" : "#991B1B",
+                                color: state.success ? "var(--win-ink)" : "var(--loss-ink)",
                             }}
                         >
                             {state.message}
@@ -425,8 +425,8 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                                     className="uppercase"
                                     style={{
                                         padding: "7px 14px",
-                                        background: pending ? "#4A5148" : "#9D0010",
-                                        color: "#fff",
+                                        background: pending ? "var(--ink2)" : "var(--brand-ink)",
+                                        color: "var(--on-fill)",
                                         border: "none",
                                         borderRadius: 5,
                                         fontSize: 10.5,
@@ -451,8 +451,8 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                                 style={{
                                     padding: "7px 14px",
                                     background: "transparent",
-                                    color: "#9D0010",
-                                    border: "1.5px solid #9D0010",
+                                    color: "var(--brand-ink)",
+                                    border: "1.5px solid var(--brand-ink)",
                                     borderRadius: 5,
                                     fontSize: 10.5,
                                     fontWeight: 700,
@@ -472,8 +472,8 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
     return (
         <article
             style={{
-                background: "#fff",
-                border: "1px solid #E4E1D6",
+                background: "var(--card)",
+                border: "1px solid var(--line)",
                 borderRadius: 10,
                 boxShadow:
                     "0 1px 0 rgba(0,0,0,0.04), 0 6px 18px rgba(15,25,15,0.05)",
@@ -484,10 +484,10 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                 className="uppercase flex items-center justify-between"
                 style={{
                     padding: "9px 14px",
-                    borderBottom: "1px solid #F3F1EA",
+                    borderBottom: "1px solid var(--line-soft)",
                     fontSize: 10,
                     fontWeight: 700,
-                    color: "#4A5148",
+                    color: "var(--ink2)",
                     letterSpacing: 0.5,
                 }}
             >
@@ -495,7 +495,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     <Link
                         href={`/match/${match.id}`}
                         style={{
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             textDecoration: "none",
                         }}
                     >
@@ -521,12 +521,12 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     <div className="flex flex-col items-center justify-center">
                         {center}
                         {showAfterEt && (
-                            <span style={{ fontSize: 10, color: "#4A5148", marginTop: 2 }}>
+                            <span style={{ fontSize: 10, color: "var(--ink2)", marginTop: 2 }}>
                                 {t("match.afterExtraTime", { home: afterEtHome!, away: afterEtAway! })}
                             </span>
                         )}
                         {showPenalties && (
-                            <span style={{ fontSize: 10, color: "#4A5148", marginTop: 2 }}>
+                            <span style={{ fontSize: 10, color: "var(--ink2)", marginTop: 2 }}>
                                 {t("match.penaltyShootout", { home: pen!.home!, away: pen!.away! })}
                             </span>
                         )}

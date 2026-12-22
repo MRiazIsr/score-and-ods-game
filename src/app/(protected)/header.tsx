@@ -56,8 +56,8 @@ export default function Header() {
             className="fixed top-0 left-0 right-0 z-50"
             style={{
                 height: 56,
-                background: "#fff",
-                borderBottom: "1px solid #E4E1D6",
+                background: "var(--card)",
+                borderBottom: "1px solid var(--line)",
             }}
         >
             <div
@@ -80,8 +80,8 @@ export default function Header() {
                                     onClick={() => go(item.href)}
                                     style={{
                                         padding: "7px 12px",
-                                        background: active ? "#E0E7FF" : "transparent",
-                                        color: active ? "#1E3A8A" : "#4A5148",
+                                        background: active ? "var(--brand-soft)" : "transparent",
+                                        color: active ? "var(--brand)" : "var(--ink2)",
                                         border: "none",
                                         borderRadius: 4,
                                         fontSize: 13,
@@ -105,7 +105,7 @@ export default function Header() {
                         <div className="uppercase" style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5 }}>
                             {t("header.signedIn")}
                         </div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: "#0B0F0A" }}>{name}</div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>{name}</div>
                     </div>
                     <div
                         className="flex items-center justify-center font-display"
@@ -113,8 +113,8 @@ export default function Header() {
                             width: 32,
                             height: 32,
                             borderRadius: 16,
-                            background: "#9D0010",
-                            color: "#fff",
+                            background: "var(--brand-ink)",
+                            color: "var(--on-fill)",
                             fontSize: 11,
                             fontWeight: 700,
                         }}
@@ -129,8 +129,8 @@ export default function Header() {
                             style={{
                                 padding: "7px 12px",
                                 background: "transparent",
-                                color: pending ? "#9CA3AF" : "#4A5148",
-                                border: "1.5px solid #E4E1D6",
+                                color: pending ? "var(--draw-strong)" : "var(--ink2)",
+                                border: "1.5px solid var(--line)",
                                 borderRadius: 4,
                                 fontSize: 10,
                                 fontWeight: 700,
@@ -154,7 +154,7 @@ export default function Header() {
                             width: 36,
                             height: 36,
                             background: "transparent",
-                            border: "1.5px solid #E4E1D6",
+                            border: "1.5px solid var(--line)",
                             borderRadius: 6,
                             display: "flex",
                             alignItems: "center",
@@ -162,7 +162,7 @@ export default function Header() {
                             cursor: "pointer",
                         }}
                     >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0F0A" strokeWidth="2" strokeLinecap="round">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round">
                             <path d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
@@ -177,14 +177,14 @@ export default function Header() {
                         top: 56,
                         left: 0,
                         right: 0,
-                        background: "#fff",
-                        borderBottom: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        borderBottom: "1px solid var(--line)",
                         boxShadow: "0 12px 24px rgba(15,25,15,0.08)",
                         padding: 16,
                     }}
                 >
                     <div className="text-ink2" style={{ fontSize: 11, marginBottom: 10 }}>
-                        {t("header.signedInAs")} <strong style={{ color: "#0B0F0A" }}>{name}</strong>
+                        {t("header.signedInAs")} <strong style={{ color: "var(--ink)" }}>{name}</strong>
                     </div>
                     <div style={{ marginBottom: 12 }}>
                         <LanguageSwitcher />
@@ -199,8 +199,8 @@ export default function Header() {
                                     onClick={() => go(item.href)}
                                     style={{
                                         padding: "10px 12px",
-                                        background: active ? "#E0E7FF" : "#F4F2EC",
-                                        color: active ? "#1E3A8A" : "#0B0F0A",
+                                        background: active ? "var(--brand-soft)" : "var(--paper)",
+                                        color: active ? "var(--brand)" : "var(--ink)",
                                         border: "none",
                                         borderRadius: 6,
                                         fontSize: 13,
@@ -221,8 +221,8 @@ export default function Header() {
                                 style={{
                                     width: "100%",
                                     padding: "10px 12px",
-                                    background: "#9D0010",
-                                    color: "#fff",
+                                    background: "var(--brand-ink)",
+                                    color: "var(--on-fill)",
                                     border: "none",
                                     borderRadius: 6,
                                     fontSize: 13,

@@ -26,12 +26,12 @@ export function Input({
     const errorText = Array.isArray(error) ? error[0] : error;
 
     const borderColor = errorText
-        ? "#9D0010"
+        ? "var(--brand-ink)"
         : success && !validating
-            ? "#15803D"
+            ? "var(--success)"
             : focused
-                ? "#1E3A8A"
-                : "#E4E1D6";
+                ? "var(--brand)"
+                : "var(--line)";
 
     return (
         <div style={{ marginBottom: 14 }}>
@@ -44,12 +44,12 @@ export function Input({
                         fontSize: 10,
                         fontWeight: 700,
                         letterSpacing: 0.5,
-                        color: focused ? "#1E3A8A" : "#4A5148",
+                        color: focused ? "var(--brand)" : "var(--ink2)",
                         marginBottom: 6,
                     }}
                 >
                     {label}
-                    {required && <span style={{ color: "#9D0010", marginLeft: 2 }}>*</span>}
+                    {required && <span style={{ color: "var(--brand-ink)", marginLeft: 2 }}>*</span>}
                 </label>
             )}
             <div className="relative">
@@ -74,8 +74,8 @@ export function Input({
                     style={{
                         width: "100%",
                         padding: "12px 14px",
-                        background: "#FFFFFF",
-                        color: "#0B0F0A",
+                        background: "var(--card)",
+                        color: "var(--ink)",
                         fontSize: 14,
                         fontFamily: "inherit",
                         border: `1.5px solid ${borderColor}`,
@@ -86,24 +86,24 @@ export function Input({
                     }}
                 />
                 {validating && (
-                    <p style={{ marginTop: 6, fontSize: 12, color: "#4A5148" }}>
+                    <p style={{ marginTop: 6, fontSize: 12, color: "var(--ink2)" }}>
                         {t("validating")}
                     </p>
                 )}
                 {!validating && errorText && (
-                    <p id={`${inputId}-error`} style={{ marginTop: 6, fontSize: 12, color: "#9D0010" }}>
+                    <p id={`${inputId}-error`} style={{ marginTop: 6, fontSize: 12, color: "var(--brand-ink)" }}>
                         {errorText}
                     </p>
                 )}
                 {!validating && !errorText && success && (
-                    <p style={{ marginTop: 6, fontSize: 12, color: "#15803D" }}>
+                    <p style={{ marginTop: 6, fontSize: 12, color: "var(--success)" }}>
                         {success}
                     </p>
                 )}
                 {!validating && !errorText && !success && hint && (
                     <p
                         id={`${inputId}-hint`}
-                        style={{ marginTop: 6, fontSize: 12, color: "#4A5148", lineHeight: 1.4 }}
+                        style={{ marginTop: 6, fontSize: 12, color: "var(--ink2)", lineHeight: 1.4 }}
                     >
                         {hint}
                     </p>

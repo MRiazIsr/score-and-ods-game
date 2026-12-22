@@ -17,7 +17,7 @@ export function Stepper({
     onChange,
     max = 9,
     min = 0,
-    color = "#0B0F0A",
+    color = "var(--ink)",
     label,
     disabled = false,
 }: StepperProps) {
@@ -32,11 +32,11 @@ export function Stepper({
         width: 36,
         height: 36,
         borderRadius: 18,
-        border: "1.5px solid #E4E1D6",
-        background: "#fff",
+        border: "1.5px solid var(--line)",
+        background: "var(--card)",
         fontSize: 18,
         cursor: disabled ? "not-allowed" : "pointer",
-        color: "#4A5148",
+        color: "var(--ink2)",
         fontFamily: "inherit",
     };
 
@@ -44,7 +44,7 @@ export function Stepper({
         <div style={{ textAlign: "center" }}>
             <div
                 className="uppercase"
-                style={{ fontSize: 11, fontWeight: 700, color: "#4A5148", letterSpacing: 0.5, marginBottom: 10 }}
+                style={{ fontSize: 11, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5, marginBottom: 10 }}
             >
                 {label}
             </div>

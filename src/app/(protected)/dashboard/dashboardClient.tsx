@@ -24,7 +24,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
     return (
         <div
             style={{
-                background: "#F4F2EC",
+                background: "var(--paper)",
                 minHeight: "calc(100vh - 56px)",
                 paddingBottom: 48,
             }}
@@ -32,11 +32,11 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
             <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
                 <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
                     <SportToggle value={sport} onChange={setSport} />
-                    <div style={{ fontSize: 11, color: "#4A5148" }}>
+                    <div style={{ fontSize: 11, color: "var(--ink2)" }}>
                         {t("dashboard.weekLabel")}{" "}
                         <span
                             className="font-display"
-                            style={{ color: "#0B0F0A", fontWeight: 700 }}
+                            style={{ color: "var(--ink)", fontWeight: 700 }}
                         >
                             {t("dashboard.weekPoints", { weekly: stats.weekly })}
                         </span>
@@ -157,13 +157,13 @@ function EmptyState({ message }: { message: string }) {
     return (
         <div
             style={{
-                background: "#fff",
-                border: "1px dashed #E4E1D6",
+                background: "var(--card)",
+                border: "1px dashed var(--line)",
                 borderRadius: 8,
                 padding: "24px 20px",
                 textAlign: "center",
                 fontSize: 12,
-                color: "#4A5148",
+                color: "var(--ink2)",
             }}
         >
             {message}

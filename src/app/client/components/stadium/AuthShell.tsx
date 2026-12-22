@@ -47,7 +47,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                         >
                             <div
                                 className="uppercase"
-                                style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "#4A5148" }}
+                                style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
                             >
                                 {eyebrow}
                             </div>
@@ -57,13 +57,13 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                                     lineHeight: 0.95,
                                     letterSpacing: -1.8,
                                     marginTop: 10,
-                                    color: "#1E3A8A",
+                                    color: "var(--brand)",
                                     fontWeight: 400,
                                 }}
                             >
                                 {headline.blue}
                                 <br />
-                                <span style={{ color: "#9D0010", fontStyle: "italic" }}>{headline.italic}</span>
+                                <span style={{ color: "var(--brand-ink)", fontStyle: "italic" }}>{headline.italic}</span>
                             </h1>
                             {sub && (
                                 <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 16 }}>

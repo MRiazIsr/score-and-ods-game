@@ -47,7 +47,7 @@ export default function LoginForm() {
                     </Link>
                     <span className="text-ink2">
                         {t("newHere")}{" "}
-                        <Link href="/signup" style={{ color: "#9D0010", fontWeight: 700 }}>
+                        <Link href="/signup" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                             {t("createAccount")}
                         </Link>
                     </span>
@@ -87,7 +87,7 @@ export default function LoginForm() {
                     className="flex items-center gap-2 text-ink2"
                     style={{ fontSize: 12, marginBottom: 18, marginTop: 4 }}
                 >
-                    <input type="checkbox" defaultChecked style={{ accentColor: "#1E3A8A" }} />
+                    <input type="checkbox" defaultChecked style={{ accentColor: "var(--brand)" }} />
                     <span>{t("rememberMe")}</span>
                 </label>
 

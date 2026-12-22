@@ -10,16 +10,16 @@ interface FormRibbonProps {
 }
 
 const toneMap: Record<FormResult, { bg: string; fg: string }> = {
-    W: { bg: "#DCFCE7", fg: "#166534" },
-    D: { bg: "#E4E1D6", fg: "#4A5148" },
-    L: { bg: "#FEE2E2", fg: "#991B1B" },
+    W: { bg: "var(--win-soft)", fg: "var(--win-ink)" },
+    D: { bg: "var(--line)", fg: "var(--ink2)" },
+    L: { bg: "var(--loss-soft)", fg: "var(--loss-ink)" },
 };
 
 export function FormRibbon({ results, align = "center" }: FormRibbonProps) {
     const t = useTranslations("match");
     if (!results.length) {
         return (
-            <div style={{ fontSize: 11, color: "#4A5148", textAlign: align }}>{t("noRecentForm")}</div>
+            <div style={{ fontSize: 11, color: "var(--ink2)", textAlign: align }}>{t("noRecentForm")}</div>
         );
     }
 

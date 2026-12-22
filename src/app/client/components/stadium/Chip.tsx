@@ -8,11 +8,11 @@ interface ChipProps {
 }
 
 const toneMap: Record<Tone, { bg: string; fg: string }> = {
-    default: { bg: "#F3F1EA", fg: "#3F3F46" },
-    live: { bg: "#FEF3C7", fg: "#92400E" },
-    final: { bg: "#E4E1D6", fg: "#4A5148" },
-    brand: { bg: "#E0E7FF", fg: "#1E3A8A" },
-    warn: { bg: "#FEE2E2", fg: "#991B1B" },
+    default: { bg: "var(--line-soft)", fg: "var(--chip-ink)" },
+    live: { bg: "var(--live-soft)", fg: "var(--live-ink)" },
+    final: { bg: "var(--line)", fg: "var(--ink2)" },
+    brand: { bg: "var(--brand-soft)", fg: "var(--brand)" },
+    warn: { bg: "var(--loss-soft)", fg: "var(--loss-ink)" },
 };
 
 export function Chip({ children, tone = "default" }: ChipProps) {
@@ -38,7 +38,7 @@ export function Chip({ children, tone = "default" }: ChipProps) {
                         width: 5,
                         height: 5,
                         borderRadius: 3,
-                        background: "#DC2626",
+                        background: "var(--danger)",
                     }}
                 />
             )}
