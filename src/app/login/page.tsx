@@ -4,6 +4,7 @@ import {IronSession} from "iron-session";
 import {SessionData} from "@/app/lib/auth/types";
 import {redirect} from "next/navigation";
 import { safeNextPath } from "@/app/lib/auth/nextPath";
+import { isMailConfigured } from "@/app/server/services/mail";
 
 /**
  * OAuth failures come back as an `?error=<reason>` query param. LoginForm reads it with
@@ -19,7 +20,7 @@ const LoginPage = async ({ searchParams }: { searchParams: Promise<{ next?: stri
         redirect(safeNextPath(typeof next === "string" ? next : null));
     }
 
-    return ( <LoginForm/> );
+    return ( <LoginForm canResetPassword={isMailConfigured()} /> );
 
 };
 

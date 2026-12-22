@@ -43,13 +43,13 @@ export function PasswordInput({
                 aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                 style={{
                     position: "absolute",
-                    right: 10,
-                    top: label ? 30 : 10,
+                    right: 2,
+                    top: label ? 26 : 2,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    width: 28,
-                    height: 28,
+                    width: 44,
+                    height: 44,
                     background: "transparent",
                     border: "none",
                     color: "var(--ink2)",

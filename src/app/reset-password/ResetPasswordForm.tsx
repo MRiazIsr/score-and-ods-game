@@ -22,8 +22,8 @@ export default function ResetPasswordForm({ token }: { token: string | null }) {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={token ? t("sub") : t("expired")}
             footer={
-                <div className="text-ink2" style={{ fontSize: 12, textAlign: "center" }}>
-                    <Link href="/forgot-password" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
+                <div style={{ fontSize: 14, textAlign: "center" }}>
+                    <Link href="/forgot-password" className="tap" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("requestNew")}
                     </Link>
                 </div>

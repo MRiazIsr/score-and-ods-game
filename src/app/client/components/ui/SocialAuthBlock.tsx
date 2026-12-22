@@ -24,7 +24,7 @@ export function SocialAuthBlock() {
             </div>
             <div
                 className="flex items-center"
-                style={{ gap: 10, color: "var(--ink2)", fontSize: 11, fontWeight: 600 }}
+                style={{ gap: 10, color: "var(--ink2)", fontSize: 12, fontWeight: 600 }}
             >
                 <span style={{ height: 1, flex: 1, background: "var(--line)" }} />
                 <span className="uppercase" style={{ letterSpacing: 0.6 }}>

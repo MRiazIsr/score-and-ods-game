@@ -22,7 +22,7 @@ export function CrowdBars({ buckets }: CrowdBarsProps) {
     const t = useTranslations("crowd");
     if (!buckets.length) {
         return (
-            <div style={{ fontSize: 12, color: "var(--ink2)", textAlign: "center", padding: "12px 0" }}>
+            <div style={{ fontSize: 13, color: "var(--ink2)", textAlign: "center", padding: "12px 0" }}>
                 {t("noPicks")}
             </div>
         );
@@ -61,7 +61,7 @@ export function CrowdBars({ buckets }: CrowdBarsProps) {
                             }}
                         />
                     </div>
-                    <div style={{ fontSize: 11, color: "var(--ink2)", textAlign: "right" }}>
+                    <div style={{ fontSize: 12, color: "var(--ink2)", textAlign: "right" }}>
                         {formatCount(b.count)}
                     </div>
                 </div>

@@ -25,7 +25,7 @@ export function Chip({ children, tone = "default" }: ChipProps) {
                 color: fg,
                 padding: "3px 6px",
                 borderRadius: 3,
-                fontSize: 9,
+                fontSize: 12,
                 fontWeight: 700,
                 letterSpacing: 0.6,
                 textTransform: "uppercase",

@@ -30,9 +30,10 @@ export function Stepper({
     };
 
     const btn: React.CSSProperties = {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 44,
+        height: 44,
+        flexShrink: 0,
+        borderRadius: 22,
         border: "1.5px solid var(--line)",
         background: "var(--card)",
         fontSize: 18,
@@ -45,20 +46,19 @@ export function Stepper({
         <div style={{ textAlign: "center" }}>
             <div
                 className="uppercase"
-                style={{ fontSize: 11, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5, marginBottom: 10 }}
+                style={{ fontSize: 12, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5, marginBottom: 10 }}
             >
                 {label}
             </div>
-            <div className="flex items-center justify-center" style={{ gap: 10 }}>
+            <div className="flex items-center justify-center" style={{ gap: 4 }}>
                 <button type="button" onClick={() => bump(-1)} style={btn} aria-label={t("decrease", { label })}>
                     −
                 </button>
                 <div
-                    className="font-display"
+                    className="font-display text-[52px] sm:text-[64px]"
                     style={{
-                        fontSize: 64,
                         fontWeight: 700,
-                        minWidth: 60,
+                        minWidth: 44,
                         color,
                         lineHeight: 1,
                     }}

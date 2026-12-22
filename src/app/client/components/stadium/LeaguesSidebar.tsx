@@ -22,13 +22,13 @@ export function LeaguesSidebar() {
                 </span>
                 <Chip tone="brand">{t("common.soon")}</Chip>
             </div>
-            <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--ink2)", marginTop: 8 }}>
+            <p style={{ fontSize: 14, lineHeight: 1.5, color: "var(--ink2)", marginTop: 8 }}>
                 {t("sidebar.friendLeaguesText")}
             </p>
             <Link
                 href="/scoreboard"
-                className="inline-block"
-                style={{ marginTop: 6, padding: "8px 0", fontSize: 13, fontWeight: 700, color: "var(--brand)" }}
+                className="tap inline-block"
+                style={{ marginTop: 6, padding: "8px 0", fontSize: 14, fontWeight: 700, color: "var(--brand)" }}
             >
                 {t("sidebar.openLeaderboard")}
             </Link>

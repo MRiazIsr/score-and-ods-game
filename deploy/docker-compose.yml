@@ -51,7 +51,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-      # Password recovery mails (Resend). Without the key nothing is sent and an error is logged.
+      # Password recovery mails (Resend). Without the key "Forgot password?" is hidden.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: "${MAIL_FROM:-Pick The Score <no-reply@mail.pickthescore.app>}"
       # Public origin (scheme + host, no trailing path) used as the OAuth redirect

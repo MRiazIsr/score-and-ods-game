@@ -106,7 +106,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     return (
         <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 md:px-6"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-1 md:px-6 md:py-3.5"
                 style={{
                     borderBottom: "1px solid var(--line)",
                     background: "var(--card)",
@@ -114,9 +114,9 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
             >
                 <Link
                     href="/dashboard"
-                    className="uppercase"
+                    className="tap uppercase"
                     style={{
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         color: "var(--ink2)",
                         letterSpacing: 0.4,
@@ -140,7 +140,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 <div
                     className="uppercase"
                     style={{
-                        fontSize: 11,
+                        fontSize: 12,
                         color: "var(--ink2)",
                         fontWeight: 600,
                         letterSpacing: 0.6,
@@ -164,12 +164,12 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 {regHome}–{regAway}
                             </div>
                             {showAfterEt && (
-                                <div style={{ fontSize: 11, color: "var(--ink2)", marginTop: 4 }}>
+                                <div style={{ fontSize: 12, color: "var(--ink2)", marginTop: 4 }}>
                                     {t("match.afterExtraTime", { home: afterEtHome!, away: afterEtAway! })}
                                 </div>
                             )}
                             {showPenalties && (
-                                <div style={{ fontSize: 11, color: "var(--ink2)", marginTop: 2 }}>
+                                <div style={{ fontSize: 12, color: "var(--ink2)", marginTop: 2 }}>
                                     {t("match.penaltyShootout", { home: pen!.home!, away: pen!.away! })}
                                 </div>
                             )}
@@ -178,7 +178,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         <div
                             className="font-display uppercase"
                             style={{
-                                fontSize: 13,
+                                fontSize: 14,
                                 fontWeight: 700,
                                 color: "var(--ink2)",
                                 letterSpacing: 2,
@@ -194,7 +194,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
             <div className="mx-auto max-w-[780px] px-4 pb-10 md:px-6">
                 {/* Score picker */}
                 <div
-                    className="p-5 md:p-6"
+                    className="p-4 md:p-6"
                     style={{
                         background: "var(--card)",
                         border: "1px solid var(--line)",
@@ -205,7 +205,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     <div
                         className="uppercase"
                         style={{
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 700,
                             letterSpacing: 0.5,
                             color: "var(--ink2)",
@@ -217,11 +217,11 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     </div>
 
                     {locked && !hasPick ? (
-                        <div style={{ fontSize: 12, color: "var(--ink2)", textAlign: "center" }}>
+                        <div style={{ fontSize: 13, color: "var(--ink2)", textAlign: "center" }}>
                             {t("match.noPick")}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+                        <div className="grid grid-cols-2 gap-2 sm:gap-5">
                             <Stepper
                                 value={h}
                                 onChange={setH}
@@ -251,7 +251,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 <div
                                     className="uppercase"
                                     style={{
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         color: "var(--ink2)",
                                         fontWeight: 600,
                                         letterSpacing: 0.5,
@@ -259,20 +259,20 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 >
                                     {t("match.ifThisHolds")}
                                 </div>
-                                <div style={{ fontSize: 13, marginTop: 2 }}>
+                                <div style={{ fontSize: 14, marginTop: 2 }}>
                                     {h !== null && a !== null
                                         ? `${h}–${a} ${outcomeLabel(h, a, match.homeTeam.name ?? t("match.home"), match.awayTeam.name ?? t("match.away"))}`
                                         : t("match.pickBoth")}
                                 </div>
                             </div>
-                            <div style={{ textAlign: "right" }}>
+                            <div className="sm:text-right">
                                 <div
                                     className="font-display"
                                     style={{ fontSize: 22, fontWeight: 700, color: "var(--brand)" }}
                                 >
                                     {t("match.predictionPoints", { pts: RULES.exact })}
                                 </div>
-                                <div style={{ fontSize: 10, color: "var(--ink2)" }}>{t("match.maxPossible")}</div>
+                                <div style={{ fontSize: 12, color: "var(--ink2)" }}>{t("match.maxPossible")}</div>
                             </div>
                         </div>
                     )}
@@ -296,7 +296,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                     border: "none",
                                     borderRadius: 6,
                                     fontFamily: "inherit",
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: 700,
                                     letterSpacing: 0.4,
                                     cursor: pending || !scoreReady ? "not-allowed" : "pointer",
@@ -314,7 +314,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 <div
                                     style={{
                                         marginTop: 10,
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         color: state.success ? "var(--win-ink)" : "var(--loss-ink)",
                                         textAlign: "center",
                                     }}
@@ -333,13 +333,13 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 background: "var(--paper)",
                                 borderRadius: 6,
                                 textAlign: "center",
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: "var(--ink2)",
                             }}
                         >
                             {t("match.lockedPick", { home: match.predictedScore.home, away: match.predictedScore.away })}
                             {isLive && regHome !== null && regAway !== null && (
-                                <div style={{ marginTop: 6, fontSize: 13, color: "var(--ink)" }}>
+                                <div style={{ marginTop: 6, fontSize: 14, color: "var(--ink)" }}>
                                     {t("match.liveEarning")}{" "}
                                     <strong style={{ color: "var(--brand)" }}>
                                         {t("match.predictionPoints", {
@@ -365,7 +365,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     <div
                         className="uppercase"
                         style={{
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 700,
                             letterSpacing: 0.5,
                             color: "var(--ink2)",
@@ -389,7 +389,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     </div>
                 </div>
 
-                <div style={{ marginTop: 24, fontSize: 11, color: "var(--ink2)", textAlign: "center" }}>
+                <div style={{ marginTop: 24, fontSize: 12, color: "var(--ink2)", textAlign: "center" }}>
                     {t("match.footer", { season, competition: match.competition.name })}
                 </div>
             </div>
@@ -436,7 +436,7 @@ function TeamHero({
             >
                 {team.name}
             </div>
-            <div style={{ fontSize: 11, color: "var(--ink2)" }}>
+            <div style={{ fontSize: 12, color: "var(--ink2)" }}>
                 {t("wdl", { w: wdl.w, d: wdl.d, l: wdl.l })}
             </div>
             <FormRibbon results={form} />
@@ -457,12 +457,12 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
         >
             <div
                 className="uppercase"
-                style={{ fontSize: 10, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
+                style={{ fontSize: 12, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
             >
                 {t("lastFive", { team: team.name })}
             </div>
             {form.length === 0 ? (
-                <div style={{ fontSize: 12, color: "var(--ink2)", marginTop: 10 }}>
+                <div style={{ fontSize: 13, color: "var(--ink2)", marginTop: 10 }}>
                     {t("noRecentResults")}
                 </div>
             ) : (
@@ -474,7 +474,7 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                             style={{
                                 padding: "6px 0",
                                 borderTop: "1px solid var(--paper)",
-                                fontSize: 12,
+                                fontSize: 13,
                             }}
                         >
                             <span style={{ color: "var(--ink2)" }}>{t(f.isHome ? "homeOpponent" : "awayOpponent", { opponent: f.opponent })}</span>
@@ -491,7 +491,7 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                                         alignItems: "center",
                                         justifyContent: "center",
                                         borderRadius: 3,
-                                        fontSize: 9,
+                                        fontSize: 12,
                                         fontWeight: 700,
                                         color:
                                             f.result === "W" ? "var(--win-ink)" : f.result === "L" ? "var(--loss-ink)" : "var(--ink2)",
@@ -532,12 +532,12 @@ function H2HTile({
         >
             <div
                 className="uppercase"
-                style={{ fontSize: 10, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
+                style={{ fontSize: 12, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
             >
                 {t("h2h")}
             </div>
             {h2h.length === 0 ? (
-                <div style={{ fontSize: 12, color: "var(--ink2)", marginTop: 10 }}>
+                <div style={{ fontSize: 13, color: "var(--ink2)", marginTop: 10 }}>
                     {t("noH2H")}
                 </div>
             ) : (
@@ -549,7 +549,7 @@ function H2HTile({
                             style={{
                                 padding: "6px 0",
                                 borderTop: "1px solid var(--paper)",
-                                fontSize: 12,
+                                fontSize: 13,
                             }}
                         >
                             <span style={{ color: "var(--ink2)" }}>

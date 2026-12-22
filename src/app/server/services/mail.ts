@@ -1,4 +1,5 @@
 import { getOptionalEnv } from "@/app/lib/helpers/envHeplper";
+import { publicOrigin } from "@/app/lib/oauth/url";
 
 export interface Mail {
     to: string;
@@ -6,6 +7,10 @@ export interface Mail {
     text: string;
     html: string;
 }
+
+/** Without this, recovery is hidden. Development always works: the mail goes to the server log. */
+export const isMailConfigured = (): boolean =>
+    process.env.NODE_ENV !== "production" || Boolean(getOptionalEnv("RESEND_API_KEY") && publicOrigin());
 
 /** Send one email through Resend. Throws when it was not accepted; the error never contains the mail or the key. */
 export async function sendMail(mail: Mail): Promise<void> {

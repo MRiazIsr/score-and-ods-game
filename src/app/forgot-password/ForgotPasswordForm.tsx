@@ -21,8 +21,8 @@ export default function ForgotPasswordForm() {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={t("sub")}
             footer={
-                <div className="text-ink2" style={{ fontSize: 12, textAlign: "center" }}>
-                    <Link href="/login" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
+                <div style={{ fontSize: 14, textAlign: "center" }}>
+                    <Link href="/login" className="tap" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("backToLogin")}
                     </Link>
                 </div>

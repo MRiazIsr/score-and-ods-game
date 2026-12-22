@@ -16,7 +16,7 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
         borderRadius: 3,
         background: active ? "var(--card)" : "transparent",
         boxShadow: active ? "0 1px 2px rgba(0,0,0,.08)" : "none",
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: active ? 600 : 500,
         color: active ? "var(--ink)" : disabled ? "var(--disabled-ink)" : "var(--ink2)",
         border: "none",
@@ -49,7 +49,7 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
                 <span
                     className="uppercase"
                     style={{
-                        fontSize: 8,
+                        fontSize: 12,
                         fontWeight: 700,
                         letterSpacing: 0.5,
                         padding: "1px 4px",

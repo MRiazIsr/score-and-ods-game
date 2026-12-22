@@ -21,7 +21,7 @@ interface LeaguesClientProps {
     leagues: LeagueSummary[];
 }
 
-const TAB_KEYS = ["all", "football", "hockey", "cups", "private"] as const;
+const TAB_KEYS = ["all", "cups"] as const;
 type Tab = (typeof TAB_KEYS)[number];
 
 function useFormatKickoff() {
@@ -46,17 +46,12 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
     const [activeId, setActiveId] = useState<number | null>(leagues[0]?.competition.id ?? null);
 
     const filtered = leagues.filter((l) => {
-        if (tab === "all" || tab === "football") return true;
-        if (tab === "cups") return l.competition.type === "CUP";
-        return false;
+        return tab === "all" || l.competition.type === "CUP";
     });
 
     const tabLabels: Record<Tab, string> = {
         all: t("leagues.tabs.all"),
-        football: t("leagues.tabs.football"),
-        hockey: t("leagues.tabs.hockey"),
         cups: t("leagues.tabs.cups"),
-        private: t("leagues.tabs.private"),
     };
 
     const active = filtered.find((l) => l.competition.id === activeId) ?? filtered[0] ?? null;
@@ -68,9 +63,9 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     <SportToggle value={sport} onChange={setSport} />
                     <Link
                         href="/dashboard"
-                        className="uppercase"
+                        className="hidden uppercase md:inline"
                         style={{
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 700,
                             letterSpacing: 0.4,
                             color: "var(--ink2)",
@@ -85,7 +80,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     <div
                         className="uppercase"
                         style={{
-                            fontSize: 10,
+                            fontSize: 12,
                             color: "var(--ink2)",
                             fontWeight: 700,
                             letterSpacing: 0.6,
@@ -101,7 +96,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     </div>
                     <div
                         style={{
-                            fontSize: 13,
+                            fontSize: 14,
                             color: "var(--ink2)",
                             marginTop: 4,
                             maxWidth: 620,
@@ -120,46 +115,27 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                 >
                     {TAB_KEYS.map((tabKey) => {
                         const isActive = tab === tabKey;
-                        const disabled = tabKey === "hockey" || tabKey === "private";
                         return (
                             <button
                                 key={tabKey}
                                 type="button"
-                                onClick={() => !disabled && setTab(tabKey)}
-                                disabled={disabled}
+                                onClick={() => setTab(tabKey)}
+                                aria-pressed={isActive}
                                 className="flex-shrink-0 whitespace-nowrap"
                                 style={{
                                     padding: "10px 14px",
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: 600,
-                                    color: isActive ? "var(--ink)" : disabled ? "var(--disabled-ink)" : "var(--ink2)",
+                                    color: isActive ? "var(--ink)" : "var(--ink2)",
                                     background: "transparent",
                                     border: "none",
                                     borderBottom: `2px solid ${isActive ? "var(--brand)" : "transparent"}`,
                                     marginBottom: -1,
-                                    cursor: disabled ? "not-allowed" : "pointer",
+                                    cursor: "pointer",
                                     fontFamily: "inherit",
                                 }}
-                                title={disabled ? t("common.comingSoon") : undefined}
                             >
                                 {tabLabels[tabKey]}
-                                {disabled && (
-                                    <span
-                                        className="uppercase"
-                                        style={{
-                                            marginLeft: 6,
-                                            fontSize: 8,
-                                            fontWeight: 700,
-                                            letterSpacing: 0.5,
-                                            padding: "1px 4px",
-                                            borderRadius: 2,
-                                            background: "var(--line)",
-                                            color: "var(--ink2)",
-                                        }}
-                                    >
-                                        {t("common.soon")}
-                                    </span>
-                                )}
                             </button>
                         );
                     })}
@@ -188,7 +164,12 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     </div>
                 </div>
 
-                {active && <LeagueDetailPane league={active} />}
+                {/* phones open the league straight from the tile */}
+                {active && (
+                    <div className="hidden md:block">
+                        <LeagueDetailPane league={active} />
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -206,21 +187,31 @@ function LeagueTile({
     const t = useTranslations();
     const { competition } = league;
 
+    const face = (active: boolean): React.CSSProperties => ({
+        background: active ? "var(--ink)" : "var(--card)",
+        color: active ? "var(--on-fill)" : "var(--ink)",
+        border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
+        borderRadius: 8,
+        padding: "16px",
+        textAlign: "left",
+    });
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            style={{
-                background: active ? "var(--ink)" : "var(--card)",
-                color: active ? "var(--on-fill)" : "var(--ink)",
-                border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
-                borderRadius: 8,
-                padding: "16px",
-                cursor: "pointer",
-                textAlign: "left",
-                fontFamily: "inherit",
-            }}
-        >
+        <>
+            <Link href={`/competition/${competition.id}`} className="block md:hidden" style={face(false)}>
+                <LeagueTileBody league={league} active={false} badge={`${t("stats.yourPoints")}: ${league.userPoints}`} />
+            </Link>
+            <button type="button" onClick={onClick} aria-pressed={active} className="hidden md:block" style={face(active)}>
+                <LeagueTileBody league={league} active={active} badge={t("leagues.joined")} />
+            </button>
+        </>
+    );
+}
+
+function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; active: boolean; badge: string }) {
+    const t = useTranslations();
+    const { competition } = league;
+    return (
+        <>
             <div className="flex items-center" style={{ gap: 10 }}>
                 <div
                     style={{
@@ -259,7 +250,7 @@ function LeagueTile({
                     <div
                         className="uppercase"
                         style={{
-                            fontSize: 10,
+                            fontSize: 12,
                             color: active ? "var(--on-fill-55)" : "var(--ink2)",
                             marginTop: 2,
                             letterSpacing: 0.3,
@@ -277,7 +268,7 @@ function LeagueTile({
                 <span
                     className="uppercase"
                     style={{
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: 700,
                         color: active ? "var(--on-fill-65)" : "var(--ink2)",
                         letterSpacing: 0.4,
@@ -288,7 +279,7 @@ function LeagueTile({
                 <span
                     className="uppercase"
                     style={{
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: 700,
                         color: active ? "var(--on-fill)" : "var(--brand)",
                         background: active ? "var(--on-fill-12)" : "var(--brand-soft)",
@@ -297,10 +288,10 @@ function LeagueTile({
                         letterSpacing: 0.4,
                     }}
                 >
-                    {t("leagues.joined")}
+                    {badge}
                 </span>
             </div>
-        </button>
+        </>
     );
 }
 
@@ -356,7 +347,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     <div
                         className="uppercase"
                         style={{
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: 700,
                             color: "var(--ink2)",
                             letterSpacing: 0.5,
@@ -385,7 +376,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         color: "var(--on-fill)",
                         border: "none",
                         borderRadius: 4,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: 700,
                         letterSpacing: 0.4,
                         textDecoration: "none",
@@ -413,7 +404,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                 <div
                     className="uppercase"
                     style={{
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: 700,
                         color: "var(--ink2)",
                         letterSpacing: 0.5,
@@ -423,7 +414,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     {t("competition.nextFixtures", { name: competition.name })}
                 </div>
                 {nextFixtures.length === 0 ? (
-                    <div style={{ fontSize: 12, color: "var(--ink2)", padding: "12px 0" }}>
+                    <div style={{ fontSize: 13, color: "var(--ink2)", padding: "12px 0" }}>
                         {t("competition.noFixtures")}
                     </div>
                 ) : (
@@ -443,7 +434,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                             <div
                                 className="font-display uppercase"
                                 style={{
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: "var(--ink2)",
                                     width: 100,
                                     fontWeight: 600,
@@ -456,7 +447,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                             <div className="flex items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>
                                 <span
                                     style={{
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: 600,
                                         overflow: "hidden",
                                         textOverflow: "ellipsis",
@@ -464,10 +455,10 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                 >
                                     {m.homeTeam.name}
                                 </span>
-                                <span style={{ fontSize: 10, color: "var(--ink2)" }}>{t("common.vs")}</span>
+                                <span style={{ fontSize: 12, color: "var(--ink2)" }}>{t("common.vs")}</span>
                                 <span
                                     style={{
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: 600,
                                         overflow: "hidden",
                                         textOverflow: "ellipsis",
@@ -480,7 +471,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                 <span
                                     className="font-display uppercase"
                                     style={{
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         fontWeight: 700,
                                         color: "var(--brand)",
                                         background: "var(--brand-soft)",
@@ -495,7 +486,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                 <span
                                     className="uppercase"
                                     style={{
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         fontWeight: 700,
                                         color: "var(--ink2)",
                                         letterSpacing: 0.3,
@@ -517,7 +508,7 @@ function Stat({ label, value }: { label: string; value: string }) {
         <div>
             <div
                 className="uppercase"
-                style={{ fontSize: 9, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5 }}
+                style={{ fontSize: 12, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5 }}
             >
                 {label}
             </div>

@@ -23,6 +23,8 @@ interface Props {
     homeForm: TeamFormResult[];
     awayForm: TeamFormResult[];
     mode?: Mode;
+    /** Must be stable (useCallback): called after a pick is saved. */
+    onSaved?: (matchId: number) => void;
 }
 
 function isLive(match: Match): boolean {
@@ -63,12 +65,15 @@ function TeamRow({
     crest,
     form,
     align,
+    stacked,
 }: {
     name: string;
     tla: string;
     crest: string;
     form: TeamFormResult[];
     align: "left" | "right";
+    /** Phones: crest above the name, so the score inputs leave room for the whole name. */
+    stacked: boolean;
 }) {
     const isRight = align === "right";
     const crestNode = (
@@ -94,7 +99,7 @@ function TeamRow({
             ) : (
                 <span
                     className="font-display"
-                    style={{ fontSize: 11, fontWeight: 800, color: "var(--ink)" }}
+                    style={{ fontSize: 12, fontWeight: 800, color: "var(--ink)" }}
                 >
                     {(tla || name || "?").slice(0, 3).toUpperCase()}
                 </span>
@@ -103,11 +108,12 @@ function TeamRow({
     );
 
     const textNode = (
-        <div className="min-w-0" style={{ textAlign: isRight ? "right" : "left" }}>
+        <div className={`min-w-0 ${stacked ? "max-sm:w-full max-sm:!text-center" : ""}`} style={{ textAlign: isRight ? "right" : "left" }}>
             <div
-                className="font-display truncate"
+                className="font-display"
                 style={{
                     fontSize: 14,
+                    overflowWrap: "break-word",
                     fontWeight: 700,
                     color: "var(--ink)",
                     lineHeight: 1.2,
@@ -116,7 +122,7 @@ function TeamRow({
             >
                 {name}
             </div>
-            <div style={{ marginTop: 4 }}>
+            <div className={stacked ? "max-sm:flex max-sm:justify-center" : ""} style={{ marginTop: 4 }}>
                 <FormDots form={form} teamName={name} align={isRight ? "end" : "start"} />
             </div>
         </div>
@@ -124,11 +130,10 @@ function TeamRow({
 
     return (
         <div
-            className="flex items-center min-w-0"
-            style={{
-                gap: 10,
-                justifyContent: isRight ? "flex-end" : "flex-start",
-            }}
+            className={`flex items-center min-w-0 ${isRight ? "justify-end" : "justify-start"} ${
+                stacked ? `max-sm:justify-start ${isRight ? "max-sm:flex-col-reverse max-sm:!justify-end" : "max-sm:flex-col"}` : ""
+            }`}
+            style={{ gap: 10 }}
         >
             {isRight ? (
                 <>
@@ -145,7 +150,7 @@ function TeamRow({
     );
 }
 
-export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: Props) {
+export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onSaved }: Props) {
     const t = useTranslations();
     const formatKickoff = useFormatKickoff();
     const live = isLive(match);
@@ -193,16 +198,17 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
         if (state.success) {
             setIsPredicted(true);
             setIsEditing(false);
+            onSaved?.(match.id);
         }
         const timer = setTimeout(() => setShowMessage(false), 3000);
         return () => clearTimeout(timer);
-    }, [state]);
+    }, [state, onSaved, match.id]);
 
     const headerRight = (() => {
         if (live) return <Chip tone="live">{t("match.live")}</Chip>;
         if (finished) return <Chip tone="final">{t("match.final")}</Chip>;
         return (
-            <span style={{ fontWeight: 500, fontSize: 10, color: "var(--ink2)" }}>
+            <span className="flex-shrink-0" style={{ fontWeight: 500, fontSize: 12, color: "var(--ink2)" }}>
                 <LocalTime format={(tz) => formatKickoff(match.utcDate, tz)} />
             </span>
         );
@@ -271,7 +277,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     >
                         <span
                             style={{
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: 600,
                                 color: positive ? "var(--brand)" : "var(--loss-ink)",
                             }}
@@ -308,14 +314,14 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         }}
                     >
                         <span
-                            style={{ fontSize: 11, color: "var(--live-ink)", fontWeight: 600 }}
+                            style={{ fontSize: 12, color: "var(--live-ink)", fontWeight: 600 }}
                         >
                             {t("match.yourPick", {
                                 home: match.predictedScore.home,
                                 away: match.predictedScore.away,
                             })}
                         </span>
-                        <span style={{ fontSize: 11, color: "var(--live-ink)" }}>
+                        <span style={{ fontSize: 12, color: "var(--live-ink)" }}>
                             {t("match.liveResultPending")}
                         </span>
                     </div>
@@ -330,14 +336,14 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     >
                         <Link
                             href={`/match/${match.id}`}
-                            className="uppercase"
+                            className="tap uppercase"
                             style={{
                                 padding: "6px 12px",
                                 color: hasPick ? "var(--brand)" : "var(--brand-ink)",
                                 background: "transparent",
                                 border: `1px solid ${hasPick ? "var(--brand)" : "var(--brand-ink)"}`,
                                 borderRadius: 4,
-                                fontSize: 10.5,
+                                fontSize: 12,
                                 fontWeight: 700,
                                 letterSpacing: 0.4,
                                 textDecoration: "none",
@@ -382,12 +388,12 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         </Chip>
                     )}
                     {locked && !isPredicted && (
-                        <span style={{ fontSize: 11, color: "var(--ink2)" }}>{t("match.noPick")}</span>
+                        <span style={{ fontSize: 12, color: "var(--ink2)" }}>{t("match.noPick")}</span>
                     )}
                     {showMessage && state?.message && (
                         <span
                             style={{
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: state.success ? "var(--win-ink)" : "var(--loss-ink)",
                             }}
                         >
@@ -431,7 +437,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                                         color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
                                         border: "none",
                                         borderRadius: 5,
-                                        fontSize: 10.5,
+                                        fontSize: 12,
                                         fontWeight: 700,
                                         letterSpacing: 0.4,
                                         cursor: pending || !scoreReady ? "not-allowed" : "pointer",
@@ -456,7 +462,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                                     color: "var(--brand-ink)",
                                     border: "1.5px solid var(--brand-ink)",
                                     borderRadius: 5,
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                     fontWeight: 700,
                                     letterSpacing: 0.4,
                                     cursor: "pointer",
@@ -483,19 +489,19 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
             }}
         >
             <div
-                className="uppercase flex items-center justify-between"
+                className="flex items-center justify-between gap-2"
                 style={{
-                    padding: "9px 14px",
+                    padding: "0 14px",
                     borderBottom: "1px solid var(--line-soft)",
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: 700,
                     color: "var(--ink2)",
-                    letterSpacing: 0.5,
                 }}
             >
-                <span className="truncate">
+                <span className="min-w-0">
                     <Link
                         href={`/match/${match.id}`}
+                        className="flex min-h-[44px] items-center md:min-h-[36px]"
                         style={{
                             color: "var(--ink2)",
                             textDecoration: "none",
@@ -519,16 +525,17 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         crest={match.homeTeam.crest}
                         form={homeForm}
                         align="left"
+                        stacked={mode === "predict"}
                     />
                     <div className="flex flex-col items-center justify-center">
                         {center}
                         {showAfterEt && (
-                            <span style={{ fontSize: 10, color: "var(--ink2)", marginTop: 2 }}>
+                            <span style={{ fontSize: 12, color: "var(--ink2)", marginTop: 2 }}>
                                 {t("match.afterExtraTime", { home: afterEtHome!, away: afterEtAway! })}
                             </span>
                         )}
                         {showPenalties && (
-                            <span style={{ fontSize: 10, color: "var(--ink2)", marginTop: 2 }}>
+                            <span style={{ fontSize: 12, color: "var(--ink2)", marginTop: 2 }}>
                                 {t("match.penaltyShootout", { home: pen!.home!, away: pen!.away! })}
                             </span>
                         )}
@@ -539,6 +546,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                         crest={match.awayTeam.crest}
                         form={awayForm}
                         align="right"
+                        stacked={mode === "predict"}
                     />
                 </div>
                 {footer}

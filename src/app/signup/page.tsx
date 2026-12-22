@@ -36,7 +36,7 @@ export default function SignUpPage() {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={t("sub")}
             footer={
-                <div className="text-ink2" style={{ fontSize: 12, textAlign: "center" }}>
+                <div className="text-ink2" style={{ fontSize: 13, textAlign: "center" }}>
                     {t("haveAccount")}{" "}
                     <Link href={withNext("/login", next)} style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
                         {t("signIn")}
