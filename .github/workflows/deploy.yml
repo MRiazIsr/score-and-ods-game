@@ -94,6 +94,9 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          # Public origin, not a secret — prefer a repo variable, but fall back to a
+          # secret so it still applies if it was configured there out of habit.
+          APP_ORIGIN: ${{ vars.APP_ORIGIN || secrets.APP_ORIGIN }}
         run: |
           ssh -i ~/.ssh/deploy_key \
               -o ConnectTimeout=15 \
@@ -106,6 +109,7 @@ jobs:
               "GHCR_TOKEN='${GHCR_TOKEN}' REPO='${REPO}' SHA='${SHA}' ACTOR='${ACTOR}' \
                GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}' GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}' \
                GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}' TELEGRAM_BOT_TOKEN='${TELEGRAM_BOT_TOKEN}' \
+               APP_ORIGIN='${APP_ORIGIN}' \
                bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/pckthscr
@@ -134,7 +138,8 @@ jobs:
             "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" \
             "GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}" \
             "GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}" \
-            "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}"; do
+            "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}" \
+            "APP_ORIGIN=${APP_ORIGIN}"; do
               key="${kv%%=*}"
               value="${kv#*=}"
               [ -z "${value}" ] && continue

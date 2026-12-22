@@ -1,9 +1,6 @@
-import { cookies } from "next/headers";
-import { sessionOptions } from "@/app/lib/auth/definitions";
-import { unsealData } from "iron-session";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import type { SessionData } from "@/app/lib/auth/types";
+import { getSession } from "@/app/actions/auth";
 import { SessionProvider } from "@/app/lib/auth/SessionContext";
 import Header from "./header";
 
@@ -12,28 +9,15 @@ interface ProtectedLayoutProps {
 }
 
 export default async function ProtectedLayout({ children }: ProtectedLayoutProps) {
-    const cookieStore = await cookies();
-    const sealed = cookieStore.get(sessionOptions.cookieName)?.value;
-
-    if (!sealed) {
-        redirect("/login");
-    }
-
-    let session: SessionData | null = null;
-    try {
-        session = await unsealData<SessionData>(sealed, {
-            password: sessionOptions.password,
-        });
-    } catch {
-        redirect("/login");
-    }
-
-    if (!session?.user) {
+    // Same gate as the pages below: getSession() re-validates the user against the DB
+    // and destroys the session for banned or deleted accounts.
+    const session = await getSession();
+    if (!session.isLoggedIn || !session.user?.userId) {
         redirect("/login");
     }
 
     return (
-        <SessionProvider user={session?.user}>
+        <SessionProvider user={session.user}>
             <Header />
             <main className="w-full" style={{ paddingTop: 64, minHeight: "100vh" }}>
                 {children}

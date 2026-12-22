@@ -50,6 +50,11 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # Public origin (scheme + host, no trailing path) used as the OAuth redirect
+      # allowlist. MUST be the public origin (https://pickthescore.app), NOT the
+      # container address — the app binds to 127.0.0.1:3000 and sits behind Caddy.
+      # Must stay consistent with GOOGLE_REDIRECT_URI's origin.
+      APP_ORIGIN: ${APP_ORIGIN:-https://pickthescore.app}
     # Expose ONLY to loopback — the host-level Caddy reaches us via 127.0.0.1:3000.
     # This prevents direct access to port 3000 from outside the server.
     ports:

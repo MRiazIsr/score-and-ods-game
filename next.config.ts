@@ -10,6 +10,17 @@ const nextConfig: NextConfig = {
     images: {
         remotePatterns: [new URL("https://crests.football-data.org/**")],
     },
+    // Sessions and OAuth state live in host-only cookies, so everything has to run on one host.
+    async redirects() {
+        return [
+            {
+                source: "/:path*",
+                has: [{ type: "host", value: "www.pickthescore.app" }],
+                destination: "https://pickthescore.app/:path*",
+                permanent: true,
+            },
+        ];
+    },
     async headers() {
         return [
             {

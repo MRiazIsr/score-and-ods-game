@@ -67,7 +67,6 @@ export async function saveMatchScore(
         const service = new CompetitionsService();
         await service.saveMatchScore(
             competitionId,
-            matchDay,
             matchId,
             { home: homeScore, away: awayScore },
             session.user.userId,

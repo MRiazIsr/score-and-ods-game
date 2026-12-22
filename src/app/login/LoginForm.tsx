@@ -54,8 +54,11 @@ export default function LoginForm() {
                 </div>
             }
         >
+            {/*
+              * Longer than the 5s default: these are instructions to act on ("try again"), not status chatter. Dismissible.
+              */}
             {oauthErrorMessage && (
-                <ErrorNotification error={oauthErrorMessage} />
+                <ErrorNotification error={oauthErrorMessage} duration={15000} />
             )}
 
             {state?.success === false && state?.message && (

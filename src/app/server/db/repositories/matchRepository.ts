@@ -99,6 +99,32 @@ export const matchRepository = {
         });
     },
 
+    async countByCompetitionSeason(
+        competitionId: number,
+        seasonId: string,
+    ): Promise<number> {
+        // Cheap replacement for loading a whole season just to read its length.
+        return prisma.match.count({ where: { competitionId, seasonId } });
+    },
+
+    async findUpcomingByCompetitionSeason(
+        competitionId: number,
+        seasonId: string,
+        limit = 4,
+    ): Promise<MatchWithTeams[]> {
+        return prisma.match.findMany({
+            where: {
+                competitionId,
+                seasonId,
+                status: { in: UPCOMING_STATUSES },
+                utcDate: { gte: new Date() },
+            },
+            include: { homeTeam: true, awayTeam: true },
+            orderBy: { utcDate: "asc" },
+            take: limit,
+        });
+    },
+
     async findUpcoming(limit = 10): Promise<MatchWithTeams[]> {
         return prisma.match.findMany({
             where: {
@@ -172,19 +198,6 @@ export const matchRepository = {
         );
     },
 
-    async findFinishedMatchesWithoutScoredPredictions(): Promise<Match[]> {
-        // Matches that are FINISHED AND have at least one prediction with NULL points_awarded.
-        // Used by fetcher to find what needs scoring.
-        return prisma.match.findMany({
-            where: {
-                status: "FINISHED",
-                homeScoreFt: { not: null },
-                awayScoreFt: { not: null },
-                predictions: { some: { pointsAwarded: null } },
-            },
-        });
-    },
-
     async getMatchdaysForCompetitionSeason(
         competitionId: number,
         seasonId: string,
@@ -242,29 +255,52 @@ export const matchRepository = {
     ): Promise<Map<number, MatchWithTeams[]>> {
         const result = new Map<number, MatchWithTeams[]>();
         if (teamIds.length === 0) return result;
+        for (const id of teamIds) result.set(id, []);
+        if (competitionIds.length === 0) return result;
+
+        // Rank each team's finished matches in the database (home and away sides
+        // unioned) and keep only the newest `limitPerTeam` per team, so we never
+        // pull a whole competition history over the wire just to trim it in JS.
+        const ranked = await prisma.$queryRaw<{ teamId: number; matchId: number }[]>`
+            SELECT "team_id" AS "teamId", "match_id" AS "matchId"
+            FROM (
+                SELECT
+                    "team_id",
+                    "match_id",
+                    ROW_NUMBER() OVER (
+                        PARTITION BY "team_id"
+                        ORDER BY "utc_date" DESC, "match_id" DESC
+                    ) AS "rn"
+                FROM (
+                    SELECT "home_team_id" AS "team_id", "id" AS "match_id", "utc_date"
+                    FROM "matches"
+                    WHERE "status" = 'FINISHED'
+                        AND "competition_id" IN (${Prisma.join(competitionIds)})
+                        AND "home_team_id" IN (${Prisma.join(teamIds)})
+                    UNION ALL
+                    SELECT "away_team_id" AS "team_id", "id" AS "match_id", "utc_date"
+                    FROM "matches"
+                    WHERE "status" = 'FINISHED'
+                        AND "competition_id" IN (${Prisma.join(competitionIds)})
+                        AND "away_team_id" IN (${Prisma.join(teamIds)})
+                ) AS "sides"
+            ) AS "ranked"
+            WHERE "rn" <= ${limitPerTeam}::bigint
+            ORDER BY "team_id" ASC, "rn" ASC
+        `;
+        if (ranked.length === 0) return result;
 
         const matches = await prisma.match.findMany({
-            where: {
-                status: "FINISHED",
-                competitionId: { in: competitionIds },
-                OR: [
-                    { homeTeamId: { in: teamIds } },
-                    { awayTeamId: { in: teamIds } },
-                ],
-            },
+            where: { id: { in: [...new Set(ranked.map((r) => r.matchId))] } },
             include: { homeTeam: true, awayTeam: true },
-            orderBy: { utcDate: "desc" },
         });
+        const byId = new Map(matches.map((m) => [m.id, m]));
 
-        const teamSet = new Set(teamIds);
-        for (const id of teamIds) result.set(id, []);
-
-        for (const m of matches) {
-            for (const id of [m.homeTeamId, m.awayTeamId]) {
-                if (!teamSet.has(id)) continue;
-                const list = result.get(id)!;
-                if (list.length < limitPerTeam) list.push(m);
-            }
+        // `ranked` already carries the per-team order (most recent first).
+        for (const row of ranked) {
+            const match = byId.get(row.matchId);
+            const list = result.get(row.teamId);
+            if (match && list) list.push(match);
         }
         return result;
     },

@@ -63,13 +63,5 @@ export function friendlyMessage(err: unknown, fallback = "Something went wrong. 
                 return fallback;
         }
     }
-    if (err instanceof Error) {
-        // Pass through explicit user-safe messages thrown by services.
-        // Service errors like "Match has already started" are intentionally user-facing.
-        const msg = err.message;
-        if (msg && msg.length < 200 && !msg.includes("prisma") && !msg.includes("PrismaClient")) {
-            return msg;
-        }
-    }
     return fallback;
 }
