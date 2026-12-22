@@ -83,12 +83,8 @@ COPY --from=builder --chown=app:app /app/node_modules/argon2 ./node_modules/argo
 COPY --from=builder --chown=app:app /app/node_modules/node-gyp-build ./node_modules/node-gyp-build
 COPY --from=builder --chown=app:app /app/node_modules/@phc ./node_modules/@phc
 
-# Bundled fetcher + its external dep `axios` (marked external by esbuild).
+# Bundled fetcher: esbuild inlines axios and its dependencies, so no node_modules are copied for it.
 COPY --from=builder --chown=app:app /app/dist ./dist
-COPY --from=builder --chown=app:app /app/node_modules/axios ./node_modules/axios
-COPY --from=builder --chown=app:app /app/node_modules/follow-redirects ./node_modules/follow-redirects
-COPY --from=builder --chown=app:app /app/node_modules/form-data ./node_modules/form-data
-COPY --from=builder --chown=app:app /app/node_modules/proxy-from-env ./node_modules/proxy-from-env
 
 COPY --from=builder --chown=app:app /app/package.json ./package.json
 
