@@ -2,33 +2,34 @@ import { z } from "zod";
 import type { SessionOptions } from "./types";
 import { getRequiredEnv } from "@/app/lib/helpers/envHeplper";
 
+/** Messages are keys of `auth.validation`: the action translates them with `fieldErrorsOf`. */
 export const SignUpFormSchema = z.object({
     tag: z
         .string()
         .trim()
-        .max(64, { message: "Tag must be 64 characters or fewer." })
+        .max(64, { message: "tagLong" })
         .optional()
         .or(z.literal("").transform(() => undefined)),
     email: z
         .string()
         .trim()
         .toLowerCase()
-        .email({ message: "Invalid email format." }),
+        .email({ message: "email" }),
     userName: z
         .string()
         .trim()
         .toLowerCase()
-        .min(2, { message: "Username must be at least 2 characters." })
-        .max(32, { message: "Username must be 32 characters or fewer." })
+        .min(2, { message: "usernameFormat" })
+        .max(32, { message: "usernameFormat" })
         .regex(/^[a-z0-9_]+$/, {
-            message: "Only lowercase letters, digits and underscore are allowed.",
+            message: "usernameFormat",
         }),
     password: z
         .string()
-        .min(8, { message: "Password must be at least 8 characters long." })
-        .regex(/[a-zA-Z]/, { message: "Must contain at least one letter." })
-        .regex(/[0-9]/, { message: "Must contain at least one number." })
-        .regex(/[^a-zA-Z0-9]/, { message: "Must contain at least one special character." }),
+        .min(8, { message: "passwordShort" })
+        .regex(/[a-zA-Z]/, { message: "passwordLetter" })
+        .regex(/[0-9]/, { message: "passwordDigit" })
+        .regex(/[^a-zA-Z0-9]/, { message: "passwordSymbol" }),
 });
 
 export const SignInFormSchema = z.object({
@@ -36,10 +37,10 @@ export const SignInFormSchema = z.object({
         .string()
         .trim()
         .toLowerCase()
-        .min(2, { message: "Username must be at least 2 characters." }),
+        .min(2, { message: "usernameShort" }),
     password: z
         .string()
-        .min(8, { message: "Password must be at least 8 characters long." }),
+        .min(8, { message: "passwordShort" }),
 });
 
 export const sessionOptions: SessionOptions = {
@@ -49,6 +50,15 @@ export const sessionOptions: SessionOptions = {
         secure: process.env.NODE_ENV === 'production',
     },
 };
+
+/** Every field's problems as translated text. */
+export function fieldErrorsOf<T>(error: z.ZodError<T>, t: (key: string) => string) {
+    const translated: { [K in keyof T]?: string[] } = {};
+    for (const [field, keys] of Object.entries(error.flatten().fieldErrors) as [keyof T, string[]][]) {
+        translated[field] = keys.map((key) => t(key));
+    }
+    return translated;
+}
 
 export type FormState =
     | {

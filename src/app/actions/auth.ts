@@ -4,12 +4,12 @@ import { getIronSession, IronSession } from "iron-session";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { FormState, SignInFormSchema, SignUpFormSchema, sessionOptions } from "@/app/lib/auth/definitions";
+import { FormState, SignInFormSchema, SignUpFormSchema, fieldErrorsOf, sessionOptions } from "@/app/lib/auth/definitions";
 import { EMPTY_SESSION_USER, SessionData } from "@/app/lib/auth/types";
 import { AuthService } from "@/app/server/services/auth/AuthService";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
-import { friendlyMessage, logError } from "@/app/lib/errors";
+import { logError } from "@/app/lib/errors";
 import { allowAuthAttempt } from "@/app/lib/auth/attempts";
 import { passwordFingerprint } from "@/app/lib/auth/resetToken";
 
@@ -158,7 +158,7 @@ export async function signUp(state: FormState, formData: FormData): Promise<Form
     const validatedFields = SignUpFormSchema.safeParse(formFields);
 
     if (!validatedFields.success) {
-        const fieldErrors = validatedFields.error.flatten().fieldErrors;
+        const fieldErrors = fieldErrorsOf(validatedFields.error, await getTranslations("auth.validation"));
         const cleanValues = {
             ...formFields,
             ...Object.keys(fieldErrors).reduce(
@@ -189,7 +189,7 @@ export async function signUp(state: FormState, formData: FormData): Promise<Form
         });
         const raw = err instanceof Error ? err.message : "";
         const key = localizeAuthError(raw);
-        const message = key ? t(key) : friendlyMessage(err, t("registrationFailed"));
+        const message = key ? t(key) : t("registrationFailed");
         return {
             success: false,
             message,
@@ -226,7 +226,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
         return {
             message: t("checkInputs"),
             success: false,
-            errors: validatedFields.error.flatten().fieldErrors,
+            errors: fieldErrorsOf(validatedFields.error, await getTranslations("auth.validation")),
         };
     }
 
@@ -242,7 +242,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
         logError("actions/auth.signIn", err, { userName: formFields.userName });
         const raw = err instanceof Error ? err.message : "";
         const key = localizeAuthError(raw);
-        const message = key ? t(key) : friendlyMessage(err, t("signInFailed"));
+        const message = key ? t(key) : t("signInFailed");
         return {
             success: false,
             message,

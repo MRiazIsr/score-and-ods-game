@@ -104,6 +104,13 @@
             "ignore": "If this wasn't you, do nothing: your password stays the same."
         },
         "validation": {
+            "email": "Check the email: it looks mistyped.",
+            "tagLong": "The tag can be up to 64 characters long.",
+            "usernameShort": "The username has at least 2 characters.",
+            "passwordShort": "The password needs at least 8 characters.",
+            "passwordLetter": "Add at least one letter to the password.",
+            "passwordDigit": "Add at least one digit to the password.",
+            "passwordSymbol": "Add at least one special symbol to the password, such as ! or #.",
             "checking": "Checking…",
             "usernameFormat": "Only lowercase letters, digits and underscore, 2–32 characters.",
             "usernameTaken": "This username is already taken.",
