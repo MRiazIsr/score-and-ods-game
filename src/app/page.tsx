@@ -321,7 +321,7 @@ export default function Landing() {
                     className="flex items-center justify-between"
                 >
                     <span className="font-mono" style={{ fontSize: 11, color: "var(--on-fill-55)" }}>
-                        {t("landing.embedCode")}
+                        {t.raw("landing.embedCode")}
                     </span>
                     <button type="button" style={{ fontSize: 11, fontWeight: 700, color: "var(--error-line)", background: "transparent", border: "none" }}>
                         {t("action.copy")}
