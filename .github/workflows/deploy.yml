@@ -13,9 +13,6 @@ concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: '20'
-
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
@@ -155,7 +152,7 @@ jobs:
           systemctl daemon-reload
 
           # 5. Pull + (re)start containers.
-          docker compose pull app
+          docker compose pull
           docker compose up -d postgres
           docker compose up -d app
 
