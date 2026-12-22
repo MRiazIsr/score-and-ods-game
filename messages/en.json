@@ -326,7 +326,15 @@
         "noRecentForm": "No recent form",
         "updatePickShort": "Update · {home}–{away}",
         "updatePickLong": "Update pick · {home}–{away}",
-        "lockInScore": "Lock in {home}–{away}"
+        "lockInScore": "Lock in {home}–{away}",
+        "noPick": "You did not make a pick for this match.",
+        "save": {
+            "saved": "Pick saved.",
+            "signIn": "Sign in to save your pick.",
+            "invalid": "Scores must be between 0 and 99.",
+            "started": "The match has already started — picks are closed.",
+            "failed": "Could not save your pick. Please try again."
+        }
     },
     "sport": {
         "football": "⚽ Football",

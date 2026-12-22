@@ -119,13 +119,14 @@ export const predictionRepository = {
 
     /**
      * Scoreboard rows: (userId, username, totals + breakdowns) for a competition.
+     * Without `seasonId` covers every season, `kickoff` narrows by match date.
      * Computed on-the-fly for correctness; `points_awarded` is already cached.
      * Breakdowns (exact/goalDiff/outcome) computed via ScoringService.breakdown from
      * predicted+actual scores since we store only pointsAwarded.
      */
     async findScoreboardRows(
         competitionId: number,
-        seasonId: string,
+        { seasonId, kickoff }: { seasonId?: string; kickoff?: { gte: Date; lt: Date } },
     ): Promise<
         Array<{
             userId: string;
@@ -139,6 +140,7 @@ export const predictionRepository = {
                 match: {
                     competitionId,
                     seasonId,
+                    utcDate: kickoff,
                     status: "FINISHED",
                     homeScoreFt: { not: null },
                     awayScoreFt: { not: null },

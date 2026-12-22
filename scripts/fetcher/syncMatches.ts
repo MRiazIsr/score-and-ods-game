@@ -7,10 +7,14 @@ import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 
-function normalizeStatus(s: string): MatchStatus {
+export function normalizeStatus(s: string): MatchStatus {
     const upper = s.toUpperCase();
     if (upper === "CANCELLED") return MatchStatus.CANCELED;
-    if (upper === "LIVE") return MatchStatus.IN_PLAY;
+    if (upper === "LIVE" || upper === "EXTRA_TIME" || upper === "PENALTY_SHOOTOUT") {
+        return MatchStatus.IN_PLAY;
+    }
+    // Result set by the league (e.g. a 3:0 forfeit): it is final, so it is scored like any other.
+    if (upper === "AWARDED") return MatchStatus.FINISHED;
     if ((Object.values(MatchStatus) as string[]).includes(upper)) {
         return upper as MatchStatus;
     }

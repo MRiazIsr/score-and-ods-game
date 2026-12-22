@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Competition, ScoreBoardData } from "@/app/server/modules/competitions/types";
+import { Competition, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import { Chip } from "@/app/client/components/stadium/Chip";
@@ -14,8 +14,6 @@ interface ScoreboardClientProps {
     currentUserId?: string;
 }
 
-type TimeFilter = "week" | "season" | "all";
-
 export default function ScoreBoardClient({
     competitions,
     defaultCompetitionId,
@@ -26,7 +24,7 @@ export default function ScoreBoardClient({
     const [scoreBoardData, setScoreBoardData] = useState<ScoreBoardData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [timeFilter, setTimeFilter] = useState<TimeFilter>("season");
+    const [timeFilter, setTimeFilter] = useState<ScoreBoardPeriod>("season");
 
     useEffect(() => {
         let cancelled = false;
@@ -34,7 +32,7 @@ export default function ScoreBoardClient({
             try {
                 setLoading(true);
                 setError(null);
-                const data = await getScoreBoardData(selectedCompetitionId);
+                const data = await getScoreBoardData(selectedCompetitionId, timeFilter);
                 if (!cancelled) setScoreBoardData(data);
             } catch (err) {
                 console.error("Error fetching scoreboard data:", err);
@@ -47,7 +45,7 @@ export default function ScoreBoardClient({
         return () => {
             cancelled = true;
         };
-    }, [selectedCompetitionId, t]);
+    }, [selectedCompetitionId, timeFilter, t]);
 
     return (
         <div style={{ display: "grid", gap: 24 }}>

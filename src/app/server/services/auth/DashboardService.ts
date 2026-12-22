@@ -4,6 +4,7 @@ import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { CompetitionsService, type TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
+import { currentIsoWeek } from "@/app/server/services/isoWeek";
 import type { Match } from "@/app/server/modules/competitions/types";
 
 export interface UserStats {
@@ -18,15 +19,6 @@ export interface DashboardFeed {
     upcoming: Match[];
     settled: Match[];
     formByTeam: Record<number, TeamFormResult[]>;
-}
-
-function currentIsoWeek(now: Date = new Date()): { start: Date; end: Date } {
-    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const shift = (start.getUTCDay() + 6) % 7; // Monday = 0
-    start.setUTCDate(start.getUTCDate() - shift);
-    const end = new Date(start);
-    end.setUTCDate(start.getUTCDate() + 7);
-    return { start, end };
 }
 
 export class DashboardService {

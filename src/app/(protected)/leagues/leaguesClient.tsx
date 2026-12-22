@@ -29,7 +29,8 @@ function useFormatKickoff() {
     return (utcDate: string) => {
         const d = new Date(utcDate);
         return d.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-GB", {
-            weekday: "short",
+            day: "numeric",
+            month: "short",
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
@@ -443,7 +444,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                 style={{
                                     fontSize: 10,
                                     color: "var(--ink2)",
-                                    width: 76,
+                                    width: 100,
                                     fontWeight: 600,
                                     letterSpacing: 0.3,
                                     flexShrink: 0,

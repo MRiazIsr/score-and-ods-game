@@ -38,7 +38,13 @@ export default async function LeaguesPage() {
         const allMatches = await matchRepository.findByCompetitionSeason(cid, comp.activeSeason.id);
 
         const scheduledDb = allMatches
-            .filter((m) => UPCOMING_STATUSES.has(m.status) && !!m.homeTeam?.name && !!m.awayTeam?.name)
+            .filter(
+                (m) =>
+                    UPCOMING_STATUSES.has(m.status) &&
+                    m.utcDate > new Date() &&
+                    !!m.homeTeam?.name &&
+                    !!m.awayTeam?.name,
+            )
             .sort((a, b) => a.utcDate.getTime() - b.utcDate.getTime())
             .slice(0, 4);
 

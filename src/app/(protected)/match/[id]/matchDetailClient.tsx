@@ -12,6 +12,7 @@ import { Stepper } from "@/app/client/components/stadium/Stepper";
 import { FormRibbon, type FormResult } from "@/app/client/components/stadium/FormRibbon";
 import { CrowdBars } from "@/app/client/components/stadium/CrowdBars";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { saveMatchScore } from "@/app/actions/matches";
 import { SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
 
@@ -86,7 +87,8 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const [h, setH] = useState(initialH);
     const [a, setA] = useState(initialA);
 
-    const locked = match.status !== "SCHEDULED" && match.status !== "TIMED";
+    const locked = !isPredictionOpen(match);
+    const hasPick = !!match.predictedScore?.isPredicted;
 
     const [state, formAction, pending] = useActionState(saveMatchScore, undefined);
 
@@ -208,20 +210,26 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                         {t("match.yourPrediction")}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:gap-5">
-                        <Stepper
-                            value={h}
-                            onChange={setH}
-                            label={match.homeTeam.tla || match.homeTeam.name || t("match.home")}
-                            disabled={locked}
-                        />
-                        <Stepper
-                            value={a}
-                            onChange={setA}
-                            label={match.awayTeam.tla || match.awayTeam.name || t("match.away")}
-                            disabled={locked}
-                        />
-                    </div>
+                    {locked && !hasPick ? (
+                        <div style={{ fontSize: 12, color: "var(--ink2)", textAlign: "center" }}>
+                            {t("match.noPick")}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+                            <Stepper
+                                value={h}
+                                onChange={setH}
+                                label={match.homeTeam.tla || match.homeTeam.name || t("match.home")}
+                                disabled={locked}
+                            />
+                            <Stepper
+                                value={a}
+                                onChange={setA}
+                                label={match.awayTeam.tla || match.awayTeam.name || t("match.away")}
+                                disabled={locked}
+                            />
+                        </div>
+                    )}
 
                     {!locked && (
                         <div

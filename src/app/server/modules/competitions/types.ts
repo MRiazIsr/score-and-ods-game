@@ -113,6 +113,8 @@ export interface ScoreBoardEntry {
     points: number;
 }
 
+export type ScoreBoardPeriod = "week" | "season" | "all";
+
 export interface ScoreBoardData {
     competitionId: number;
     competitionName: string;
