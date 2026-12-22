@@ -17,7 +17,7 @@ import {
 import { EMPTY_SESSION_USER, SessionData } from "@/app/lib/auth/types";
 import { NEXT_PARAM, safeNextPath } from "@/app/lib/auth/nextPath";
 import { openSession } from "@/app/lib/auth/openSession";
-import { isSessionCurrent } from "@/app/lib/auth/sessionVersion";
+import { refreshSession } from "@/app/lib/auth/sessionVersion";
 import { AuthService } from "@/app/server/services/auth/AuthService";
 import { PasswordResetService } from "@/app/server/services/auth/PasswordResetService";
 import { passwordResetMail } from "@/app/server/services/passwordResetMail";
@@ -135,8 +135,7 @@ export async function getSession(): Promise<IronSession<SessionData>> {
     try {
         const user = await userRepository.findById(userId);
         // Answered: the user is gone, banned, or signed out everywhere → revoke the session now.
-        revoke = !isSessionCurrent(user, session.sessionVersion);
-        session.needsUsername = user?.usernameChosenAt === null;
+        revoke = !refreshSession(session, user);
     } catch (err) {
         // Unanswered: the lookup itself failed. Deliberate availability trade-off —
         // a DB blip must not sign every user out, so the session is kept even though
@@ -219,12 +218,13 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
 
     const identifier = formData.get(FormFieldsKeysEntity.signInGroup.IDENTIFIER)?.toString() ?? "";
     const password = formData.get(FormFieldsKeysEntity.signInGroup.PASSWORD)?.toString() ?? "";
+    const values = { identifier };
 
     // Metered before any validation or argon2 verify, and regardless of outcome: a
     // successful attempt must consume budget too, otherwise an attacker with one
     // working account could enumerate the rest at will.
     if (!(await allowAuthAttempt("signIn", SIGN_IN_RATE_LIMIT, SIGN_IN_RATE_WINDOW_MS, identifier))) {
-        return { success: false, message: t("tooManyAttempts") };
+        return { success: false, message: t("tooManyAttempts"), values };
     }
 
     const validatedFields = SignInFormSchema.safeParse({ identifier, password });
@@ -233,6 +233,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
             success: false,
             message: t("checkInputs"),
             errors: await translateFieldErrors(validatedFields.error.flatten().fieldErrors),
+            values,
         };
     }
 
@@ -241,7 +242,7 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
     } catch (err) {
         logError("actions/auth.signIn", err, { identifier });
         const key = localizeAuthError(err instanceof Error ? err.message : "");
-        return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")) };
+        return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")), values };
     }
 
     redirect(nextOf(formData));

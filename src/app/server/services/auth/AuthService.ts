@@ -1,7 +1,7 @@
 import argon2 from "argon2";
-import type { User } from "@prisma/client";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { isUniqueViolation } from "@/app/lib/errors";
+import { signedInAs } from "@/app/lib/auth/signedInAs";
 import type { SignedIn, SignInInput, SignUpInput } from "@/app/lib/auth/types";
 
 const EMAIL_TAKEN = "User with this email already exists";
@@ -16,19 +16,6 @@ export interface GoogleSignInInput {
     emailVerified: boolean;
     /** Seed for the generated username. */
     usernameHint: string;
-}
-
-export function signedInAs(user: User): SignedIn {
-    return {
-        sessionUser: {
-            userId: user.id,
-            userName: user.username,
-            tag: user.tag,
-            email: user.email,
-            isAdmin: user.isAdmin,
-        },
-        sessionVersion: user.sessionVersion,
-    };
 }
 
 export class AuthService {

@@ -2,12 +2,12 @@ import argon2 from "argon2";
 import { createHash, randomBytes } from "node:crypto";
 import type { User } from "@prisma/client";
 import { logError } from "@/app/lib/errors";
+import { signedInAs } from "@/app/lib/auth/signedInAs";
 import type { SignedIn } from "@/app/lib/auth/types";
 import { publicUrl } from "@/app/lib/oauth/url";
 import { passwordResetRepository } from "@/app/server/db/repositories/passwordResetRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { sendMail, type Mail } from "@/app/server/services/mail";
-import { signedInAs } from "@/app/server/services/auth/AuthService";
 
 const HOUR_MS = 60 * 60_000;
 const LINK_LIFETIME_MS = HOUR_MS;

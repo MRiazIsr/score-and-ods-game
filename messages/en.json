@@ -108,7 +108,9 @@
             "headlineItalic": "we call you?",
             "sub": "Other players will see this name. You cannot change it later.",
             "username": "Username",
-            "submit": "Start playing"
+            "submit": "Start playing",
+            "wrongAccount": "Wrong account?",
+            "signOut": "Sign out"
         },
         "forgot": {
             "eyebrow": "Recovery",

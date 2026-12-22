@@ -7,7 +7,7 @@ import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import type { Match } from "@/app/server/modules/competitions/types";
-import { getSession } from "@/app/actions/auth";
+import { requireUser } from "@/app/lib/auth/requireUser";
 import { logError } from "@/app/lib/errors";
 import MatchDetailClient from "./matchDetailClient";
 
@@ -32,9 +32,7 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
     const matchId = Number(id);
     if (Number.isNaN(matchId)) notFound();
 
-    const session = await getSession();
-    const userId = session.user?.userId;
-    if (!userId) notFound();
+    const { userId } = (await requireUser()).user;
 
     const competitionsService = new CompetitionsService();
     const found = await competitionsService.findMatchById(matchId, CompetitionsEntity.competitionsIdArray);

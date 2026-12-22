@@ -1,12 +1,11 @@
-import { redirect, notFound } from 'next/navigation';
-import { getSession } from '@/app/actions/auth';
+import { notFound } from 'next/navigation';
+import { requireUser } from "@/app/lib/auth/requireUser";
 import MatchesClient from './matchesClient';
 import { getAllMatchTabs, getCompetitionData } from "@/app/actions/competitions";
 
 export default async function CompetitionPage({ params }: {params: Promise<{ id: string }>}) {
     const { id } = await params;
-    const session = await getSession();
-    if (!session?.isLoggedIn) redirect('/login');
+    await requireUser();
 
     const competitionId = Number(id);
     if (Number.isNaN(competitionId)) notFound();

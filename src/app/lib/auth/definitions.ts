@@ -45,6 +45,7 @@ export type FormState =
         /** What the form shows again after a failed submit. Never a password. */
         values?: {
             email?: string;
+            identifier?: string;
             userName?: string;
         };
         message?: string;

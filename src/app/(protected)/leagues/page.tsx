@@ -1,10 +1,9 @@
-import { redirect } from "next/navigation";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
-import { getSession } from "@/app/actions/auth";
+import { requireUser } from "@/app/lib/auth/requireUser";
 import LeaguesClient, { type LeagueSummary } from "./leaguesClient";
 import type { Match } from "@/app/server/modules/competitions/types";
 
@@ -75,8 +74,7 @@ async function buildLeagueSummary(cid: number, userId: string): Promise<LeagueSu
 }
 
 export default async function LeaguesPage() {
-    const session = await getSession();
-    if (!session.isLoggedIn || !session.user?.userId) redirect("/login");
+    const session = await requireUser();
 
     const userId = session.user.userId;
 

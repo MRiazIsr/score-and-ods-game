@@ -79,6 +79,7 @@ export default function LoginForm() {
                     type="text"
                     label={t("fields.identifier")}
                     placeHolder={t("fields.identifierPlaceholder")}
+                    value={state?.values?.identifier}
                     autoComplete="username"
                     required
                     error={state?.errors?.identifier}
