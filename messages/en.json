@@ -33,6 +33,7 @@
             "submit": "Sign in",
             "newHere": "New here?",
             "createAccount": "Create account",
+            "forgotPassword": "Forgot password?",
             "linkLogIn": "Log in",
             "fields": {
                 "userName": "Username",
@@ -55,7 +56,7 @@
             "fields": {
                 "email": "Email",
                 "emailPlaceholder": "you@example.com",
-                "emailHint": "Other players never see it. Later you'll be able to use it to recover your password.",
+                "emailHint": "Other players never see it. You'll need it to recover your password.",
                 "userName": "Username",
                 "userNamePlaceholder": "nickname",
                 "userNameHint": "How other players will see you. Lowercase letters, digits and underscore, unique.",
@@ -66,6 +67,41 @@
                 "password": "Password",
                 "passwordHint": "At least 8 characters: a letter, a digit and a special symbol."
             }
+        },
+        "forgot": {
+            "eyebrow": "Account access",
+            "headlineBlue": "Forgot your",
+            "headlineItalic": "password?",
+            "sub": "Enter the email you signed up with. We'll send a link to set a new password.",
+            "email": "Email",
+            "hint": "Signed up with Google? Just continue with Google again.",
+            "submit": "Send the link",
+            "invalidEmail": "Check the email: it looks mistyped.",
+            "unavailable": "Password recovery is unavailable right now.",
+            "sentTitle": "Check your inbox",
+            "sentText": "If there is an account for {email}, the letter will arrive in a few minutes. The link works for 1 hour. Can't find it? Look in Spam.",
+            "backToLogin": "← Back to sign in"
+        },
+        "reset": {
+            "eyebrow": "Account access",
+            "headlineBlue": "New",
+            "headlineItalic": "password.",
+            "sub": "Choose a new password for @{userName}. You'll need to sign in again on other devices.",
+            "password": "New password",
+            "passwordRules": "At least 8 characters: a letter, a digit and a special symbol.",
+            "submit": "Save and sign in",
+            "failed": "Couldn't save the password. Please try again.",
+            "expiredBlue": "This link",
+            "expiredItalic": "has expired.",
+            "expiredText": "It works for 1 hour and only once. Request a new one, it's quick.",
+            "requestNew": "Send a new link"
+        },
+        "resetMail": {
+            "subject": "New password for Pick The Score",
+            "intro": "You asked to set a new password for the account @{userName} on Pick The Score.",
+            "button": "Set a new password",
+            "expires": "The link works for 1 hour and only once.",
+            "ignore": "If this wasn't you, do nothing: your password stays the same."
         },
         "validation": {
             "checking": "Checking…",

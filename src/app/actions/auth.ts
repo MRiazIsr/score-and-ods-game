@@ -1,7 +1,7 @@
 "use server";
 
 import { getIronSession, IronSession } from "iron-session";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FormState, SignInFormSchema, SignUpFormSchema, sessionOptions } from "@/app/lib/auth/definitions";
@@ -10,7 +10,8 @@ import { AuthService } from "@/app/server/services/auth/AuthService";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 import { friendlyMessage, logError } from "@/app/lib/errors";
-import { UNKNOWN_IP, clientIpFromHeaders, consumeRateLimit } from "@/app/lib/rateLimit";
+import { allowAuthAttempt } from "@/app/lib/auth/attempts";
+import { passwordFingerprint } from "@/app/lib/auth/resetToken";
 
 /**
  * Per-IP budget for sign-in. This is the account-enumeration surface: the action
@@ -31,33 +32,6 @@ const SIGN_IN_RATE_WINDOW_MS = 60_000;
  */
 const SIGN_UP_RATE_LIMIT = 10;
 const SIGN_UP_RATE_WINDOW_MS = 600_000;
-
-/**
- * Meter one credential attempt against the caller's IP.
- *
- * Server actions get no Request object, so the incoming headers come from
- * next/headers instead. Keys are namespaced per action: a burned sign-in budget
- * must not lock a visitor out of sign-up, or vice versa.
- *
- * When no forwarded header is present the derived IP is a single shared constant —
- * every header-less caller lands in one bucket, so a handful of attempts would lock
- * out everyone else in that state (all of `next dev`, and production too if a request
- * ever reaches the container without passing through Caddy). Fall back to the submitted
- * username there: it still caps guessing against any one account, without letting one
- * visitor spend another's budget. Someone able to strip headers can already forge them,
- * so this trades no real protection away.
- */
-async function allowAuthAttempt(
-    action: "signIn" | "signUp",
-    limit: number,
-    windowMs: number,
-    subject: string,
-): Promise<boolean> {
-    const requestHeaders = await headers();
-    const ip = clientIpFromHeaders(requestHeaders);
-    const scope = ip === UNKNOWN_IP ? `user:${subject.trim().toLowerCase() || UNKNOWN_IP}` : ip;
-    return consumeRateLimit(`auth:${action}:${scope}`, limit, windowMs).allowed;
-}
 
 /**
  * Next's ReadonlyRequestCookiesError is internal and not exported for `instanceof`,
@@ -120,7 +94,11 @@ export async function getSession(): Promise<IronSession<SessionData>> {
     try {
         const user = await userRepository.findById(userId);
         // Answered: the user is gone (deleted) or banned → revoke the session now.
-        revoke = !user || user.isBanned;
+        // So is a session opened with a password that has been replaced since. Sessions from
+        // before the fingerprint existed have none and run until their cookie expires.
+        const opened = session.user.passwordFingerprint;
+        revoke = !user || user.isBanned
+            || (opened !== undefined && opened !== passwordFingerprint(user.passwordHash));
     } catch (err) {
         // Unanswered: the lookup itself failed. Deliberate availability trade-off —
         // a DB blip must not sign every user out, so the session is kept even though

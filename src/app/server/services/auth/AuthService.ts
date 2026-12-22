@@ -1,6 +1,8 @@
 import argon2 from "argon2";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
+import { isResetTokenValid, passwordFingerprint, resetTokenUserId } from "@/app/lib/auth/resetToken";
+import type { User } from "@prisma/client";
 import type { SessionUser, SignInInput, SignUpInput } from "@/app/lib/auth/types";
 
 export type OAuthProvider = "google" | "telegram";
@@ -15,19 +17,14 @@ export interface OAuthUpsertInput {
     usernameHint?: string;
 }
 
-function sessionUserOf(user: {
-    id: string;
-    username: string;
-    tag: string | null;
-    email: string | null;
-    isAdmin: boolean;
-}): SessionUser {
+function sessionUserOf(user: User): SessionUser {
     return {
         userId: user.id,
         userName: user.username,
         tag: user.tag,
         email: user.email,
         isAdmin: user.isAdmin,
+        passwordFingerprint: passwordFingerprint(user.passwordHash),
     };
 }
 
@@ -83,8 +80,7 @@ export class AuthService {
             const byEmail = await userRepository.findByEmail(email);
             if (byEmail) {
                 if (byEmail.isBanned) throw new Error("Account suspended");
-                await userRepository.linkGoogleId(byEmail, providerId);
-                return sessionUserOf({ ...byEmail, email: byEmail.email });
+                return sessionUserOf(await userRepository.linkGoogleId(byEmail, providerId));
             }
         }
 
@@ -97,6 +93,22 @@ export class AuthService {
             telegramId: provider === "telegram" ? providerId : undefined,
         });
         return sessionUserOf(created);
+    }
+
+    /** The account a reset link is still good for, or null when it is used, expired or forged. */
+    async findResetUser(token: string): Promise<User | null> {
+        const id = resetTokenUserId(token);
+        const user = id ? await userRepository.findById(id) : null;
+        return user && !user.isBanned && isResetTokenValid(token, user) ? user : null;
+    }
+
+    /** Null when the link is no longer good. */
+    async resetPassword(token: string, password: string): Promise<SessionUser | null> {
+        const user = await this.findResetUser(token);
+        if (!user) return null;
+        const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+        const changed = await userRepository.replacePassword(user, passwordHash);
+        return changed ? sessionUserOf({ ...user, passwordHash }) : null;
     }
 
     async signIn(

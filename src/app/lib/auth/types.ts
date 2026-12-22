@@ -4,6 +4,8 @@ export type SessionUser = {
     tag: string | null;
     email: string | null;
     isAdmin: boolean;
+    /** Which password the session was opened with; a password change closes it. */
+    passwordFingerprint?: string;
 };
 
 export type SessionData = {

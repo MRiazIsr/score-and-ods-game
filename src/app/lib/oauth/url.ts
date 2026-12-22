@@ -93,6 +93,12 @@ function appOriginOf(): AppOrigin {
     }
 }
 
+/** The configured public origin, e.g. `https://pickthescore.app`, or null when it is not usable. */
+export function publicOrigin(): string | null {
+    const appOrigin = appOriginOf();
+    return appOrigin.kind === "set" ? appOrigin.origin.origin : null;
+}
+
 /**
  * Scheme for the reconstructed URL, constrained to http/https.
  *
