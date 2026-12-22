@@ -188,7 +188,7 @@ function LeagueTile({
     const { competition } = league;
 
     const face = (active: boolean): React.CSSProperties => ({
-        background: active ? "var(--ink)" : "var(--card)",
+        background: active ? "var(--dark-fill)" : "var(--card)",
         color: active ? "var(--on-fill)" : "var(--ink)",
         border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
         borderRadius: 8,
@@ -218,8 +218,8 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                         width: 38,
                         height: 38,
                         borderRadius: 4,
-                        background: "var(--paper)",
-                        color: "var(--ink)",
+                        background: "var(--plate)",
+                        color: "var(--plate-ink)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -322,7 +322,8 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         width: 60,
                         height: 60,
                         borderRadius: 6,
-                        background: "var(--paper)",
+                        background: "var(--plate)",
+                        color: "var(--plate-ink)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -372,7 +373,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     className="uppercase"
                     style={{
                         padding: "9px 16px",
-                        background: "var(--brand)",
+                        background: "var(--brand-fill)",
                         color: "var(--on-fill)",
                         border: "none",
                         borderRadius: 4,

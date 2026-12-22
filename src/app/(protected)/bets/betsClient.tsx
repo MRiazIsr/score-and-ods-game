@@ -147,7 +147,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                                 onClick={() => setTab(id)}
                                 style={{
                                     padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 4, border: "none", cursor: "pointer",
-                                    background: id === tab ? "var(--brand-ink)" : "transparent",
+                                    background: id === tab ? "var(--red-fill)" : "transparent",
                                     color: id === tab ? "var(--on-fill)" : "var(--ink2)",
                                 }}
                             >
@@ -210,7 +210,7 @@ function Empty({ text }: { text: string }) {
 function TeamName({ team }: { team: BetTeam }) {
     return (
         <span className="flex items-center gap-2" style={{ fontSize: 14, fontWeight: 600, minWidth: 0 }}>
-            {team.crest && <Image src={team.crest} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain" }} />}
+            {team.crest && <Image src={team.crest} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain", background: "var(--plate-bare)", borderRadius: 4 }} />}
             <span className="truncate">{team.name}</span>
         </span>
     );
@@ -238,7 +238,7 @@ function MatchRow({ match, selected, onPick }: { match: BetMatch; selected?: Bet
                             onClick={() => onPick(pick)}
                             style={{
                                 padding: "8px 6px", borderRadius: 6, cursor: "pointer", lineHeight: 1.3,
-                                background: active ? "var(--brand)" : "var(--paper)",
+                                background: active ? "var(--brand-fill)" : "var(--paper)",
                                 color: active ? "var(--on-fill)" : "var(--ink)",
                                 border: `1px solid ${active ? "var(--brand)" : "var(--line)"}`,
                             }}
@@ -289,7 +289,7 @@ function SlipPanel({
         });
 
     const button = { padding: "11px 14px", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer", width: "100%" } as const;
-    const primary = { ...button, background: "var(--brand-ink)", color: "var(--on-fill)", border: "none" };
+    const primary = { ...button, background: "var(--red-fill)", color: "var(--on-fill)", border: "none" };
 
     return (
         <aside ref={panelRef} tabIndex={-1} aria-label={t("slip.title")} className="lg:sticky" style={{ ...card, padding: 16, top: 72, display: "grid", gap: 12 }}>

@@ -20,7 +20,7 @@ export function NotFoundMessage({ homeHref }: { homeHref: string }) {
                 style={{
                     marginTop: 24,
                     padding: "13px 22px",
-                    background: "var(--brand-ink)",
+                    background: "var(--red-fill)",
                     color: "var(--on-fill)",
                     borderRadius: 6,
                     fontSize: 14,

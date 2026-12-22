@@ -54,7 +54,7 @@ export function LanguageSwitcher() {
                             letterSpacing: 0.5,
                             borderRadius: 999,
                             border: "none",
-                            background: active ? "var(--brand)" : "transparent",
+                            background: active ? "var(--brand-fill)" : "transparent",
                             color: active ? "var(--on-fill)" : "var(--ink2)",
                             cursor: pending ? "wait" : "pointer",
                             textTransform: "uppercase",

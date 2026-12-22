@@ -7,7 +7,7 @@ interface LogoProps {
 }
 
 export function AppLogo({ size = 28, label = "Pick The Score", tone = "brand" }: LogoProps) {
-    const fill = tone === "brand" ? "var(--brand-ink)" : "var(--ink)";
+    const fill = tone === "brand" ? "var(--red-fill)" : "var(--dark-fill)";
     const markStyle: CSSProperties = {
         width: size,
         height: size,

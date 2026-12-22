@@ -90,7 +90,7 @@ export function HeroGallery() {
                         href={f.ctaPrimary.href}
                         style={{
                             padding: "13px 22px",
-                            background: "var(--brand-ink)",
+                            background: "var(--red-fill)",
                             color: "var(--on-fill)",
                             borderRadius: 6,
                             fontSize: 14,

@@ -135,13 +135,9 @@ export function AuthPreviewPanel() {
                                                 borderRadius: 3,
                                                 fontSize: 9,
                                                 fontWeight: 700,
-                                                color: "var(--on-fill)",
+                                                color: r === "W" ? "var(--win-ink)" : r === "D" ? "var(--ink2)" : "var(--loss-ink)",
                                                 background:
-                                                    r === "W"
-                                                        ? "var(--win)"
-                                                        : r === "D"
-                                                        ? "var(--draw-strong)"
-                                                        : "var(--danger)",
+                                                    r === "W" ? "var(--win-soft)" : r === "D" ? "var(--line)" : "var(--loss-soft)",
                                             }}
                                         >
                                             {tMatch(`result.${r}`)}

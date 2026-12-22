@@ -140,7 +140,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                     <div
                         className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px] flex-shrink-0"
                         style={{
-                            background: "var(--card)",
+                            background: "var(--plate-raised)",
                             border: "1px solid var(--line)",
                             borderRadius: 12,
                         }}
@@ -237,9 +237,9 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             let color: string;
                             let borderColor: string;
                             if (isSelected) {
-                                bg = "var(--brand)";
+                                bg = "var(--brand-fill)";
                                 color = "var(--on-fill)";
-                                borderColor = "var(--brand)";
+                                borderColor = "var(--brand-fill)";
                             } else if (isPlayed) {
                                 bg = "var(--line)";
                                 color = "var(--ink2)";

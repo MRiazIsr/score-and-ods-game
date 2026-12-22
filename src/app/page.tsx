@@ -4,6 +4,7 @@ import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { HeroGallery } from "@/app/client/components/stadium/HeroGallery";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
+import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 
 export default function Landing() {
     const t = useTranslations();
@@ -47,7 +48,7 @@ export default function Landing() {
                         className="hidden sm:inline-flex items-center rounded"
                         style={{
                             padding: "8px 16px",
-                            background: "var(--brand-ink)",
+                            background: "var(--red-fill)",
                             color: "var(--on-fill)",
                             fontSize: 14,
                             fontWeight: 600,
@@ -110,7 +111,7 @@ export default function Landing() {
                                         width: 34,
                                         height: 34,
                                         borderRadius: 6,
-                                        background: "var(--brand-ink)",
+                                        background: "var(--red-fill)",
                                         color: "var(--on-fill)",
                                         fontWeight: 800,
                                         fontSize: 14,
@@ -162,13 +163,13 @@ export default function Landing() {
                 {/* 02 · Export anywhere */}
                 <div
                     className="relative overflow-hidden"
-                    style={{ background: "var(--ink)", color: "var(--on-fill)", borderRadius: 12, padding: "26px 26px 0" }}
+                    style={{ background: "var(--dark-fill)", color: "var(--on-fill)", borderRadius: 12, padding: "26px 26px 0" }}
                 >
                     <div
                         className="inline-flex items-center gap-2 uppercase"
-                        style={{ fontSize: 12, fontWeight: 700, color: "var(--error-line)", letterSpacing: 0.6 }}
+                        style={{ fontSize: 12, fontWeight: 700, color: "var(--on-fill-red)", letterSpacing: 0.6 }}
                     >
-                        <span style={{ width: 18, height: 2, background: "var(--error-line)" }} /> {t("landing.feature2.label")}
+                        <span style={{ width: 18, height: 2, background: "var(--on-fill-red)" }} /> {t("landing.feature2.label")}
                     </div>
                     <h2
                         className="font-display"
@@ -179,7 +180,7 @@ export default function Landing() {
                             .map((line, i, arr) => (
                                 <span key={i}>
                                     {i === arr.length - 1 ? (
-                                        <span style={{ color: "var(--error-line)" }}>{line}</span>
+                                        <span style={{ color: "var(--on-fill-red)" }}>{line}</span>
                                     ) : (
                                         <>
                                             {line}
@@ -305,7 +306,7 @@ export default function Landing() {
                         href="/signup"
                         style={{
                             padding: "14px 24px",
-                            background: "var(--brand-ink)",
+                            background: "var(--red-fill)",
                             color: "var(--on-fill)",
                             borderRadius: 6,
                             fontSize: 14,
@@ -387,7 +388,10 @@ export default function Landing() {
             <footer className="border-t border-line text-ink2" style={{ padding: "24px 32px" }}>
                 <div className="mx-auto flex items-center justify-between" style={{ maxWidth: 1080, fontSize: 12 }}>
                     <span>{t("footer.copyright")}</span>
-                    <span className="font-mono">{t("footer.domain")}</span>
+                    <div className="flex items-center gap-2">
+                        <span className="font-mono">{t("footer.domain")}</span>
+                        <ThemeToggle />
+                    </div>
                 </div>
             </footer>
         </div>

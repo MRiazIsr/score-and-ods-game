@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
+import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 
 function useNavItems() {
     const t = useTranslations("nav");
@@ -90,6 +91,7 @@ export default function Header() {
 
                 {/* right: avatar + sign out */}
                 <div className="hidden items-center gap-3 md:flex">
+                    <ThemeToggle />
                     <LanguageSwitcher />
                     <div className="hidden whitespace-nowrap text-right text-ink2 lg:block" style={{ fontSize: 13, lineHeight: 1.2 }}>
                         <div className="uppercase" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
@@ -104,7 +106,7 @@ export default function Header() {
                             width: 32,
                             height: 32,
                             borderRadius: 16,
-                            background: "var(--brand-ink)",
+                            background: "var(--red-fill)",
                             color: "var(--on-fill)",
                             fontSize: 12,
                             fontWeight: 700,
@@ -156,7 +158,7 @@ export default function Header() {
                 >
                     <span
                         className="flex h-full w-full items-center justify-center rounded-full"
-                        style={{ background: "var(--brand-ink)", color: "var(--on-fill)", fontSize: 12, fontWeight: 700 }}
+                        style={{ background: "var(--red-fill)", color: "var(--on-fill)", fontSize: 12, fontWeight: 700 }}
                     >
                         {initial}
                     </span>
@@ -183,6 +185,7 @@ export default function Header() {
                         {t("header.signedInAs")} <strong style={{ color: "var(--ink)" }}>{name}</strong>
                     </div>
                     <LanguageSwitcher />
+                    <ThemeToggle />
                     <form action={logOut}>
                         <button
                             type="submit"
