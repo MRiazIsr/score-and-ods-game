@@ -37,14 +37,7 @@ export default function LoginForm() {
             headline={{ blue: t("headlineBlue"), italic: t("headlineItalic") }}
             sub={t("sub")}
             footer={
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style={{ fontSize: 12 }}>
-                    <Link
-                        href="/forgot-password"
-                        className="text-ink2 hover:text-ink"
-                        style={{ fontWeight: 500 }}
-                    >
-                        {t("forgotPassword")}
-                    </Link>
+                <div style={{ fontSize: 12, textAlign: "center" }}>
                     <span className="text-ink2">
                         {t("newHere")}{" "}
                         <Link href="/signup" style={{ color: "var(--brand-ink)", fontWeight: 700 }}>
@@ -61,11 +54,11 @@ export default function LoginForm() {
                 <ErrorNotification error={oauthErrorMessage} duration={15000} />
             )}
 
+            <SocialAuthBlock />
+
             {state?.success === false && state?.message && (
                 <ErrorNotification error={state.message} trigger={state} />
             )}
-
-            <SocialAuthBlock />
 
             <Form action={action}>
                 <Input
@@ -85,14 +78,6 @@ export default function LoginForm() {
                     autoComplete="current-password"
                     error={state?.errors?.password}
                 />
-
-                <label
-                    className="flex items-center gap-2 text-ink2"
-                    style={{ fontSize: 12, marginBottom: 18, marginTop: 4 }}
-                >
-                    <input type="checkbox" defaultChecked style={{ accentColor: "var(--brand)" }} />
-                    <span>{t("rememberMe")}</span>
-                </label>
 
                 <SubmitButton buttonText={t("submit")} pending={pending} />
             </Form>

@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Competition, Match } from "@/app/server/modules/competitions/types";
-import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
 import { LeaguesSidebar } from "@/app/client/components/stadium/LeaguesSidebar";
 
@@ -185,7 +184,6 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     </div>
 
                     <div style={{ marginTop: 20 }}>
-                        <SectionHead title={t("leagues.privateLeagues")} chip={t("common.preview")} />
                         <LeaguesSidebar />
                     </div>
                 </div>

@@ -8,7 +8,6 @@ import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
 import { LeaguesSidebar } from "@/app/client/components/stadium/LeaguesSidebar";
-import { TrashTalk } from "@/app/client/components/stadium/TrashTalk";
 
 interface DashboardClientProps {
     feed: DashboardFeed;
@@ -145,7 +144,6 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                     </div>
                     <div className="grid" style={{ gap: 16, alignContent: "start" }}>
                         <LeaguesSidebar />
-                        <TrashTalk />
                     </div>
                 </div>
             </div>

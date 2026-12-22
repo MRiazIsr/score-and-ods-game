@@ -10,15 +10,6 @@ export function HeroGallery() {
 
     const frames = [
         {
-            eyebrow: t("hero.frame1.eyebrow"),
-            h1a: t("hero.frame1.h1a"),
-            h1b: t("hero.frame1.h1b"),
-            copy: t("hero.frame1.copy"),
-            label: t("hero.frame1.label"),
-            ctaPrimary: { label: t("cta.startLeague"), href: "/signup" },
-            ctaSecondary: { label: t("cta.seeALiveLeague"), href: "#scoring" },
-        },
-        {
             eyebrow: t("hero.frame2.eyebrow"),
             h1a: t("hero.frame2.h1a"),
             h1b: t("hero.frame2.h1b"),
@@ -26,6 +17,15 @@ export function HeroGallery() {
             label: t("hero.frame2.label"),
             ctaPrimary: { label: t("cta.predictNow"), href: "/signup" },
             ctaSecondary: { label: t("cta.scoringWorks"), href: "#scoring" },
+        },
+        {
+            eyebrow: t("hero.frame1.eyebrow"),
+            h1a: t("hero.frame1.h1a"),
+            h1b: t("hero.frame1.h1b"),
+            copy: t("hero.frame1.copy"),
+            label: t("hero.frame1.label"),
+            ctaPrimary: { label: t("cta.predictNow"), href: "/signup" },
+            ctaSecondary: { label: t("nav.landing.comingSoon"), href: "#soon" },
         },
     ];
 
@@ -37,7 +37,7 @@ export function HeroGallery() {
     const f = frames[i];
 
     return (
-        <section className="relative mx-auto" style={{ padding: "56px 32px 24px", maxWidth: 1080 }}>
+        <section className="relative mx-auto" style={{ padding: "56px 16px 24px", maxWidth: 1080 }}>
             <div className="text-center">
                 <div
                     className="inline-flex items-center gap-2 uppercase"

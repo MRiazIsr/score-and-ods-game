@@ -171,14 +171,19 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
     const showPenalties =
         finished && pen !== null && pen.home !== null && pen.away !== null;
 
-    const [homeScore, setHomeScore] = useState<number>(match.predictedScore?.home ?? 0);
-    const [awayScore, setAwayScore] = useState<number>(match.predictedScore?.away ?? 0);
+    const [homeScore, setHomeScore] = useState<number | null>(
+        match.predictedScore?.isPredicted ? match.predictedScore.home : null,
+    );
+    const [awayScore, setAwayScore] = useState<number | null>(
+        match.predictedScore?.isPredicted ? match.predictedScore.away : null,
+    );
     const [isPredicted, setIsPredicted] = useState<boolean>(
         match.predictedScore?.isPredicted ?? false,
     );
     const [isEditing, setIsEditing] = useState<boolean>(
         !match.predictedScore?.isPredicted,
     );
+    const scoreReady = homeScore !== null && awayScore !== null;
     const [state, action, pending] = useActionState(saveMatchScore, undefined);
     const [showMessage, setShowMessage] = useState(false);
 
@@ -223,6 +228,8 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     awayScore={awayScore}
                     onHomeScoreChange={setHomeScore}
                     onAwayScoreChange={setAwayScore}
+                    homeLabel={t("aria.score", { team: match.homeTeam.name })}
+                    awayLabel={t("aria.score", { team: match.awayTeam.name })}
                     disabled={!isEditing || locked}
                 />
             );
@@ -361,16 +368,16 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                     {isPredicted && !isEditing && !live && (
                         <Chip tone="brand">
                             {t("match.lockedInBadge", {
-                                home: homeScore,
-                                away: awayScore,
+                                home: homeScore ?? 0,
+                                away: awayScore ?? 0,
                             })}
                         </Chip>
                     )}
                     {live && isPredicted && (
                         <Chip tone="live">
                             {t("match.pickPending", {
-                                home: homeScore,
-                                away: awayScore,
+                                home: homeScore ?? 0,
+                                away: awayScore ?? 0,
                             })}
                         </Chip>
                     )}
@@ -402,12 +409,12 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                                 <input
                                     type="hidden"
                                     name="homeScore"
-                                    value={homeScore}
+                                    value={homeScore ?? ""}
                                 />
                                 <input
                                     type="hidden"
                                     name="awayScore"
-                                    value={awayScore}
+                                    value={awayScore ?? ""}
                                 />
                                 <input
                                     type="hidden"
@@ -416,18 +423,18 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view" }: P
                                 />
                                 <button
                                     type="submit"
-                                    disabled={pending}
+                                    disabled={pending || !scoreReady}
                                     className="uppercase"
                                     style={{
                                         padding: "7px 14px",
-                                        background: pending ? "var(--ink2)" : "var(--brand-ink)",
-                                        color: "var(--on-fill)",
+                                        background: !scoreReady ? "var(--line)" : pending ? "var(--ink2)" : "var(--brand-ink)",
+                                        color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
                                         border: "none",
                                         borderRadius: 5,
                                         fontSize: 10.5,
                                         fontWeight: 700,
                                         letterSpacing: 0.4,
-                                        cursor: pending ? "not-allowed" : "pointer",
+                                        cursor: pending || !scoreReady ? "not-allowed" : "pointer",
                                         fontFamily: "inherit",
                                     }}
                                 >

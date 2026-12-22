@@ -1,7 +1,13 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
 // The right-hand preview panel on Sign in / Create account / Reset password.
 // Soft brand-blue tint, "Predict." up top, mini match card, "Win." above the mini leaderboard.
 
 export function AuthPreviewPanel() {
+    const t = useTranslations("authPreview");
+    const tMatch = useTranslations("match");
     return (
         <aside
             className="relative overflow-hidden h-full min-h-screen"
@@ -22,7 +28,7 @@ export function AuthPreviewPanel() {
                         color: "var(--brand)",
                     }}
                 >
-                    Predict.
+                    {t("predict")}
                 </div>
 
                 {/* mini match card */}
@@ -40,8 +46,8 @@ export function AuthPreviewPanel() {
                         className="flex justify-between items-center uppercase text-ink2"
                         style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.4 }}
                     >
-                        <span>Premier League · Matchday 34</span>
-                        <span>Sat 16:00</span>
+                        <span>{t("match")}</span>
+                        <span>{t("kickoff")}</span>
                     </div>
                     <div
                         className="grid items-center"
@@ -97,8 +103,8 @@ export function AuthPreviewPanel() {
                     {/* form ribbons — ARS left-aligned, MCI right-aligned */}
                     <div className="grid grid-cols-2 gap-3" style={{ marginTop: 14 }}>
                         {[
-                            { label: "ARS · Last 5", ribbon: ["W", "W", "D", "W", "L"], align: "left" as const },
-                            { label: "MCI · Last 5", ribbon: ["W", "L", "W", "W", "W"], align: "right" as const },
+                            { label: t("lastFive", { team: "ARS" }), ribbon: ["W", "W", "D", "W", "L"] as const, align: "left" as const },
+                            { label: t("lastFive", { team: "MCI" }), ribbon: ["W", "L", "W", "W", "W"] as const, align: "right" as const },
                         ].map((row) => (
                             <div
                                 key={row.label}
@@ -138,7 +144,7 @@ export function AuthPreviewPanel() {
                                                         : "var(--danger)",
                                             }}
                                         >
-                                            {r}
+                                            {tMatch(`result.${r}`)}
                                         </span>
                                     ))}
                                 </div>
@@ -156,10 +162,10 @@ export function AuthPreviewPanel() {
                         }}
                     >
                         <span style={{ fontSize: 11, fontWeight: 600, color: "var(--brand)" }}>
-                            +3 pts if this holds
+                            {t("ifHolds")}
                         </span>
                         <span className="font-display" style={{ fontSize: 12, fontWeight: 700, color: "var(--brand)" }}>
-                            Lock in →
+                            {t("lockIn")}
                         </span>
                     </div>
                 </div>
@@ -176,7 +182,7 @@ export function AuthPreviewPanel() {
                         marginTop: 32,
                     }}
                 >
-                    Win.
+                    {t("win")}
                 </div>
 
                 {/* mini leaderboard — YOU at rank 1 */}
@@ -200,11 +206,11 @@ export function AuthPreviewPanel() {
                             letterSpacing: 0.5,
                         }}
                     >
-                        <span>Office League · Week 34</span>
-                        <span>+14 you</span>
+                        <span>{t("table")}</span>
+                        <span>{t("gain")}</span>
                     </div>
                     {[
-                        { rank: 1, name: "You", pts: 41, me: true },
+                        { rank: 1, name: t("you"), pts: 41, me: true },
                         { rank: 2, name: "Jamie", pts: 38 },
                         { rank: 3, name: "Priya", pts: 36 },
                         { rank: 4, name: "Marcus", pts: 34 },

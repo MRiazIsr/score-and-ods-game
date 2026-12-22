@@ -1,12 +1,12 @@
 'use client';
 import {XCircle, X} from 'lucide-react';
 import {useState, useEffect} from 'react';
+import {useTranslations} from 'next-intl';
 
 interface ErrorNotificationProps {
     error: string | undefined;
     /** Pass the form state: a new submit then shows the notice again, even with the same text. */
     trigger?: unknown;
-    title?: string;
     onClose?: () => void;
     duration?: number;
 }
@@ -14,10 +14,10 @@ interface ErrorNotificationProps {
 export function ErrorNotification({
                                       error,
                                       trigger,
-                                      title = "Error",
                                       onClose,
                                       duration = 5000,
                                   }: ErrorNotificationProps) {
+    const t = useTranslations("aria");
     const [show, setShow] = useState(false);
     useEffect(() => {
         if (error) {
@@ -38,39 +38,28 @@ export function ErrorNotification({
 
     return (
         <div
-            className={`
-                bg-red-600 
-                border-l-4 
-                border-red-800 
-                p-2 
-                w-full
-                rounded-md 
-                shadow-md 
-                relative
-                animate-in 
-                slide-in-from-top 
-                duration-300
-                transition-all
-                hover:shadow-xl
-                text-left
-            `}
+            role="alert"
+            className="flex items-center gap-3 animate-in slide-in-from-top duration-300"
+            style={{
+                marginBottom: 16,
+                padding: "10px 12px",
+                background: "var(--error-wash)",
+                border: "1px solid var(--error-line)",
+                borderRadius: 6,
+                color: "var(--loss-ink)",
+            }}
         >
-            <div className="flex items-center gap-3 pr-8">
-                <XCircle className="h-5 w-5 text-red-200 flex-shrink-0"/>
-                <div>
-                    <h3 className="text-sm font-bold text-white">{title}</h3>
-                    <p className="text-sm text-red-200 mt-1">{error}</p>
-                </div>
-            </div>
-
+            <XCircle className="h-5 w-5 flex-shrink-0" aria-hidden />
+            <p style={{ flex: 1, fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>{error}</p>
             <button
                 type="button"
                 onClick={handleClose}
-                className="absolute top-4 right-4 text-white hover:text-red-300"
+                aria-label={t("closeNotice")}
+                className="flex flex-shrink-0 items-center justify-center"
+                style={{ width: 32, height: 32, margin: "-6px -6px -6px 0" }}
             >
-                <X className="h-4 w-4"/>
+                <X className="h-4 w-4" aria-hidden />
             </button>
         </div>
     );
 }
-
