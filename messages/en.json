@@ -411,5 +411,109 @@
             "expiry": "The link works for 1 hour and only once.",
             "ignore": "If you did not ask for this, ignore this email: your password stays the same."
         }
+    },
+    "legal": {
+        "terms": {
+            "title": "Terms of use",
+            "updated": "Updated on December 22, 2026",
+            "sections": [
+                {
+                    "heading": "What this is",
+                    "body": [
+                        "Pick The Score is a free game of predicting football scores.",
+                        "There is no money, no betting and no prizes. Points have no value and cannot be exchanged."
+                    ]
+                },
+                {
+                    "heading": "Your account",
+                    "body": [
+                        "One person, one account.",
+                        "All players see your username. It must not insult others or pretend to be another person.",
+                        "You are responsible for keeping your password safe."
+                    ]
+                },
+                {
+                    "heading": "The game",
+                    "body": [
+                        "You can make and change a pick until the match starts.",
+                        "Points follow the score after regular time: 3 for the exact score, 2 for the goal difference, 1 for the outcome.",
+                        "Fixtures and results come from football-data.org. They can be late or wrong. If a result is corrected, points are recalculated."
+                    ]
+                },
+                {
+                    "heading": "Suspension",
+                    "body": [
+                        "We can suspend an account for breaking these terms, for hacking or for disturbing the site."
+                    ]
+                },
+                {
+                    "heading": "Liability",
+                    "body": [
+                        "The site is provided as it is. We do not promise that it is always available or that data is kept forever.",
+                        "These terms can change. The date of the last update is at the top of the page."
+                    ]
+                },
+                {
+                    "heading": "Contact",
+                    "body": [
+                        "Write to support@pickthescore.app."
+                    ]
+                }
+            ]
+        },
+        "privacy": {
+            "title": "Privacy policy",
+            "updated": "Updated on December 22, 2026",
+            "sections": [
+                {
+                    "heading": "What we store",
+                    "body": [
+                        "Your email, for sign-in and password recovery.",
+                        "Your username, your tag (if you set one earlier), picks and points.",
+                        "Your password only as a hash: we never see the password itself.",
+                        "The id of your Google account, if you sign in with Google.",
+                        "The server error log can contain the email or username typed at sign-in."
+                    ]
+                },
+                {
+                    "heading": "What other players see",
+                    "body": [
+                        "Your username, tag and points on the leaderboard.",
+                        "How many players picked each score of a match, without names.",
+                        "Other players do not see your email."
+                    ]
+                },
+                {
+                    "heading": "Cookies",
+                    "body": [
+                        "One cookie keeps your sign-in and language for up to 30 days.",
+                        "Signing in with Google adds two helper cookies for 10 minutes.",
+                        "The site has no ads and no analytics."
+                    ]
+                },
+                {
+                    "heading": "Who helps us run the site",
+                    "body": [
+                        "Google, if you sign in with Google.",
+                        "Resend sends the password recovery emails and receives your email for that.",
+                        "Cloudflare carries the traffic of the site.",
+                        "Hetzner hosts the server with the database."
+                    ]
+                },
+                {
+                    "heading": "Deleting your data",
+                    "body": [
+                        "To delete your account and picks, write to support@pickthescore.app from the email of your account.",
+                        "Encrypted backups are made once a day and the last five are kept. Your data leaves them as they are replaced."
+                    ]
+                },
+                {
+                    "heading": "Contact",
+                    "body": [
+                        "Questions about your data: support@pickthescore.app."
+                    ]
+                }
+            ]
+        }
     }
 }
