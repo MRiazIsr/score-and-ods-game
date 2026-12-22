@@ -300,6 +300,7 @@
         "home": "Home",
         "away": "Away",
         "wdl": "W {w} · D {d} · L {l}",
+        "result": { "W": "W", "D": "D", "L": "L" },
         "predictionPoints": "+{pts, plural, one {# pt} other {# pts}}",
         "yourPrediction": "Your prediction",
         "ifThisHolds": "If this holds",

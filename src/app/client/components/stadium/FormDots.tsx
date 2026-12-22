@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 
 interface FormDotsProps {
@@ -18,6 +19,7 @@ const COLORS: Record<"W" | "D" | "L", string> = {
 const EMPTY = "var(--line)";
 
 export function FormDots({ form, teamName, align = "start", size = "sm" }: FormDotsProps) {
+    const t = useTranslations("match");
     const dotSize = size === "md" ? 10 : 8;
     const gap = size === "md" ? 5 : 4;
 
@@ -47,7 +49,7 @@ export function FormDots({ form, teamName, align = "start", size = "sm" }: FormD
                 />
             ))}
             {ordered.map((r, i) => {
-                const tip = `${r.isHome ? "vs" : "@"} ${r.opponent} · ${r.scored}–${r.conceded} · ${r.result}${
+                const tip = `${r.isHome ? "vs" : "@"} ${r.opponent} · ${r.scored}–${r.conceded} · ${t(`result.${r.result}`)}${
                     r.decidedBy ? ` · ${r.decidedBy === "P" ? "pens" : "a.e.t."}` : ""
                 }`;
                 return (
