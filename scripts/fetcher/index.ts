@@ -7,8 +7,10 @@
  */
 import { createApiClient, describeError, loadConfig } from "./apiClient";
 import { syncCompetition } from "./syncCompetition";
+import { syncOdds } from "./syncOdds";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { prisma } from "@/app/server/db/client";
+import { betRepository } from "@/app/server/db/repositories/betRepository";
 
 async function main(): Promise<number> {
     const config = loadConfig();
@@ -27,7 +29,25 @@ async function main(): Promise<number> {
         }
     }
 
-    console.log(`[fetcher] done; ${ids.length - failures} ok, ${failures} failed`);
+    // The betting game comes last and on its own: a failure here must not stop the match sync.
+    for (const cid of ids) {
+        try {
+            await syncOdds(cid);
+        } catch (e) {
+            failures++;
+            console.error(`[fetcher] odds ${cid} failed:`, describeError(e));
+        }
+    }
+    try {
+        const opened = await betRepository.openRounds();
+        const settled = await betRepository.settleSlips();
+        console.log(`[bets] opened ${opened} rounds, settled ${settled} slips`);
+    } catch (e) {
+        failures++;
+        console.error("[fetcher] bets failed:", e);
+    }
+
+    console.log(`[fetcher] done; ${failures} failed`);
     return failures === 0 ? 0 : 1;
 }
 

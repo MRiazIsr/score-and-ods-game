@@ -94,6 +94,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           # Public origin, not a secret — prefer a repo variable, but fall back to a
           # secret so it still applies if it was configured there out of habit.
           APP_ORIGIN: ${{ vars.APP_ORIGIN || secrets.APP_ORIGIN }}
@@ -109,7 +110,7 @@ jobs:
               "GHCR_TOKEN='${GHCR_TOKEN}' REPO='${REPO}' SHA='${SHA}' ACTOR='${ACTOR}' \
                GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}' GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}' \
                GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}' TELEGRAM_BOT_TOKEN='${TELEGRAM_BOT_TOKEN}' \
-               APP_ORIGIN='${APP_ORIGIN}' \
+               APP_ORIGIN='${APP_ORIGIN}' ODDS_API_KEY='${ODDS_API_KEY}' \
                bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/pckthscr
@@ -132,14 +133,15 @@ jobs:
           mv .env.tmp .env
           chmod 600 .env
 
-          # 2b. Sync OAuth runtime secrets into .env (idempotent upsert).
+          # 2b. Sync OAuth and odds runtime secrets into .env (idempotent upsert).
           # Empty values are skipped so we never blank an existing entry by accident.
           for kv in \
             "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" \
             "GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}" \
             "GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}" \
             "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}" \
-            "APP_ORIGIN=${APP_ORIGIN}"; do
+            "APP_ORIGIN=${APP_ORIGIN}" \
+            "ODDS_API_KEY=${ODDS_API_KEY}"; do
               key="${kv%%=*}"
               value="${kv#*=}"
               [ -z "${value}" ] && continue
