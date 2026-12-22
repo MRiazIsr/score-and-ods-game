@@ -4,7 +4,7 @@ import { getIronSession, IronSession } from "iron-session";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { FormState, SignInFormSchema, SignUpFormSchema, sessionOptions } from "@/app/lib/auth/definitions";
+import { FormState, SignInFormSchema, SignUpFormSchema, UsernameSchema, sessionOptions } from "@/app/lib/auth/definitions";
 import { EMPTY_SESSION_USER, SessionData } from "@/app/lib/auth/types";
 import { openSession } from "@/app/lib/auth/openSession";
 import { isSessionCurrent } from "@/app/lib/auth/sessionVersion";
@@ -223,6 +223,38 @@ export async function signIn(state: FormState, formData: FormData): Promise<Form
         logError("actions/auth.signIn", err, { identifier });
         const key = localizeAuthError(err instanceof Error ? err.message : "");
         return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")) };
+    }
+
+    redirect("/dashboard");
+}
+
+/** The one-time username step on /welcome. */
+export async function chooseUsername(state: FormState, formData: FormData): Promise<FormState> {
+    const session = await getSession();
+    if (!session.isLoggedIn) redirect("/login");
+
+    const t = await getTranslations("auth.errors");
+    const typed = formData.get(FormFieldsKeysEntity.usernameGroup.USERNAME)?.toString() ?? "";
+    const fail = async (errorKey: string): Promise<FormState> => ({
+        success: false,
+        message: t("fixHighlighted"),
+        errors: await translateFieldErrors({ userName: [errorKey] }),
+        values: { userName: typed },
+    });
+
+    const parsed = UsernameSchema.safeParse(typed);
+    if (!parsed.success) return fail("usernameFormat");
+
+    try {
+        const result = await userRepository.chooseUsername(session.user.userId, parsed.data);
+        if (result === "taken") return fail("usernameTaken");
+        if (result === "ok") {
+            session.user = { ...session.user, userName: parsed.data };
+            await session.save();
+        }
+    } catch (err) {
+        logError("actions/auth.chooseUsername", err, { userId: session.user.userId });
+        return { success: false, message: t("usernameFailed"), values: { userName: typed } };
     }
 
     redirect("/dashboard");

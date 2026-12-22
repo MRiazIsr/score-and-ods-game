@@ -8,4 +8,8 @@ export class FormFieldsKeysEntity {
         IDENTIFIER: 'identifier',
         PASSWORD: 'password',
     }
+
+    static usernameGroup = {
+        USERNAME: 'userName',
+    }
 }

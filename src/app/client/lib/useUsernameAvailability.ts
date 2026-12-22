@@ -11,8 +11,9 @@ export type AvailabilityState = "idle" | "checking" | "available" | "taken" | "f
  * identifiers, so the API can answer truthfully. Email addresses deliberately
  * have no such endpoint (it would leak who is registered), so the email field
  * gets no live verdict — uniqueness is reported on submit instead.
+ * `ownUsername` is the player's current one: taken for everybody else, free for them.
  */
-export function useUsernameAvailability(value: string): AvailabilityState {
+export function useUsernameAvailability(value: string, ownUsername?: string): AvailabilityState {
     const [state, setState] = useState<AvailabilityState>("idle");
     const seq = useRef(0);
 
@@ -25,6 +26,11 @@ export function useUsernameAvailability(value: string): AvailabilityState {
 
         if (trimmed.length < 2 || trimmed.length > 32 || !USERNAME_REGEX.test(trimmed)) {
             setState("format");
+            return;
+        }
+
+        if (trimmed === ownUsername) {
+            setState("available");
             return;
         }
 
@@ -51,7 +57,7 @@ export function useUsernameAvailability(value: string): AvailabilityState {
         }, 400);
 
         return () => clearTimeout(t);
-    }, [value]);
+    }, [value, ownUsername]);
 
     return state;
 }

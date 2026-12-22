@@ -1,17 +1,20 @@
 import type { Prisma, User } from "@prisma/client";
+import { isUniqueViolation } from "@/app/lib/errors";
 import { prisma } from "../client";
 
 const activeUserWhere = { isDeleted: false };
 const visibleUserWhere = { isDeleted: false, isBanned: false };
 
 const USERNAME_MAX_LEN = 64;
+/** What a player may choose; generated usernames can be longer. */
+const CHOSEN_USERNAME_MAX_LEN = 32;
 
 function slugify(input: string): string {
     return input
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "_")
         .replace(/^_+|_+$/g, "")
-        .slice(0, 32) || "user";
+        .slice(0, 32);
 }
 
 function randomSuffix(bytes = 2): string {
@@ -86,7 +89,7 @@ export const userRepository = {
      * Retries with longer suffix on collision so we always converge.
      */
     async generateUniqueUsername(seed: string): Promise<string> {
-        const base = slugify(seed);
+        const base = slugify(seed) || "user";
         for (let bytes = 2; bytes <= 6; bytes++) {
             const candidate = `${base}_${randomSuffix(bytes)}`.slice(0, USERNAME_MAX_LEN);
             const taken = await this.existsByUsername(candidate);
@@ -96,9 +99,39 @@ export const userRepository = {
         throw new Error("Could not generate unique username");
     },
 
+    /** A free username to prefill the form with: "mark", then "mark2", "mark3"… */
+    async suggestUsername(seed: string): Promise<string> {
+        const slug = slugify(seed);
+        const base = slug.length >= 2 ? slug : "player";
+        for (let n = 1; n <= 99; n++) {
+            const suffix = n === 1 ? "" : String(n);
+            const candidate = base.slice(0, CHOSEN_USERNAME_MAX_LEN - suffix.length) + suffix;
+            if (!(await this.existsByUsername(candidate))) return candidate;
+        }
+        return this.generateUniqueUsername(base.slice(0, 16));
+    },
+
+    /** The choice is made once: a second call changes nothing. */
+    async chooseUsername(userId: string, username: string): Promise<"ok" | "taken" | "alreadyChosen"> {
+        try {
+            const { count } = await prisma.user.updateMany({
+                where: { id: userId, usernameChosenAt: null },
+                data: { username, usernameChosenAt: new Date() },
+            });
+            return count === 1 ? "ok" : "alreadyChosen";
+        } catch (err) {
+            if (isUniqueViolation(err, "username")) return "taken";
+            throw err;
+        }
+    },
+
+    /** Accounts that stopped before choosing a username appear only once they have a pick. */
     async findAllForLeaderboard(): Promise<User[]> {
         return prisma.user.findMany({
-            where: visibleUserWhere,
+            where: {
+                ...visibleUserWhere,
+                OR: [{ usernameChosenAt: { not: null } }, { predictions: { some: {} } }],
+            },
             orderBy: { createdAt: "asc" },
         });
     },

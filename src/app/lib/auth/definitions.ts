@@ -12,6 +12,12 @@ export const PasswordSchema = z
 
 export const EmailSchema = z.string().trim().toLowerCase().email({ message: "emailInvalid" });
 
+export const UsernameSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{2,32}$/, { message: "usernameFormat" });
+
 export const SignUpFormSchema = z.object({ email: EmailSchema, password: PasswordSchema });
 
 export const SignInFormSchema = z.object({
@@ -39,6 +45,7 @@ export type FormState =
         /** What the form shows again after a failed submit. Never a password. */
         values?: {
             email?: string;
+            userName?: string;
         };
         message?: string;
         success?: boolean;

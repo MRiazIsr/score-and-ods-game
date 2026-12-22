@@ -77,10 +77,10 @@
             "signInFailed": "Sign-in failed. Please try again.",
             "checkInputs": "Please check your inputs.",
             "invalidCredentials": "Invalid email, username or password.",
-            "usernameTaken": "User with this username already exists.",
             "emailTaken": "User with this email already exists.",
             "accountSuspended": "Account suspended.",
-            "tooManyAttempts": "Too many attempts. Please try again later."
+            "tooManyAttempts": "Too many attempts. Please try again later.",
+            "usernameFailed": "Could not save the username. Please try again."
         },
         "social": {
             "continueGoogle": "Continue with Google",
@@ -101,6 +101,14 @@
             "league": "Office League · Week 34",
             "gain": "+14 you",
             "you": "You"
+        },
+        "welcome": {
+            "eyebrow": "Last step",
+            "headlineBlue": "What should",
+            "headlineItalic": "we call you?",
+            "sub": "Other players will see this name. You cannot change it later.",
+            "username": "Username",
+            "submit": "Start playing"
         }
     },
     "header": {

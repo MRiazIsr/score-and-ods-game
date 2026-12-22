@@ -15,6 +15,7 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
     if (!session.isLoggedIn || !session.user?.userId) {
         redirect("/login");
     }
+    if (session.needsUsername) redirect("/welcome");
 
     return (
         <SessionProvider user={session.user}>
