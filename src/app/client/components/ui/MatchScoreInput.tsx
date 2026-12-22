@@ -33,10 +33,10 @@ export const MatchScoreInput: React.FC<MatchScoreInputProps> = ({
     const boxClassName =
         "w-[60px] h-[60px] text-[30px] sm:w-[72px] sm:h-[72px] sm:text-[36px]";
     const boxStyle: React.CSSProperties = {
-        border: `1.5px solid ${disabled ? "#E4E1D6" : "#9D0010"}`,
+        border: `1.5px solid ${disabled ? "var(--line)" : "var(--brand-ink)"}`,
         borderRadius: 8,
-        background: "#fff",
-        color: disabled ? "#4A5148" : "#9D0010",
+        background: "var(--card)",
+        color: disabled ? "var(--ink2)" : "var(--brand-ink)",
         fontWeight: 700,
         textAlign: "center",
         fontFamily: "var(--font-display), Inter, sans-serif",
@@ -50,9 +50,9 @@ export const MatchScoreInput: React.FC<MatchScoreInputProps> = ({
         width: 24,
         height: 24,
         borderRadius: 12,
-        border: "1.5px solid #E4E1D6",
-        background: "#fff",
-        color: "#4A5148",
+        border: "1.5px solid var(--line)",
+        background: "var(--card)",
+        color: "var(--ink2)",
         fontSize: 14,
         fontWeight: 600,
         lineHeight: 1,

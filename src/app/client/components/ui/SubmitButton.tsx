@@ -11,8 +11,8 @@ export const SubmitButton = ({ buttonText, pending }: ButtonProps) => {
             style={{
                 width: "100%",
                 padding: "14px 20px",
-                background: pending ? "#4A5148" : "#9D0010",
-                color: "#fff",
+                background: pending ? "var(--ink2)" : "var(--brand-ink)",
+                color: "var(--on-fill)",
                 border: "none",
                 borderRadius: 6,
                 fontSize: 13,

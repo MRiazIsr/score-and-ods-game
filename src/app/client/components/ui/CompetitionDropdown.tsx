@@ -41,10 +41,10 @@ export function CompetitionDropdown({
                     alignItems: "center",
                     gap: 10,
                     padding: "8px 12px 8px 8px",
-                    background: "#fff",
-                    border: "1.5px solid #E4E1D6",
+                    background: "var(--card)",
+                    border: "1.5px solid var(--line)",
                     borderRadius: 6,
-                    color: "#0B0F0A",
+                    color: "var(--ink)",
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: "pointer",
@@ -55,7 +55,7 @@ export function CompetitionDropdown({
                     <span className="flex items-center gap-2">
                         <span
                             style={{
-                                background: "#F4F2EC",
+                                background: "var(--paper)",
                                 borderRadius: "50%",
                                 width: 28,
                                 height: 28,
@@ -91,8 +91,8 @@ export function CompetitionDropdown({
                         top: "calc(100% + 6px)",
                         right: 0,
                         minWidth: 220,
-                        background: "#fff",
-                        border: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px solid var(--line)",
                         borderRadius: 8,
                         boxShadow: "0 12px 32px rgba(15,25,15,0.10)",
                         zIndex: 50,
@@ -115,8 +115,8 @@ export function CompetitionDropdown({
                                     gap: 10,
                                     width: "100%",
                                     padding: "10px 14px",
-                                    background: active ? "#E0E7FF" : "transparent",
-                                    color: active ? "#1E3A8A" : "#0B0F0A",
+                                    background: active ? "var(--brand-soft)" : "transparent",
+                                    color: active ? "var(--brand)" : "var(--ink)",
                                     border: "none",
                                     textAlign: "left",
                                     cursor: "pointer",
@@ -126,7 +126,7 @@ export function CompetitionDropdown({
                             >
                                 <span
                                     style={{
-                                        background: "#F4F2EC",
+                                        background: "var(--paper)",
                                         borderRadius: "50%",
                                         width: 24,
                                         height: 24,

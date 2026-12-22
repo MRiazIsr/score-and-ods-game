@@ -13,8 +13,8 @@ export function LeaguesSidebar() {
     return (
         <div
             style={{
-                background: "#fff",
-                border: "1px solid #E4E1D6",
+                background: "var(--card)",
+                border: "1px solid var(--line)",
                 borderRadius: 8,
                 overflow: "hidden",
             }}
@@ -22,7 +22,7 @@ export function LeaguesSidebar() {
             <div
                 style={{
                     padding: "12px 14px",
-                    borderBottom: "1px solid #E4E1D6",
+                    borderBottom: "1px solid var(--line)",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
@@ -34,7 +34,7 @@ export function LeaguesSidebar() {
                         fontSize: 11,
                         fontWeight: 700,
                         letterSpacing: 0.5,
-                        color: "#4A5148",
+                        color: "var(--ink2)",
                     }}
                 >
                     {t("sidebar.yourLeagues")}
@@ -45,8 +45,8 @@ export function LeaguesSidebar() {
                         fontSize: 9,
                         fontWeight: 700,
                         letterSpacing: 0.5,
-                        color: "#4A5148",
-                        background: "#F4F2EC",
+                        color: "var(--ink2)",
+                        background: "var(--paper)",
                         padding: "2px 6px",
                         borderRadius: 3,
                     }}
@@ -63,7 +63,7 @@ export function LeaguesSidebar() {
                         display: "flex",
                         alignItems: "center",
                         gap: 10,
-                        borderTop: i ? "1px solid #E4E1D6" : "none",
+                        borderTop: i ? "1px solid var(--line)" : "none",
                         opacity: 0.72,
                     }}
                 >
@@ -71,7 +71,7 @@ export function LeaguesSidebar() {
                         style={{
                             width: 32,
                             height: 32,
-                            background: "#F4F2EC",
+                            background: "var(--paper)",
                             borderRadius: 4,
                             display: "flex",
                             alignItems: "center",
@@ -83,7 +83,7 @@ export function LeaguesSidebar() {
                     </div>
                     <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{l.name}</div>
-                        <div style={{ fontSize: 11, color: "#4A5148" }}>
+                        <div style={{ fontSize: 11, color: "var(--ink2)" }}>
                             {t("sidebar.members", { count: l.members })}
                         </div>
                     </div>
@@ -91,16 +91,16 @@ export function LeaguesSidebar() {
                         <div className="font-display" style={{ fontSize: 14, fontWeight: 700 }}>
                             #{l.rank}
                         </div>
-                        <div style={{ fontSize: 10, color: "#4A5148" }}>{l.points} {t("common.pointsShort")}</div>
+                        <div style={{ fontSize: 10, color: "var(--ink2)" }}>{l.points} {t("common.pointsShort")}</div>
                     </div>
                 </div>
             ))}
             <div
                 style={{
                     padding: "10px 14px",
-                    borderTop: "1px solid #E4E1D6",
+                    borderTop: "1px solid var(--line)",
                     fontSize: 10,
-                    color: "#4A5148",
+                    color: "var(--ink2)",
                     textAlign: "center",
                     letterSpacing: 0.3,
                     textTransform: "uppercase",

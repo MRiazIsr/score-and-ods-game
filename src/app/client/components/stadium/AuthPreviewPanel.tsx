@@ -6,8 +6,8 @@ export function AuthPreviewPanel() {
         <aside
             className="relative overflow-hidden h-full min-h-screen"
             style={{
-                background: "#E0E7FF",
-                color: "#0B0F0A",
+                background: "var(--brand-soft)",
+                color: "var(--ink)",
                 padding: "48px 40px",
             }}
         >
@@ -19,7 +19,7 @@ export function AuthPreviewPanel() {
                         fontSize: 56,
                         lineHeight: 1,
                         letterSpacing: -1.6,
-                        color: "#1E3A8A",
+                        color: "var(--brand)",
                     }}
                 >
                     Predict.
@@ -28,8 +28,8 @@ export function AuthPreviewPanel() {
                 {/* mini match card */}
                 <div
                     style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px solid var(--line)",
                         borderRadius: 10,
                         boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(15,25,15,0.06)",
                         padding: 16,
@@ -60,8 +60,8 @@ export function AuthPreviewPanel() {
                                     width: 32,
                                     height: 32,
                                     borderRadius: 5,
-                                    border: "1.5px solid #9D0010",
-                                    color: "#9D0010",
+                                    border: "1.5px solid var(--brand-ink)",
+                                    color: "var(--brand-ink)",
                                     fontSize: 16,
                                     fontWeight: 700,
                                 }}
@@ -77,8 +77,8 @@ export function AuthPreviewPanel() {
                                     width: 32,
                                     height: 32,
                                     borderRadius: 5,
-                                    border: "1.5px solid #9D0010",
-                                    color: "#9D0010",
+                                    border: "1.5px solid var(--brand-ink)",
+                                    color: "var(--brand-ink)",
                                     fontSize: 16,
                                     fontWeight: 700,
                                 }}
@@ -129,13 +129,13 @@ export function AuthPreviewPanel() {
                                                 borderRadius: 3,
                                                 fontSize: 9,
                                                 fontWeight: 700,
-                                                color: "#fff",
+                                                color: "var(--on-fill)",
                                                 background:
                                                     r === "W"
-                                                        ? "#16A34A"
+                                                        ? "var(--win)"
                                                         : r === "D"
-                                                        ? "#9CA3AF"
-                                                        : "#DC2626",
+                                                        ? "var(--draw-strong)"
+                                                        : "var(--danger)",
                                             }}
                                         >
                                             {r}
@@ -151,14 +151,14 @@ export function AuthPreviewPanel() {
                         style={{
                             marginTop: 14,
                             padding: "8px 12px",
-                            background: "#E0E7FF",
+                            background: "var(--brand-soft)",
                             borderRadius: 6,
                         }}
                     >
-                        <span style={{ fontSize: 11, fontWeight: 600, color: "#1E3A8A" }}>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: "var(--brand)" }}>
                             +3 pts if this holds
                         </span>
-                        <span className="font-display" style={{ fontSize: 12, fontWeight: 700, color: "#1E3A8A" }}>
+                        <span className="font-display" style={{ fontSize: 12, fontWeight: 700, color: "var(--brand)" }}>
                             Lock in →
                         </span>
                     </div>
@@ -171,7 +171,7 @@ export function AuthPreviewPanel() {
                         fontSize: 56,
                         lineHeight: 1,
                         letterSpacing: -1.6,
-                        color: "#9D0010",
+                        color: "var(--brand-ink)",
                         fontStyle: "italic",
                         marginTop: 32,
                     }}
@@ -182,8 +182,8 @@ export function AuthPreviewPanel() {
                 {/* mini leaderboard — YOU at rank 1 */}
                 <div
                     style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #E4E1D6",
+                        background: "var(--card)",
+                        border: "1px solid var(--line)",
                         borderRadius: 10,
                         marginTop: 18,
                         overflow: "hidden",
@@ -193,10 +193,10 @@ export function AuthPreviewPanel() {
                         className="flex justify-between items-center uppercase"
                         style={{
                             padding: "10px 14px",
-                            borderBottom: "1px solid #E4E1D6",
+                            borderBottom: "1px solid var(--line)",
                             fontSize: 10,
                             fontWeight: 700,
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             letterSpacing: 0.5,
                         }}
                     >
@@ -214,8 +214,8 @@ export function AuthPreviewPanel() {
                             className="flex justify-between items-center"
                             style={{
                                 padding: "9px 14px",
-                                borderTop: i ? "1px solid #F3F1EA" : "none",
-                                background: row.me ? "#E0E7FF" : "transparent",
+                                borderTop: i ? "1px solid var(--line-soft)" : "none",
+                                background: row.me ? "var(--brand-soft)" : "transparent",
                             }}
                         >
                             <div className="flex items-center gap-2.5">
@@ -224,7 +224,7 @@ export function AuthPreviewPanel() {
                                     style={{
                                         fontSize: 12,
                                         fontWeight: 700,
-                                        color: row.me ? "#1E3A8A" : "#0B0F0A",
+                                        color: row.me ? "var(--brand)" : "var(--ink)",
                                         width: 18,
                                     }}
                                 >
@@ -234,7 +234,7 @@ export function AuthPreviewPanel() {
                                     style={{
                                         fontSize: 12,
                                         fontWeight: row.me ? 700 : 500,
-                                        color: row.me ? "#1E3A8A" : "#0B0F0A",
+                                        color: row.me ? "var(--brand)" : "var(--ink)",
                                     }}
                                 >
                                     {row.name}
@@ -250,13 +250,13 @@ export function AuthPreviewPanel() {
                                         borderLeft: "4px solid transparent",
                                         borderRight: "4px solid transparent",
                                         ...(row.me
-                                            ? { borderBottom: "6px solid #16A34A" }
-                                            : { borderTop: "6px solid #DC2626" }),
+                                            ? { borderBottom: "6px solid var(--win)" }
+                                            : { borderTop: "6px solid var(--danger)" }),
                                     }}
                                 />
                                 <span
                                     className="font-display"
-                                    style={{ fontSize: 13, fontWeight: 700, color: row.me ? "#1E3A8A" : "#0B0F0A" }}
+                                    style={{ fontSize: 13, fontWeight: 700, color: row.me ? "var(--brand)" : "var(--ink)" }}
                                 >
                                     {row.pts}
                                 </span>

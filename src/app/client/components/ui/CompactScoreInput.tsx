@@ -27,10 +27,10 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
     const boxStyle: React.CSSProperties = {
         width: 44,
         height: 44,
-        border: `1.5px solid ${disabled ? "#E4E1D6" : "#9D0010"}`,
+        border: `1.5px solid ${disabled ? "var(--line)" : "var(--brand-ink)"}`,
         borderRadius: 6,
-        background: disabled ? "#F4F2EC" : "#fff",
-        color: disabled ? "#4A5148" : "#0B0F0A",
+        background: disabled ? "var(--paper)" : "var(--card)",
+        color: disabled ? "var(--ink2)" : "var(--ink)",
         fontSize: 22,
         fontWeight: 700,
         textAlign: "center",
@@ -55,7 +55,7 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
             />
             <span
                 className="font-display"
-                style={{ color: "#4A5148", fontSize: 18, fontWeight: 500 }}
+                style={{ color: "var(--ink2)", fontSize: 18, fontWeight: 500 }}
             >
                 –
             </span>

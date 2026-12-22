@@ -12,8 +12,8 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
         return (
             <div
                 style={{
-                    background: "#1E3A8A",
-                    color: "#fff",
+                    background: "var(--brand)",
+                    color: "var(--on-fill)",
                     borderRadius: 8,
                     padding: "20px",
                     position: "relative",
@@ -24,7 +24,7 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
                     className="uppercase"
                     style={{
                         fontSize: 10,
-                        color: "rgba(255,255,255,.55)",
+                        color: "var(--on-fill-55)",
                         fontWeight: 600,
                         letterSpacing: 0.5,
                     }}
@@ -38,7 +38,7 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
                     {value}
                 </div>
                 {sub && (
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,.65)", marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: "var(--on-fill-65)", marginTop: 2 }}>
                         {sub}
                     </div>
                 )}
@@ -49,15 +49,15 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
     return (
         <div
             style={{
-                background: "#fff",
-                border: "1px solid #E4E1D6",
+                background: "var(--card)",
+                border: "1px solid var(--line)",
                 borderRadius: 8,
                 padding: "18px",
             }}
         >
             <div
                 className="uppercase"
-                style={{ fontSize: 10, color: "#4A5148", fontWeight: 600, letterSpacing: 0.5 }}
+                style={{ fontSize: 10, color: "var(--ink2)", fontWeight: 600, letterSpacing: 0.5 }}
             >
                 {label}
             </div>
@@ -67,7 +67,7 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
             >
                 {value}
             </div>
-            {sub && <div style={{ fontSize: 11, color: "#4A5148", marginTop: 2 }}>{sub}</div>}
+            {sub && <div style={{ fontSize: 11, color: "var(--ink2)", marginTop: 2 }}>{sub}</div>}
         </div>
     );
 }

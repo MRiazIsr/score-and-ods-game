@@ -13,7 +13,7 @@ export function Crest({ color, label, size = 34 }: CrestProps) {
                 height: size,
                 borderRadius: size / 2,
                 background: color,
-                color: "#fff",
+                color: "var(--on-fill)",
                 fontSize: size * 0.32,
                 fontWeight: 800,
                 letterSpacing: 0.5,

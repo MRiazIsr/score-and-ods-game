@@ -60,7 +60,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
     const active = filtered.find((l) => l.competition.id === activeId) ?? filtered[0] ?? null;
 
     return (
-        <div style={{ background: "#F4F2EC", minHeight: "calc(100vh - 56px)" }}>
+        <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
                 <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
                     <SportToggle value={sport} onChange={setSport} />
@@ -71,7 +71,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                             fontSize: 11,
                             fontWeight: 700,
                             letterSpacing: 0.4,
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             textDecoration: "none",
                         }}
                     >
@@ -84,7 +84,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                         className="uppercase"
                         style={{
                             fontSize: 10,
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             fontWeight: 700,
                             letterSpacing: 0.6,
                         }}
@@ -100,7 +100,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     <div
                         style={{
                             fontSize: 13,
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             marginTop: 4,
                             maxWidth: 620,
                         }}
@@ -112,7 +112,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                 <div
                     className="md-tabs-scroll flex gap-1 overflow-x-auto"
                     style={{
-                        borderBottom: "1px solid #E4E1D6",
+                        borderBottom: "1px solid var(--line)",
                         marginTop: 20,
                     }}
                 >
@@ -130,10 +130,10 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                                     padding: "10px 14px",
                                     fontSize: 12,
                                     fontWeight: 600,
-                                    color: isActive ? "#0B0F0A" : disabled ? "#A1A1AA" : "#4A5148",
+                                    color: isActive ? "var(--ink)" : disabled ? "var(--disabled-ink)" : "var(--ink2)",
                                     background: "transparent",
                                     border: "none",
-                                    borderBottom: `2px solid ${isActive ? "#1E3A8A" : "transparent"}`,
+                                    borderBottom: `2px solid ${isActive ? "var(--brand)" : "transparent"}`,
                                     marginBottom: -1,
                                     cursor: disabled ? "not-allowed" : "pointer",
                                     fontFamily: "inherit",
@@ -151,8 +151,8 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                                             letterSpacing: 0.5,
                                             padding: "1px 4px",
                                             borderRadius: 2,
-                                            background: "#E4E1D6",
-                                            color: "#4A5148",
+                                            background: "var(--line)",
+                                            color: "var(--ink2)",
                                         }}
                                     >
                                         {t("common.soon")}
@@ -210,9 +210,9 @@ function LeagueTile({
             type="button"
             onClick={onClick}
             style={{
-                background: active ? "#0B0F0A" : "#fff",
-                color: active ? "#fff" : "#0B0F0A",
-                border: `1px solid ${active ? "#0B0F0A" : "#E4E1D6"}`,
+                background: active ? "var(--ink)" : "var(--card)",
+                color: active ? "var(--on-fill)" : "var(--ink)",
+                border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
                 borderRadius: 8,
                 padding: "16px",
                 cursor: "pointer",
@@ -226,7 +226,7 @@ function LeagueTile({
                         width: 38,
                         height: 38,
                         borderRadius: 4,
-                        background: "#F4F2EC",
+                        background: "var(--paper)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -258,7 +258,7 @@ function LeagueTile({
                         className="uppercase"
                         style={{
                             fontSize: 10,
-                            color: active ? "rgba(255,255,255,.55)" : "#4A5148",
+                            color: active ? "var(--on-fill-55)" : "var(--ink2)",
                             marginTop: 2,
                             letterSpacing: 0.3,
                             fontWeight: 600,
@@ -277,7 +277,7 @@ function LeagueTile({
                     style={{
                         fontSize: 10,
                         fontWeight: 700,
-                        color: active ? "rgba(255,255,255,.65)" : "#4A5148",
+                        color: active ? "var(--on-fill-65)" : "var(--ink2)",
                         letterSpacing: 0.4,
                     }}
                 >
@@ -288,8 +288,8 @@ function LeagueTile({
                     style={{
                         fontSize: 10,
                         fontWeight: 700,
-                        color: active ? "#fff" : "#1E3A8A",
-                        background: active ? "rgba(255,255,255,0.12)" : "#E0E7FF",
+                        color: active ? "var(--on-fill)" : "var(--brand)",
+                        background: active ? "var(--on-fill-12)" : "var(--brand-soft)",
                         padding: "3px 7px",
                         borderRadius: 3,
                         letterSpacing: 0.4,
@@ -310,8 +310,8 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
     return (
         <div
             style={{
-                background: "#fff",
-                border: "1px solid #E4E1D6",
+                background: "var(--card)",
+                border: "1px solid var(--line)",
                 borderRadius: 8,
                 padding: "20px 22px",
             }}
@@ -321,7 +321,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                 style={{
                     gap: 14,
                     paddingBottom: 16,
-                    borderBottom: "1px solid #E4E1D6",
+                    borderBottom: "1px solid var(--line)",
                 }}
             >
                 <div
@@ -329,7 +329,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         width: 60,
                         height: 60,
                         borderRadius: 6,
-                        background: "#F4F2EC",
+                        background: "var(--paper)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -356,7 +356,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         style={{
                             fontSize: 10,
                             fontWeight: 700,
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             letterSpacing: 0.5,
                         }}
                     >
@@ -379,8 +379,8 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     className="uppercase"
                     style={{
                         padding: "9px 16px",
-                        background: "#1E3A8A",
-                        color: "#fff",
+                        background: "var(--brand)",
+                        color: "var(--on-fill)",
                         border: "none",
                         borderRadius: 4,
                         fontSize: 11,
@@ -399,7 +399,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     gridTemplateColumns: "repeat(3, 1fr)",
                     gap: 12,
                     padding: "16px 0",
-                    borderBottom: "1px solid #E4E1D6",
+                    borderBottom: "1px solid var(--line)",
                 }}
             >
                 <Stat label={t("stats.fixtures")} value={String(fixturesCount)} />
@@ -413,7 +413,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     style={{
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#4A5148",
+                        color: "var(--ink2)",
                         letterSpacing: 0.5,
                         marginBottom: 10,
                     }}
@@ -421,7 +421,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     {t("competition.nextFixtures", { name: competition.name })}
                 </div>
                 {nextFixtures.length === 0 ? (
-                    <div style={{ fontSize: 12, color: "#4A5148", padding: "12px 0" }}>
+                    <div style={{ fontSize: 12, color: "var(--ink2)", padding: "12px 0" }}>
                         {t("competition.noFixtures")}
                     </div>
                 ) : (
@@ -433,7 +433,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                             style={{
                                 gap: 10,
                                 padding: "10px 0",
-                                borderTop: i ? "1px solid #E4E1D6" : "none",
+                                borderTop: i ? "1px solid var(--line)" : "none",
                                 textDecoration: "none",
                                 color: "inherit",
                             }}
@@ -442,7 +442,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                 className="font-display uppercase"
                                 style={{
                                     fontSize: 10,
-                                    color: "#4A5148",
+                                    color: "var(--ink2)",
                                     width: 76,
                                     fontWeight: 600,
                                     letterSpacing: 0.3,
@@ -462,7 +462,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                 >
                                     {m.homeTeam.name}
                                 </span>
-                                <span style={{ fontSize: 10, color: "#4A5148" }}>{t("common.vs")}</span>
+                                <span style={{ fontSize: 10, color: "var(--ink2)" }}>{t("common.vs")}</span>
                                 <span
                                     style={{
                                         fontSize: 12,
@@ -480,8 +480,8 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                     style={{
                                         fontSize: 10,
                                         fontWeight: 700,
-                                        color: "#1E3A8A",
-                                        background: "#E0E7FF",
+                                        color: "var(--brand)",
+                                        background: "var(--brand-soft)",
                                         padding: "3px 7px",
                                         borderRadius: 3,
                                         letterSpacing: 0.3,
@@ -495,7 +495,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                     style={{
                                         fontSize: 10,
                                         fontWeight: 700,
-                                        color: "#4A5148",
+                                        color: "var(--ink2)",
                                         letterSpacing: 0.3,
                                     }}
                                 >
@@ -515,7 +515,7 @@ function Stat({ label, value }: { label: string; value: string }) {
         <div>
             <div
                 className="uppercase"
-                style={{ fontSize: 9, fontWeight: 700, color: "#4A5148", letterSpacing: 0.5 }}
+                style={{ fontSize: 9, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5 }}
             >
                 {label}
             </div>

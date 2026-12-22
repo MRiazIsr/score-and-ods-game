@@ -29,8 +29,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
             <div
                 className="text-ink2"
                 style={{
-                    background: "#fff",
-                    border: "1px solid #E4E1D6",
+                    background: "var(--card)",
+                    border: "1px solid var(--line)",
                     borderRadius: 10,
                     padding: "44px 20px",
                     textAlign: "center",
@@ -38,7 +38,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
             >
                 <div
                     className="font-display"
-                    style={{ fontSize: 22, fontWeight: 700, color: "#0B0F0A", letterSpacing: -0.3 }}
+                    style={{ fontSize: 22, fontWeight: 700, color: "var(--ink)", letterSpacing: -0.3 }}
                 >
                     {t("scoreboard.empty.heading")}
                 </div>
@@ -82,8 +82,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         height: 48,
                                         marginBottom: 8,
                                         borderRadius: 24,
-                                        background: "#9D0010",
-                                        color: "#fff",
+                                        background: "var(--brand-ink)",
+                                        color: "var(--on-fill)",
                                         display: "flex",
                                         alignItems: "center",
                                         justifyContent: "center",
@@ -93,13 +93,13 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                 >
                                     {avatarLabel(displayName(p))}
                                 </div>
-                                <div style={{ fontSize: 12, fontWeight: 600, color: "#0B0F0A" }}>
+                                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink)" }}>
                                     {displayName(p)}
-                                    {isMe && <span style={{ color: "#1E3A8A" }}> · You</span>}
+                                    {isMe && <span style={{ color: "var(--brand)" }}> · You</span>}
                                 </div>
                                 <div
                                     className="font-display"
-                                    style={{ fontSize: 20, fontWeight: 700, color: "#1E3A8A", marginTop: 2 }}
+                                    style={{ fontSize: 20, fontWeight: 700, color: "var(--brand)", marginTop: 2 }}
                                 >
                                     {p.points.toLocaleString()}
                                 </div>
@@ -108,12 +108,12 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                     style={{
                                         height: heights[i],
                                         marginTop: 10,
-                                        background: actualRank === 1 ? "#9D0010" : "#fff",
-                                        border: `1px solid ${actualRank === 1 ? "#9D0010" : "#E4E1D6"}`,
+                                        background: actualRank === 1 ? "var(--brand-ink)" : "var(--card)",
+                                        border: `1px solid ${actualRank === 1 ? "var(--brand-ink)" : "var(--line)"}`,
                                         borderTopLeftRadius: 6,
                                         borderTopRightRadius: 6,
                                         borderBottom: "none",
-                                        color: actualRank === 1 ? "#fff" : "#0B0F0A",
+                                        color: actualRank === 1 ? "var(--on-fill)" : "var(--ink)",
                                         fontWeight: 700,
                                     }}
                                 >
@@ -128,8 +128,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
             {/* table */}
             <div
                 style={{
-                    background: "#fff",
-                    border: "1px solid #E4E1D6",
+                    background: "var(--card)",
+                    border: "1px solid var(--line)",
                     borderRadius: 10,
                     overflow: "hidden",
                 }}
@@ -140,10 +140,10 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                     style={{
                         gridTemplateColumns: "50px 1fr 80px 80px 80px 90px",
                         padding: "12px 18px",
-                        borderBottom: "1px solid #E4E1D6",
+                        borderBottom: "1px solid var(--line)",
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#4A5148",
+                        color: "var(--ink2)",
                         letterSpacing: 0.5,
                     }}
                 >
@@ -167,13 +167,13 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                 style={{
                                     gridTemplateColumns: "50px 1fr 80px 80px 80px 90px",
                                     padding: "14px 18px",
-                                    borderTop: index ? "1px solid #F3F1EA" : "none",
+                                    borderTop: index ? "1px solid var(--line-soft)" : "none",
                                     alignItems: "center",
                                     fontSize: 13,
-                                    background: isMe ? "#E0E7FF" : "transparent",
-                                    borderLeft: isMe ? "2px solid #1E3A8A" : "none",
+                                    background: isMe ? "var(--brand-soft)" : "transparent",
+                                    borderLeft: isMe ? "2px solid var(--brand)" : "none",
                                     paddingLeft: isMe ? 16 : 18,
-                                    color: isMe ? "#1E3A8A" : "#0B0F0A",
+                                    color: isMe ? "var(--brand)" : "var(--ink)",
                                 }}
                             >
                                 <div className="font-display" style={{ fontWeight: 700 }}>
@@ -185,8 +185,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                             width: 28,
                                             height: 28,
                                             borderRadius: 14,
-                                            background: isMe ? "#1E3A8A" : "#F4F2EC",
-                                            color: isMe ? "#fff" : "#0B0F0A",
+                                            background: isMe ? "var(--brand)" : "var(--paper)",
+                                            color: isMe ? "var(--on-fill)" : "var(--ink)",
                                             display: "flex",
                                             alignItems: "center",
                                             justifyContent: "center",
@@ -203,7 +203,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                             {isMe && ` · ${t("scoreboard.you")}`}
                                         </div>
                                         {entry.tag && (
-                                            <div className="text-ink2" style={{ fontSize: 10, color: isMe ? "#1E3A8A" : "#4A5148" }}>
+                                            <div className="text-ink2" style={{ fontSize: 10, color: isMe ? "var(--brand)" : "var(--ink2)" }}>
                                                 @{entry.userName}
                                             </div>
                                         )}
@@ -216,7 +216,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                 <div style={{ textAlign: "right" }}>{entry.predictedOutcome}</div>
                                 <div
                                     className="font-display"
-                                    style={{ textAlign: "right", fontWeight: 700, color: isMe ? "#1E3A8A" : "#0B0F0A" }}
+                                    style={{ textAlign: "right", fontWeight: 700, color: isMe ? "var(--brand)" : "var(--ink)" }}
                                 >
                                     {entry.points.toLocaleString()}
                                 </div>
@@ -231,10 +231,10 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                         className="uppercase"
                         style={{
                             padding: "10px 16px",
-                            borderBottom: "1px solid #E4E1D6",
+                            borderBottom: "1px solid var(--line)",
                             fontSize: 10,
                             fontWeight: 700,
-                            color: "#4A5148",
+                            color: "var(--ink2)",
                             letterSpacing: 0.5,
                             display: "flex",
                             justifyContent: "space-between",
@@ -251,16 +251,16 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                 key={entry.userId}
                                 style={{
                                     padding: "12px 16px",
-                                    borderTop: index ? "1px solid #F3F1EA" : "none",
-                                    background: isMe ? "#E0E7FF" : "transparent",
-                                    borderLeft: isMe ? "2px solid #1E3A8A" : "none",
+                                    borderTop: index ? "1px solid var(--line-soft)" : "none",
+                                    background: isMe ? "var(--brand-soft)" : "transparent",
+                                    borderLeft: isMe ? "2px solid var(--brand)" : "none",
                                 }}
                             >
                                 <div className="flex justify-between items-center">
                                     <div className="flex items-center gap-2.5">
                                         <span
                                             className="font-display"
-                                            style={{ fontSize: 13, fontWeight: 700, width: 22, color: isMe ? "#1E3A8A" : "#0B0F0A" }}
+                                            style={{ fontSize: 13, fontWeight: 700, width: 22, color: isMe ? "var(--brand)" : "var(--ink)" }}
                                         >
                                             {rank}
                                         </span>
@@ -269,8 +269,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                                 width: 26,
                                                 height: 26,
                                                 borderRadius: 13,
-                                                background: isMe ? "#1E3A8A" : "#F4F2EC",
-                                                color: isMe ? "#fff" : "#0B0F0A",
+                                                background: isMe ? "var(--brand)" : "var(--paper)",
+                                                color: isMe ? "var(--on-fill)" : "var(--ink)",
                                                 display: "flex",
                                                 alignItems: "center",
                                                 justifyContent: "center",
@@ -281,14 +281,14 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         >
                                             {avatarLabel(displayName(entry))}
                                         </span>
-                                        <span style={{ fontSize: 13, fontWeight: isMe ? 700 : 600, color: isMe ? "#1E3A8A" : "#0B0F0A" }}>
+                                        <span style={{ fontSize: 13, fontWeight: isMe ? 700 : 600, color: isMe ? "var(--brand)" : "var(--ink)" }}>
                                             {displayName(entry)}
                                             {isMe && ` · ${t("scoreboard.you")}`}
                                         </span>
                                     </div>
                                     <span
                                         className="font-display"
-                                        style={{ fontSize: 15, fontWeight: 700, color: isMe ? "#1E3A8A" : "#0B0F0A" }}
+                                        style={{ fontSize: 15, fontWeight: 700, color: isMe ? "var(--brand)" : "var(--ink)" }}
                                     >
                                         {entry.points.toLocaleString()}
                                     </span>
@@ -313,8 +313,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                     className="text-ink2"
                     style={{ fontSize: 11, textAlign: "center", letterSpacing: 0.2 }}
                 >
-                    {t("scoreboard.ranked")} <span style={{ color: "#1E3A8A", fontWeight: 700 }}>#{meRank}</span> {t("scoreboard.rankedWith")}{" "}
-                    <span style={{ color: "#1E3A8A", fontWeight: 700 }}>{meEntry.points.toLocaleString()}</span> {t("common.pointsShort")}.
+                    {t("scoreboard.ranked")} <span style={{ color: "var(--brand)", fontWeight: 700 }}>#{meRank}</span> {t("scoreboard.rankedWith")}{" "}
+                    <span style={{ color: "var(--brand)", fontWeight: 700 }}>{meEntry.points.toLocaleString()}</span> {t("common.pointsShort")}.
                 </div>
             )}
         </div>

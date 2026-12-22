@@ -12,7 +12,7 @@ export function SectionHead({ title, chip }: SectionHeadProps) {
             >
                 {title}
             </div>
-            {chip && <div style={{ fontSize: 11, color: "#4A5148" }}>{chip}</div>}
+            {chip && <div style={{ fontSize: 11, color: "var(--ink2)" }}>{chip}</div>}
         </div>
     );
 }

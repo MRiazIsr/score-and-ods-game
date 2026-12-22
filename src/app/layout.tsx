@@ -56,7 +56,7 @@ export default async function RootLayout({
             className={`${inter.variable} ${spaceGrotesk.variable} ${architectsDaughter.variable} ${jetbrainsMono.variable} antialiased`}
         >
             <NextIntlClientProvider locale={locale} messages={messages}>
-                <main className="min-h-screen bg-[#F4F2EC] text-[#0B0F0A]">
+                <main className="min-h-screen bg-paper text-ink">
                     {children}
                 </main>
             </NextIntlClientProvider>

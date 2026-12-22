@@ -2,25 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Stadium design tokens — bone paper, deep navy accent, deep red brand surface */
+/* Color tokens: the only place these values are defined. Components and
+   tailwind.config.ts reference them as var(--name). */
 :root {
-    --s1-bg: #F4F2EC;
-    --s1-ink: #0B0F0A;
-    --s1-ink2: #4A5148;
-    --s1-line: #E4E1D6;
-    --s1-card: #FFFFFF;
-    --s1-brand: #1E3A8A;
-    --s1-brand-soft: #E0E7FF;
-    --s1-brand-ink: #9D0010;
-    --s1-accent: #F59E0B;
-    --s1-danger: #DC2626;
+    /* surfaces and text */
+    --paper: #F4F2EC;
+    --card: #FFFFFF;
+    --ink: #0B0F0A;
+    --ink2: #4A5148;
+    --line: #E4E1D6;
+    --line-soft: #F3F1EA;
+
+    /* brand: `brand` is navy (selection, points, "you"); `brand-ink` is the red for actions and the logo */
+    --brand: #1E3A8A;
+    --brand-soft: #E0E7FF;
+    --brand-ink: #9D0010;
+    --headline-red: #8C0101;
+    --accent: #F59E0B;
+
+    /* text on solid fills */
+    --on-fill: #FFFFFF;
+    --on-fill-65: rgba(255,255,255,0.65);
+    --on-fill-55: rgba(255,255,255,0.55);
+    --on-fill-12: rgba(255,255,255,0.12);
+
+    /* chips and live state */
+    --chip: #1F2937;
+    --chip-ink: #3F3F46;
+    --live-soft: #FEF3C7;
+    --live-wash: #FFFBEB;
+    --live-ink: #92400E;
+
+    /* results */
+    --win: #16A34A;
+    --win-soft: #DCFCE7;
+    --win-ink: #166534;
+    --draw: #A8A29E;
+    --draw-strong: #9CA3AF;
+    --loss-soft: #FEE2E2;
+    --loss-ink: #991B1B;
+
+    /* feedback */
+    --danger: #DC2626;
+    --success: #15803D;
+    --error-wash: #FEF2F2;
+    --error-line: #FCA5A5;
+    --disabled-ink: #A1A1AA;
 }
 
 html, body {
     margin: 0;
     padding: 0;
-    background: var(--s1-bg);
-    color: var(--s1-ink);
+    background: var(--paper);
+    color: var(--ink);
     font-family: var(--font-inter), -apple-system, system-ui, sans-serif;
     font-feature-settings: "ss01", "cv11";
 }
@@ -51,9 +85,9 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
-    -webkit-text-fill-color: var(--s1-ink) !important;
-    caret-color: var(--s1-ink) !important;
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset !important;
+    -webkit-text-fill-color: var(--ink) !important;
+    caret-color: var(--ink) !important;
     transition: background-color 5000s ease-in-out 0s;
 }
 
