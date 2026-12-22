@@ -8,9 +8,10 @@ import { predictionRepository } from "@/app/server/db/repositories/predictionRep
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import type { Match } from "@/app/server/modules/competitions/types";
 import { getSession } from "@/app/actions/auth";
+import { logError } from "@/app/lib/errors";
 import MatchDetailClient from "./matchDetailClient";
 
-export const revalidate = 60;
+// Per-user dynamic route: getSession() reads cookies(), so this page must never be statically cached.
 
 function h2hInSeason(matches: Match[], homeId: number, awayId: number): Match[] {
     return matches
@@ -51,7 +52,7 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
             };
         }
     } catch (e) {
-        console.error("Error loading user prediction:", e);
+        logError("match/[id].page.loadPrediction", e, { userId, matchId });
     }
 
     const comp = await competitionRepository.findByIdWithActiveSeason(match.competition.id);

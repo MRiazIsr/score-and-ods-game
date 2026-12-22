@@ -73,10 +73,7 @@
             "checking": "Checking…",
             "usernameFormat": "Only lowercase letters, digits and underscore, 2–32 characters.",
             "usernameTaken": "This username is already taken.",
-            "usernameAvailable": "Username is available.",
-            "emailFormat": "That doesn't look like an email.",
-            "emailTaken": "This email is already registered.",
-            "emailAvailable": "Email is available."
+            "usernameAvailable": "Username is available."
         },
         "errors": {
             "fixHighlighted": "Please fix the highlighted fields.",
@@ -86,7 +83,8 @@
             "invalidCredentials": "Invalid username or password.",
             "usernameTaken": "User with this username already exists.",
             "emailTaken": "User with this email already exists.",
-            "accountSuspended": "Account suspended."
+            "accountSuspended": "Account suspended.",
+            "tooManyAttempts": "Too many attempts. Please try again later."
         },
         "social": {
             "continueGoogle": "Continue with Google",

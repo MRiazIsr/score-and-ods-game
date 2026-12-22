@@ -3,7 +3,7 @@ import { getSession } from "@/app/actions/auth";
 import { DashboardService } from "@/app/server/services/auth/DashboardService";
 import DashboardClient from "./dashboardClient";
 
-export const revalidate = 60;
+// Per-user dynamic route: getSession() reads cookies(), so this page must never be statically cached.
 
 export default async function DashboardPage() {
     const session = await getSession();

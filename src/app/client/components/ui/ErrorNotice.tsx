@@ -12,10 +12,10 @@ interface ErrorNotificationProps {
 export function ErrorNotification({
                                       error,
                                       title = "Error",
+                                      onClose,
                                       duration = 5000,
                                   }: ErrorNotificationProps) {
     const [show, setShow] = useState(false);
-    console.log(error);
     useEffect(() => {
         if (error) {
             setShow(true);
@@ -28,6 +28,7 @@ export function ErrorNotification({
 
     const handleClose = () => {
         setShow(false);
+        onClose?.();
     };
 
     if (!error || !show) return null;

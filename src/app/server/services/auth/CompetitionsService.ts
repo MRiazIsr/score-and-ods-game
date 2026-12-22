@@ -87,7 +87,6 @@ export class CompetitionsService {
 
     async saveMatchScore(
         competitionId: number,
-        matchDay: number,
         matchId: number,
         score: { home: number; away: number },
         userId: string,

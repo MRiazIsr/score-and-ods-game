@@ -94,13 +94,6 @@ export const userRepository = {
         });
     },
 
-    async linkTelegramId(userId: string, telegramId: string): Promise<void> {
-        await prisma.user.update({
-            where: { id: userId },
-            data: { telegramId },
-        });
-    },
-
     /**
      * Build a unique username from a seed: slugified seed + random hex suffix.
      * Retries with longer suffix on collision so we always converge.
@@ -120,35 +113,6 @@ export const userRepository = {
         return prisma.user.findMany({
             where: visibleUserWhere,
             orderBy: { createdAt: "asc" },
-        });
-    },
-
-    async findAllVisibleIds(): Promise<string[]> {
-        const rows = await prisma.user.findMany({
-            where: visibleUserWhere,
-            select: { id: true },
-        });
-        return rows.map((r) => r.id);
-    },
-
-    async softDelete(id: string): Promise<void> {
-        await prisma.user.update({
-            where: { id },
-            data: { isDeleted: true },
-        });
-    },
-
-    async setBanned(id: string, isBanned: boolean): Promise<void> {
-        await prisma.user.update({
-            where: { id },
-            data: { isBanned },
-        });
-    },
-
-    async setAdmin(id: string, isAdmin: boolean): Promise<void> {
-        await prisma.user.update({
-            where: { id },
-            data: { isAdmin },
         });
     },
 };

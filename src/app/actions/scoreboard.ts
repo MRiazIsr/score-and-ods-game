@@ -11,7 +11,7 @@ export async function getScoreBoardData(
 ): Promise<ScoreBoardData> {
     const emptyResponse: ScoreBoardData = {
         competitionId,
-        competitionName: competitionId === 2021 ? "Premier League" : "Champions League",
+        competitionName: "",
         entries: [],
     };
 

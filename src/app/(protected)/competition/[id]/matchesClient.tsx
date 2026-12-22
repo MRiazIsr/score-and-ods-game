@@ -31,6 +31,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
     const [matches, setMatches] = useState<Match[]>([]);
     const [formByTeam, setFormByTeam] = useState<Record<number, TeamFormResult[]>>({});
     const [pending, startTransition] = useTransition();
+    // Monotonic id of the latest tab request: stale responses are discarded.
+    const requestIdRef = useRef(0);
 
     const tabsContainerRef = useRef<HTMLDivElement>(null);
     const activeTabRef = useRef<HTMLButtonElement>(null);
@@ -40,11 +42,23 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
 
     const selectTab = useCallback(
         (tab: MatchdayTab) => {
+            setSelectedTab(tab);
+            const requestId = ++requestIdRef.current;
             startTransition(async () => {
-                const data = await getCompetitionMatches(competition.id, tab);
-                setSelectedTab(tab);
-                setMatches(data?.matches ?? []);
-                setFormByTeam(data?.formByTeam ?? {});
+                try {
+                    const data = await getCompetitionMatches(competition.id, tab);
+                    if (requestId !== requestIdRef.current) return;
+                    setMatches(data?.matches ?? []);
+                    setFormByTeam(data?.formByTeam ?? {});
+                } catch {
+                    if (requestId !== requestIdRef.current) return;
+                    // The fixture list must never outlive the tab it belongs to:
+                    // drop it so the empty state renders under the new highlight
+                    // instead of the previous matchday's editable cards. Clicking
+                    // the tab again retries.
+                    setMatches([]);
+                    setFormByTeam({});
+                }
             });
         },
         [competition.id],
@@ -376,7 +390,9 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                 </div>
             </div>
 
-            {pending && matches.length === 0 ? (
+            {/* Any tab switch in flight shows the spinner, not just the first load:
+                the highlighted tab and the fixtures below it must always agree. */}
+            {pending ? (
                 <div className="flex justify-center" style={{ padding: "60px 0" }}>
                     <svg
                         className="animate-spin"
