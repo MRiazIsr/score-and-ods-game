@@ -1,8 +1,13 @@
 import argon2 from "argon2";
 import type { User } from "@prisma/client";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
-import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
+import { isUniqueViolation } from "@/app/lib/errors";
 import type { SignedIn, SignInInput, SignUpInput } from "@/app/lib/auth/types";
+
+const EMAIL_TAKEN = "User with this email already exists";
+
+let dummyHashPromise: Promise<string> | undefined;
+const dummyHash = () => (dummyHashPromise ??= argon2.hash("no account has this password", { type: argon2.argon2id }));
 
 export interface GoogleSignInInput {
     googleId: string;
@@ -27,31 +32,19 @@ function signedInAs(user: User): SignedIn {
 }
 
 export class AuthService {
-    async createUser(input: SignUpInput): Promise<SignedIn> {
-        const usernameTaken = await userRepository.existsByUsername(input.userName);
-        if (usernameTaken) {
-            throw new Error("User with this username already exists", {
-                cause: FormFieldsKeysEntity.signUpGroup.USERNAME,
-            });
+    /** The username is a generated one; the player replaces it on /welcome. */
+    async createUser({ email, password }: SignUpInput): Promise<SignedIn> {
+        if (await userRepository.existsByEmail(email)) throw new Error(EMAIL_TAKEN);
+
+        const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+        const username = await userRepository.generateUniqueUsername(email.split("@")[0]);
+        try {
+            return signedInAs(await userRepository.create({ username, email, passwordHash }));
+        } catch (err) {
+            // Two sign-ups with one email at the same moment both pass the check above.
+            if (isUniqueViolation(err, "email")) throw new Error(EMAIL_TAKEN);
+            throw err;
         }
-
-        const emailTaken = await userRepository.existsByEmail(input.email);
-        if (emailTaken) {
-            throw new Error("User with this email already exists", {
-                cause: FormFieldsKeysEntity.signUpGroup.EMAIL,
-            });
-        }
-
-        const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
-
-        const user = await userRepository.create({
-            username: input.userName,
-            email: input.email,
-            tag: input.tag && input.tag.length > 0 ? input.tag : null,
-            passwordHash,
-        });
-
-        return signedInAs(user);
     }
 
     /**
@@ -81,20 +74,19 @@ export class AuthService {
         return signedInAs(await userRepository.createWithGoogle({ username, email, googleId }));
     }
 
-    async signIn(input: SignInInput): Promise<SignedIn> {
-        const user = await userRepository.findByUsername(input.userName);
-        if (!user || !user.passwordHash) {
-            throw new Error("Invalid credentials");
-        }
+    /**
+     * Unknown accounts and accounts without a password cost the same password check,
+     * and a ban is named only after the right password. Otherwise the answer or its
+     * timing would tell whether an email is registered.
+     */
+    async signIn({ identifier, password }: SignInInput): Promise<SignedIn> {
+        const user = identifier.includes("@")
+            ? await userRepository.findByEmail(identifier)
+            : await userRepository.findByUsername(identifier);
 
-        if (user.isBanned) {
-            throw new Error("Account suspended");
-        }
-
-        const passwordOk = await argon2.verify(user.passwordHash, input.password);
-        if (!passwordOk) {
-            throw new Error("Invalid credentials");
-        }
+        const passwordOk = await argon2.verify(user?.passwordHash ?? (await dummyHash()), password);
+        if (!user?.passwordHash || !passwordOk) throw new Error("Invalid credentials");
+        if (user.isBanned) throw new Error("Account suspended");
 
         return signedInAs(user);
     }

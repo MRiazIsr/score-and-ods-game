@@ -24,6 +24,7 @@ const OAUTH_ERROR_KEYS: Record<string, string> = {
 export default function LoginForm() {
     const t = useTranslations("auth.login");
     const tSocial = useTranslations("auth.social");
+    const tErrors = useTranslations("auth.errors");
     const [state, action, pending] = useActionState(signIn, undefined);
 
     const searchParams = useSearchParams();
@@ -58,41 +59,32 @@ export default function LoginForm() {
               * Longer than the 5s default: these are instructions to act on ("try again"), not status chatter. Dismissible.
               */}
             {oauthErrorMessage && (
-                <ErrorNotification error={oauthErrorMessage} duration={15000} />
+                <ErrorNotification title={tErrors("title")} error={oauthErrorMessage} duration={15000} />
             )}
 
             {state?.success === false && state?.message && (
-                <ErrorNotification error={state.message} trigger={state} />
+                <ErrorNotification title={tErrors("title")} error={state.message} trigger={state} />
             )}
 
             <SocialAuthBlock />
 
             <Form action={action}>
                 <Input
-                    name={FormFieldsKeysEntity.signInGroup.USERNAME}
-                    id="userName"
+                    name={FormFieldsKeysEntity.signInGroup.IDENTIFIER}
+                    id="identifier"
                     type="text"
-                    label={t("fields.userName")}
-                    placeHolder={t("fields.userNamePlaceholder")}
+                    label={t("fields.identifier")}
+                    placeHolder={t("fields.identifierPlaceholder")}
                     autoComplete="username"
                     required
-                    error={state?.errors?.userName}
+                    error={state?.errors?.identifier}
                 />
 
                 <PasswordInput
                     label={t("fields.password")}
-                    value=""
                     autoComplete="current-password"
                     error={state?.errors?.password}
                 />
-
-                <label
-                    className="flex items-center gap-2 text-ink2"
-                    style={{ fontSize: 12, marginBottom: 18, marginTop: 4 }}
-                >
-                    <input type="checkbox" defaultChecked style={{ accentColor: "var(--brand)" }} />
-                    <span>{t("rememberMe")}</span>
-                </label>
 
                 <SubmitButton buttonText={t("submit")} pending={pending} />
             </Form>

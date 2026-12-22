@@ -2,44 +2,21 @@ import { z } from "zod";
 import type { SessionOptions } from "./types";
 import { getRequiredEnv } from "@/app/lib/helpers/envHeplper";
 
-export const SignUpFormSchema = z.object({
-    tag: z
-        .string()
-        .trim()
-        .max(64, { message: "Tag must be 64 characters or fewer." })
-        .optional()
-        .or(z.literal("").transform(() => undefined)),
-    email: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .email({ message: "Invalid email format." }),
-    userName: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .min(2, { message: "Username must be at least 2 characters." })
-        .max(32, { message: "Username must be 32 characters or fewer." })
-        .regex(/^[a-z0-9_]+$/, {
-            message: "Only lowercase letters, digits and underscore are allowed.",
-        }),
-    password: z
-        .string()
-        .min(8, { message: "Password must be at least 8 characters long." })
-        .regex(/[a-zA-Z]/, { message: "Must contain at least one letter." })
-        .regex(/[0-9]/, { message: "Must contain at least one number." })
-        .regex(/[^a-zA-Z0-9]/, { message: "Must contain at least one special character." }),
-});
+/** Messages are keys under `auth.validation`; the server actions translate them. */
+export const PasswordSchema = z
+    .string()
+    .min(8, { message: "passwordMin" })
+    .regex(/[a-zA-Z]/, { message: "passwordLetter" })
+    .regex(/[0-9]/, { message: "passwordNumber" })
+    .regex(/[^a-zA-Z0-9]/, { message: "passwordSpecial" });
+
+export const EmailSchema = z.string().trim().toLowerCase().email({ message: "emailInvalid" });
+
+export const SignUpFormSchema = z.object({ email: EmailSchema, password: PasswordSchema });
 
 export const SignInFormSchema = z.object({
-    userName: z
-        .string()
-        .trim()
-        .toLowerCase()
-        .min(2, { message: "Username must be at least 2 characters." }),
-    password: z
-        .string()
-        .min(8, { message: "Password must be at least 8 characters long." }),
+    identifier: z.string().trim().toLowerCase().min(1, { message: "required" }),
+    password: z.string().min(1, { message: "required" }),
 });
 
 export const sessionOptions: SessionOptions = {
@@ -54,17 +31,14 @@ export const sessionOptions: SessionOptions = {
 export type FormState =
     | {
         errors?: {
-            tag?: string[];
             email?: string[];
+            identifier?: string[];
             userName?: string[];
             password?: string[];
         };
-        errorCode?: number;
+        /** What the form shows again after a failed submit. Never a password. */
         values?: {
-            tag?: string;
             email?: string;
-            userName?: string;
-            password?: string;
         };
         message?: string;
         success?: boolean;

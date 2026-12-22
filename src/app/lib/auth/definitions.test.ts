@@ -1,0 +1,19 @@
+import { expect, test } from "bun:test";
+
+// definitions.ts reads the session settings on import; the Docker build has none when it runs the tests.
+process.env.SESSION_PASSWORD ??= "test-only-password-with-32-characters";
+process.env.SESSION_COOKIE_NAME ??= "test_session";
+const { SignInFormSchema, SignUpFormSchema } = await import("./definitions");
+
+test("emails and usernames are trimmed and lower-cased", () => {
+    expect(SignInFormSchema.parse({ identifier: "  Mark@X.com ", password: "x" }).identifier).toBe("mark@x.com");
+    expect(SignUpFormSchema.parse({ email: " Mark@X.com ", password: "Passw0rd!" }).email).toBe("mark@x.com");
+});
+
+test("validation messages are translation keys", () => {
+    const errors = SignUpFormSchema.safeParse({ email: "nope", password: "short" }).error?.flatten().fieldErrors;
+    expect(errors?.email).toEqual(["emailInvalid"]);
+    expect(errors?.password).toEqual(["passwordMin", "passwordNumber", "passwordSpecial"]);
+    const signIn = SignInFormSchema.safeParse({ identifier: " ", password: "" }).error?.flatten().fieldErrors;
+    expect(signIn).toEqual({ identifier: ["required"], password: ["required"] });
+});

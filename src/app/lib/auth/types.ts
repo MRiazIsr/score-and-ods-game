@@ -33,15 +33,14 @@ export type SessionOptions = {
 
 /** Input shape for sign-up form validation. */
 export type SignUpInput = {
-    tag?: string;
     email: string;
-    userName: string;
     password: string;
 };
 
 /** Input shape for sign-in form validation. */
 export type SignInInput = {
-    userName: string;
+    /** Email or username, trimmed and lower-cased. */
+    identifier: string;
     password: string;
 };
 

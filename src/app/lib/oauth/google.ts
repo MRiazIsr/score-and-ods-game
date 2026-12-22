@@ -84,7 +84,7 @@ export async function fetchProfile(accessToken: string): Promise<GoogleProfile> 
     }
     return {
         sub: json.sub,
-        email: json.email ?? null,
+        email: json.email?.toLowerCase() ?? null,
         emailVerified: json.email_verified === true,
         name: json.name ?? null,
     };

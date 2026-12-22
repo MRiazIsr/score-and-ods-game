@@ -31,14 +31,13 @@
             "headlineItalic": "видеть.",
             "sub": "Войдите, чтобы проверить свои прогнозы и подняться выше в лиге.",
             "submit": "Войти",
-            "rememberMe": "Запомнить меня на этом устройстве",
             "forgotPassword": "Забыли пароль?",
             "newHere": "Впервые здесь?",
             "createAccount": "Создать аккаунт",
             "linkLogIn": "Войти",
             "fields": {
-                "userName": "Никнейм",
-                "userNamePlaceholder": "markriaz",
+                "identifier": "Email или никнейм",
+                "identifierPlaceholder": "you@example.com",
                 "password": "Пароль"
             }
         },
@@ -50,37 +49,34 @@
             "submit": "Создать аккаунт",
             "haveAccount": "Уже есть аккаунт?",
             "signIn": "Войти",
-            "termsPrefix": "Согласен с",
-            "terms": "условиями",
-            "termsAnd": "и",
-            "privacy": "политикой конфиденциальности",
             "fields": {
                 "email": "Email",
                 "emailPlaceholder": "you@example.com",
-                "emailHint": "На этот адрес мы отправим уведомления и через него можно будет восстановить пароль.",
-                "userName": "Никнейм",
-                "userNamePlaceholder": "markriaz",
-                "userNameHint": "Так вас будут видеть другие игроки. Латиница, цифры и _, уникальный.",
-                "tag": "Тег (опционально)",
-                "tagPlaceholder": "@markriaz",
-                "tagHint": "Можно оставить пустым — будет показано как @{userName}. Позже сюда подтянется ваш Telegram-тег.",
-                "tagHintFallback": "никнейм",
+                "emailHint": "Сюда придёт ссылка, если вы забудете пароль.",
                 "password": "Пароль",
                 "passwordHint": "Минимум 8 символов: буква, цифра и спецсимвол."
-            }
+            },
+            "legal": "Создавая аккаунт, вы принимаете <terms>условия</terms> и <privacy>политику конфиденциальности</privacy>."
         },
         "validation": {
+            "required": "Заполните это поле.",
+            "emailInvalid": "Похоже, это не email.",
+            "passwordMin": "Минимум 8 символов.",
+            "passwordLetter": "Нужна хотя бы одна латинская буква.",
+            "passwordNumber": "Нужна хотя бы одна цифра.",
+            "passwordSpecial": "Нужен хотя бы один спецсимвол.",
             "checking": "Проверяем…",
             "usernameFormat": "Только латиница, цифры и _, 2–32 символа.",
             "usernameTaken": "Этот никнейм уже занят.",
             "usernameAvailable": "Никнейм свободен."
         },
         "errors": {
+            "title": "Ошибка",
             "fixHighlighted": "Пожалуйста, исправьте отмеченные поля.",
             "registrationFailed": "Не удалось зарегистрироваться. Попробуйте ещё раз.",
             "signInFailed": "Не удалось войти. Попробуйте ещё раз.",
             "checkInputs": "Проверьте введённые данные.",
-            "invalidCredentials": "Неверный никнейм или пароль.",
+            "invalidCredentials": "Неверный email, никнейм или пароль.",
             "usernameTaken": "Пользователь с таким никнеймом уже существует.",
             "emailTaken": "Пользователь с таким email уже существует.",
             "accountSuspended": "Аккаунт заблокирован.",
@@ -93,6 +89,18 @@
             "stateMismatch": "Сессия входа истекла. Попробуйте ещё раз.",
             "emailUnverified": "Google не подтвердил ваш email.",
             "failed": "Не удалось войти через провайдера. Попробуйте ещё раз."
+        },
+        "preview": {
+            "predict": "Прогноз.",
+            "win": "Победа.",
+            "match": "Premier League · Тур 34",
+            "kickoff": "Сб 16:00",
+            "lastFive": "{team} · Последние 5",
+            "ifThisHolds": "+3 очка, если так и будет",
+            "lockIn": "Зафиксировать →",
+            "league": "Office League · Неделя 34",
+            "gain": "+14 у вас",
+            "you": "Вы"
         }
     },
     "header": {
@@ -108,7 +116,9 @@
         "scrollRight": "Прокрутить туры вправо",
         "decrease": "Уменьшить {label}",
         "increase": "Увеличить {label}",
-        "back": "Назад"
+        "back": "Назад",
+        "showPassword": "Показать пароль",
+        "hidePassword": "Скрыть пароль"
     },
     "action": {
         "back": "← Назад",

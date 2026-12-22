@@ -15,12 +15,9 @@ import { friendlyMessage, logError } from "@/app/lib/errors";
 import { UNKNOWN_IP, clientIpFromHeaders, consumeRateLimit } from "@/app/lib/rateLimit";
 
 /**
- * Per-IP budget for sign-in. This is the account-enumeration surface: the action
- * answers "Account suspended" before any password check, and the argon2 verify
- * makes a username hit measurably slower than a miss — both are probeable without
- * ever knowing a password. It is also where password guessing lands. Five attempts
- * per minute leaves room for a mistyped password while capping a single IP at a
- * few hundred guesses an hour.
+ * Per-IP budget for sign-in, where password guessing lands. Five attempts per minute
+ * leaves room for a mistyped password while capping a single IP at a few hundred
+ * guesses an hour.
  */
 const SIGN_IN_RATE_LIMIT = 5;
 const SIGN_IN_RATE_WINDOW_MS = 60_000;
@@ -45,7 +42,7 @@ const SIGN_UP_RATE_WINDOW_MS = 600_000;
  * every header-less caller lands in one bucket, so a handful of attempts would lock
  * out everyone else in that state (all of `next dev`, and production too if a request
  * ever reaches the container without passing through Caddy). Fall back to the submitted
- * username there: it still caps guessing against any one account, without letting one
+ * email or username there: it still caps guessing against any one account, without letting one
  * visitor spend another's budget. Someone able to strip headers can already forge them,
  * so this trades no real protection away.
  */
@@ -147,8 +144,6 @@ export async function getSession(): Promise<IronSession<SessionData>> {
  */
 function localizeAuthError(rawMessage: string): string | null {
     switch (rawMessage) {
-        case "User with this username already exists":
-            return "usernameTaken";
         case "User with this email already exists":
             return "emailTaken";
         case "Invalid credentials":
@@ -160,63 +155,41 @@ function localizeAuthError(rawMessage: string): string | null {
     }
 }
 
+/** The schemas report keys under `auth.validation`. */
+async function translateFieldErrors(errors: Record<string, string[] | undefined>): Promise<Record<string, string[]>> {
+    const t = await getTranslations("auth.validation");
+    return Object.fromEntries(Object.entries(errors).map(([field, keys]) => [field, (keys ?? []).map((k) => t(k))]));
+}
+
 export async function signUp(state: FormState, formData: FormData): Promise<FormState> {
     const t = await getTranslations("auth.errors");
 
-    const formFields = {
-        tag: formData.get(FormFieldsKeysEntity.signUpGroup.TAG)?.toString() ?? "",
-        email: formData.get(FormFieldsKeysEntity.signUpGroup.EMAIL)?.toString() ?? "",
-        userName: formData.get(FormFieldsKeysEntity.signUpGroup.USERNAME)?.toString() ?? "",
-        password: formData.get(FormFieldsKeysEntity.signUpGroup.PASSWORD)?.toString() ?? "",
-    };
+    const email = formData.get(FormFieldsKeysEntity.signUpGroup.EMAIL)?.toString() ?? "";
+    const password = formData.get(FormFieldsKeysEntity.signUpGroup.PASSWORD)?.toString() ?? "";
+    const values = { email };
 
     // Metered before any validation or DB work, and regardless of outcome: limiting
     // only failures would let anyone holding one valid input probe the rest freely.
-    if (!(await allowAuthAttempt("signUp", SIGN_UP_RATE_LIMIT, SIGN_UP_RATE_WINDOW_MS, formFields.userName))) {
-        return {
-            success: false,
-            message: t("tooManyAttempts"),
-            values: formFields,
-        };
+    if (!(await allowAuthAttempt("signUp", SIGN_UP_RATE_LIMIT, SIGN_UP_RATE_WINDOW_MS, email))) {
+        return { success: false, message: t("tooManyAttempts"), values };
     }
 
-    const validatedFields = SignUpFormSchema.safeParse(formFields);
-
+    const validatedFields = SignUpFormSchema.safeParse({ email, password });
     if (!validatedFields.success) {
-        const fieldErrors = validatedFields.error.flatten().fieldErrors;
-        const cleanValues = {
-            ...formFields,
-            ...Object.keys(fieldErrors).reduce(
-                (acc, key) => ({ ...acc, [key]: undefined }),
-                {},
-            ),
-        };
         return {
-            message: t("fixHighlighted"),
             success: false,
-            errors: fieldErrors,
-            values: cleanValues,
+            message: t("fixHighlighted"),
+            errors: await translateFieldErrors(validatedFields.error.flatten().fieldErrors),
+            values,
         };
     }
 
     try {
-        const authService = new AuthService();
-        await openSession(await authService.createUser(validatedFields.data));
+        await openSession(await new AuthService().createUser(validatedFields.data));
     } catch (err) {
-        logError("actions/auth.signUp", err, {
-            userName: formFields.userName,
-            email: formFields.email,
-        });
-        const raw = err instanceof Error ? err.message : "";
-        const key = localizeAuthError(raw);
-        const message = key ? t(key) : friendlyMessage(err, t("registrationFailed"));
-        return {
-            success: false,
-            message,
-            values: err instanceof Error && typeof err.cause === "string"
-                ? { ...formFields, [err.cause]: undefined }
-                : formFields,
-        };
+        logError("actions/auth.signUp", err, { email });
+        const key = localizeAuthError(err instanceof Error ? err.message : "");
+        return { success: false, message: key ? t(key) : friendlyMessage(err, t("registrationFailed")), values };
     }
 
     redirect("/dashboard");
@@ -225,43 +198,31 @@ export async function signUp(state: FormState, formData: FormData): Promise<Form
 export async function signIn(state: FormState, formData: FormData): Promise<FormState> {
     const t = await getTranslations("auth.errors");
 
-    const formFields = {
-        userName: formData.get(FormFieldsKeysEntity.signInGroup.USERNAME)?.toString() ?? "",
-        password: formData.get(FormFieldsKeysEntity.signInGroup.PASSWORD)?.toString() ?? "",
-    };
+    const identifier = formData.get(FormFieldsKeysEntity.signInGroup.IDENTIFIER)?.toString() ?? "";
+    const password = formData.get(FormFieldsKeysEntity.signInGroup.PASSWORD)?.toString() ?? "";
 
-    // Metered before any validation, ban check or argon2 verify, and regardless of
-    // outcome: a successful attempt must consume budget too, otherwise an attacker
-    // with one working account could enumerate the rest at will.
-    if (!(await allowAuthAttempt("signIn", SIGN_IN_RATE_LIMIT, SIGN_IN_RATE_WINDOW_MS, formFields.userName))) {
-        return {
-            success: false,
-            message: t("tooManyAttempts"),
-        };
+    // Metered before any validation or argon2 verify, and regardless of outcome: a
+    // successful attempt must consume budget too, otherwise an attacker with one
+    // working account could enumerate the rest at will.
+    if (!(await allowAuthAttempt("signIn", SIGN_IN_RATE_LIMIT, SIGN_IN_RATE_WINDOW_MS, identifier))) {
+        return { success: false, message: t("tooManyAttempts") };
     }
 
-    const validatedFields = SignInFormSchema.safeParse(formFields);
-
+    const validatedFields = SignInFormSchema.safeParse({ identifier, password });
     if (!validatedFields.success) {
         return {
-            message: t("checkInputs"),
             success: false,
-            errors: validatedFields.error.flatten().fieldErrors,
+            message: t("checkInputs"),
+            errors: await translateFieldErrors(validatedFields.error.flatten().fieldErrors),
         };
     }
 
     try {
-        const authService = new AuthService();
-        await openSession(await authService.signIn(validatedFields.data));
+        await openSession(await new AuthService().signIn(validatedFields.data));
     } catch (err) {
-        logError("actions/auth.signIn", err, { userName: formFields.userName });
-        const raw = err instanceof Error ? err.message : "";
-        const key = localizeAuthError(raw);
-        const message = key ? t(key) : friendlyMessage(err, t("signInFailed"));
-        return {
-            success: false,
-            message,
-        };
+        logError("actions/auth.signIn", err, { identifier });
+        const key = localizeAuthError(err instanceof Error ? err.message : "");
+        return { success: false, message: key ? t(key) : friendlyMessage(err, t("signInFailed")) };
     }
 
     redirect("/dashboard");

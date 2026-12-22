@@ -3,6 +3,7 @@
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { Input } from "@/app/client/components/ui/Input";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export function PasswordInput({
     value,
@@ -19,6 +20,7 @@ export function PasswordInput({
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
     autoComplete?: string;
 }) {
+    const t = useTranslations("aria");
     const [showPassword, setShowPassword] = useState(false);
 
     return (
@@ -38,7 +40,7 @@ export function PasswordInput({
             <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                 style={{
                     position: "absolute",
                     right: 10,

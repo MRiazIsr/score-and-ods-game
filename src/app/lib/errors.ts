@@ -18,6 +18,10 @@ interface PrismaLikeError {
 const isPrismaError = (e: unknown): e is PrismaLikeError =>
     !!e && typeof e === "object" && "code" in e && typeof (e as PrismaLikeError).code === "string";
 
+/** A unique index on `field` refused the row: somebody else was faster. */
+export const isUniqueViolation = (e: unknown, field: string): boolean =>
+    isPrismaError(e) && e.code === "P2002" && !!(e.meta?.target as string[] | undefined)?.includes(field);
+
 /**
  * Log an error with a named context tag + structured metadata.
  * Goes to stdout/stderr → journald on the VPS.
