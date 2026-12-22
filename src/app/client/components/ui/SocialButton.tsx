@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 
-type Provider = "google" | "telegram";
+type Provider = "google";
 
 interface SocialButtonProps {
     provider: Provider;
     href: string;
     label: string;
-    disabled?: boolean;
-    title?: string;
 }
 
 const ICONS: Record<Provider, ReactNode> = {
@@ -31,29 +29,12 @@ const ICONS: Record<Provider, ReactNode> = {
             />
         </svg>
     ),
-    telegram: (
-        <svg width="18" height="18" viewBox="0 0 240 240" aria-hidden="true">
-            <defs>
-                <linearGradient id="telegram-gradient" x1=".667" x2=".417" y1=".167" y2=".75">
-                    <stop offset="0" stopColor="#37AEE2" />
-                    <stop offset="1" stopColor="#1E96C8" />
-                </linearGradient>
-            </defs>
-            <circle cx="120" cy="120" r="120" fill="url(#telegram-gradient)" />
-            <path
-                fill="#fff"
-                d="M53.5 116.3l141.4-54.5c6.6-2.4 12.3 1.6 10.2 11.6l.1-.1-24.1 113.5c-1.8 8.1-6.6 10.1-13.4 6.3l-37-27.3-17.9 17.2c-2 2-3.6 3.6-7.4 3.6l2.6-37.8 68.7-62.1c3-2.6-.7-4.1-4.6-1.5l-85 53.5-36.6-11.4c-7.9-2.5-8.1-7.9 1.7-11.7z"
-            />
-        </svg>
-    ),
 };
 
 export function SocialButton({
     provider,
     href,
     label,
-    disabled = false,
-    title,
 }: SocialButtonProps) {
     const baseStyle: React.CSSProperties = {
         display: "flex",
@@ -70,22 +51,11 @@ export function SocialButton({
         color: "var(--ink)",
         textDecoration: "none",
         transition: "border-color 0.15s, background 0.15s",
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.55 : 1,
         fontFamily: "inherit",
     };
 
-    if (disabled) {
-        return (
-            <button type="button" disabled style={baseStyle} title={title}>
-                {ICONS[provider]}
-                <span>{label}</span>
-            </button>
-        );
-    }
-
     return (
-        <a href={href} style={baseStyle} title={title}>
+        <a href={href} style={baseStyle}>
             {ICONS[provider]}
             <span>{label}</span>
         </a>

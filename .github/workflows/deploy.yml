@@ -42,7 +42,6 @@ jobs:
           echo -n "${{ secrets.SESSION_PASSWORD }}" > /tmp/session_password
           echo -n "${{ secrets.SESSION_COOKIE_NAME }}" > /tmp/session_cookie_name
           echo -n "${{ secrets.API_KEY }}" > /tmp/api_key
-          echo -n "${{ secrets.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME }}" > /tmp/next_public_telegram_bot_username
 
       - name: Build & push
         uses: docker/build-push-action@v5
@@ -58,11 +57,10 @@ jobs:
             session_password=/tmp/session_password
             session_cookie_name=/tmp/session_cookie_name
             api_key=/tmp/api_key
-            next_public_telegram_bot_username=/tmp/next_public_telegram_bot_username
 
       - name: Cleanup build secrets
         if: always()
-        run: rm -f /tmp/session_password /tmp/session_cookie_name /tmp/api_key /tmp/next_public_telegram_bot_username
+        run: rm -f /tmp/session_password /tmp/session_cookie_name /tmp/api_key
 
   deploy-to-hetzner:
     runs-on: ubuntu-latest
@@ -93,7 +91,6 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           # Public origin, not a secret — prefer a repo variable, but fall back to a
           # secret so it still applies if it was configured there out of habit.
           APP_ORIGIN: ${{ vars.APP_ORIGIN || secrets.APP_ORIGIN }}
@@ -108,7 +105,7 @@ jobs:
               "${HETZNER_USER}@${HETZNER_HOST}" \
               "GHCR_TOKEN='${GHCR_TOKEN}' REPO='${REPO}' SHA='${SHA}' ACTOR='${ACTOR}' \
                GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}' GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}' \
-               GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}' TELEGRAM_BOT_TOKEN='${TELEGRAM_BOT_TOKEN}' \
+               GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}' \
                APP_ORIGIN='${APP_ORIGIN}' \
                bash -s" <<'REMOTE'
           set -euo pipefail
@@ -138,7 +135,6 @@ jobs:
             "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" \
             "GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}" \
             "GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}" \
-            "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}" \
             "APP_ORIGIN=${APP_ORIGIN}"; do
               key="${kv%%=*}"
               value="${kv#*=}"

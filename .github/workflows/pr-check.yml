@@ -29,7 +29,6 @@ jobs:
           printf 'placeholder-build-only-session-password-0123' > /tmp/session_password
           printf 'pr_check_session' > /tmp/session_cookie_name
           printf 'placeholder' > /tmp/api_key
-          : > /tmp/next_public_telegram_bot_username
 
       - name: Build image (no push)
         uses: docker/build-push-action@v5
@@ -41,4 +40,3 @@ jobs:
             session_password=/tmp/session_password
             session_cookie_name=/tmp/session_cookie_name
             api_key=/tmp/api_key
-            next_public_telegram_bot_username=/tmp/next_public_telegram_bot_username

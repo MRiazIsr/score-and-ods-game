@@ -88,7 +88,6 @@
         },
         "social": {
             "continueGoogle": "Войти через Google",
-            "continueTelegram": "Войти через Telegram",
             "or": "или",
             "notConfigured": "Этот способ входа пока недоступен",
             "stateMismatch": "Сессия входа истекла. Попробуйте ещё раз.",

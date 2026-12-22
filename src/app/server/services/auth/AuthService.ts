@@ -3,16 +3,13 @@ import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity";
 import type { SessionUser, SignInInput, SignUpInput } from "@/app/lib/auth/types";
 
-export type OAuthProvider = "google" | "telegram";
-
-export interface OAuthUpsertInput {
-    provider: OAuthProvider;
-    providerId: string;
+export interface GoogleSignInInput {
+    googleId: string;
     email: string | null;
-    /** Whether the provider verified the email (Google: from id_token claim). Telegram: ignored. */
-    emailVerified?: boolean;
-    /** Hint for username generation (email local part, telegram username, etc.). */
-    usernameHint?: string;
+    /** The `email_verified` claim. */
+    emailVerified: boolean;
+    /** Seed for the generated username. */
+    usernameHint: string;
 }
 
 function sessionUserOf(user: {
@@ -60,43 +57,31 @@ export class AuthService {
     }
 
     /**
-     * Find or create a user from a verified OAuth identity.
-     *
-     * Resolution order:
-     *  1. Match by providerId → that user.
-     *  2. (Google with verified email only) match by email → link providerId to that user.
-     *  3. Create new user (no password, generated unique username).
+     * Find or create the user behind a Google identity:
+     *  1. Match by Google id.
+     *  2. Match by an email that Google has verified and link the Google id to that user.
+     *  3. Create a new user without a password, with a generated username.
      */
-    async upsertOAuthUser(input: OAuthUpsertInput): Promise<SessionUser> {
-        const { provider, providerId, email, emailVerified, usernameHint } = input;
+    async signInWithGoogle(input: GoogleSignInInput): Promise<SessionUser> {
+        const { googleId, email, emailVerified, usernameHint } = input;
 
-        const byProvider =
-            provider === "google"
-                ? await userRepository.findByGoogleId(providerId)
-                : await userRepository.findByTelegramId(providerId);
-        if (byProvider) {
-            if (byProvider.isBanned) throw new Error("Account suspended");
-            return sessionUserOf(byProvider);
+        const byGoogleId = await userRepository.findByGoogleId(googleId);
+        if (byGoogleId) {
+            if (byGoogleId.isBanned) throw new Error("Account suspended");
+            return sessionUserOf(byGoogleId);
         }
 
-        if (provider === "google" && email && emailVerified) {
+        if (email && emailVerified) {
             const byEmail = await userRepository.findByEmail(email);
             if (byEmail) {
                 if (byEmail.isBanned) throw new Error("Account suspended");
-                await userRepository.linkGoogleId(byEmail, providerId);
-                return sessionUserOf({ ...byEmail, email: byEmail.email });
+                await userRepository.linkGoogleId(byEmail, googleId);
+                return sessionUserOf(byEmail);
             }
         }
 
-        const seed = usernameHint || (email ? email.split("@")[0] : provider);
-        const username = await userRepository.generateUniqueUsername(seed);
-        const created = await userRepository.createOAuth({
-            username,
-            email: email ?? null,
-            googleId: provider === "google" ? providerId : undefined,
-            telegramId: provider === "telegram" ? providerId : undefined,
-        });
-        return sessionUserOf(created);
+        const username = await userRepository.generateUniqueUsername(usernameHint);
+        return sessionUserOf(await userRepository.createWithGoogle({ username, email, googleId }));
     }
 
     async signIn(

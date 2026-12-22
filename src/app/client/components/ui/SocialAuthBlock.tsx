@@ -2,10 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { SocialButton } from "./SocialButton";
-import { TelegramLoginButton } from "./TelegramLoginButton";
 
 /**
- * Social auth section: Google + Telegram buttons followed by an "or" divider.
+ * Social auth section: the Google button followed by an "or" divider.
  * Rendered above the email/password form on /login and /signup.
  */
 export function SocialAuthBlock() {
@@ -19,7 +18,6 @@ export function SocialAuthBlock() {
                     href="/api/auth/google"
                     label={t("continueGoogle")}
                 />
-                <TelegramLoginButton />
             </div>
             <div
                 className="flex items-center"

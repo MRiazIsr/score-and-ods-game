@@ -37,9 +37,8 @@ export async function GET(request: Request) {
         }
 
         const authService = new AuthService();
-        const sessionUser = await authService.upsertOAuthUser({
-            provider: "google",
-            providerId: profile.sub,
+        const sessionUser = await authService.signInWithGoogle({
+            googleId: profile.sub,
             email: profile.email,
             emailVerified: profile.emailVerified,
             usernameHint: profile.email ? profile.email.split("@")[0] : profile.name ?? "user",

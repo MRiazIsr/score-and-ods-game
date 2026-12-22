@@ -38,10 +38,6 @@ export const userRepository = {
         return prisma.user.findFirst({ where: { googleId, ...activeUserWhere } });
     },
 
-    async findByTelegramId(telegramId: string): Promise<User | null> {
-        return prisma.user.findFirst({ where: { telegramId, ...activeUserWhere } });
-    },
-
     async existsByUsername(username: string): Promise<boolean> {
         const u = await prisma.user.findFirst({
             where: { username },
@@ -62,20 +58,8 @@ export const userRepository = {
         return prisma.user.create({ data });
     },
 
-    async createOAuth(data: {
-        username: string;
-        email: string | null;
-        googleId?: string;
-        telegramId?: string;
-    }): Promise<User> {
-        return prisma.user.create({
-            data: {
-                username: data.username,
-                email: data.email,
-                googleId: data.googleId,
-                telegramId: data.telegramId,
-            },
-        });
+    async createWithGoogle(data: { username: string; email: string | null; googleId: string }): Promise<User> {
+        return prisma.user.create({ data });
     },
 
     /**

@@ -88,7 +88,6 @@
         },
         "social": {
             "continueGoogle": "Continue with Google",
-            "continueTelegram": "Continue with Telegram",
             "or": "or",
             "notConfigured": "This sign-in method is not configured yet",
             "stateMismatch": "Login session expired. Please try again.",
