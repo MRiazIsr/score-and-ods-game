@@ -83,7 +83,7 @@ export class AuthService {
             const byEmail = await userRepository.findByEmail(email);
             if (byEmail) {
                 if (byEmail.isBanned) throw new Error("Account suspended");
-                await userRepository.linkGoogleId(byEmail.id, providerId);
+                await userRepository.linkGoogleId(byEmail, providerId);
                 return sessionUserOf({ ...byEmail, email: byEmail.email });
             }
         }
