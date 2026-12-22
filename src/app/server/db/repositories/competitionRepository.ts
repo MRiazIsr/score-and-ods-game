@@ -28,7 +28,6 @@ export const competitionRepository = {
         type: string;
         emblemUrl?: string | null;
         currentMatchday?: number | null;
-        activeSeasonId?: string | null;
     }): Promise<Competition> {
         return prisma.competition.upsert({
             where: { id: data.id },
@@ -36,13 +35,13 @@ export const competitionRepository = {
                 ...data,
                 lastSyncedAt: new Date(),
             },
+            // The active season is set only by setActiveSeason: an update must not unlink it.
             update: {
                 code: data.code,
                 name: data.name,
                 type: data.type,
                 emblemUrl: data.emblemUrl,
                 currentMatchday: data.currentMatchday,
-                activeSeasonId: data.activeSeasonId,
                 lastSyncedAt: new Date(),
             },
         });
