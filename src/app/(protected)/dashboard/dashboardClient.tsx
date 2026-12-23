@@ -228,7 +228,7 @@ function NextPick({
                     }}
                     style={{
                         padding: "12px 18px",
-                        background: "var(--brand)",
+                        background: "var(--brand-fill)",
                         color: "var(--on-fill)",
                         border: "none",
                         borderRadius: 6,
@@ -262,7 +262,7 @@ function Welcome() {
         { pts: 1, label: t("landing.scoring.outcome") },
     ];
     return (
-        <section style={{ background: "var(--brand)", color: "var(--on-fill)", borderRadius: 8, padding: 20 }}>
+        <section style={{ background: "var(--brand-fill)", color: "var(--on-fill)", borderRadius: 8, padding: 20 }}>
             <h2 className="font-display" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
                 {t("dashboard.welcome.heading")}
             </h2>

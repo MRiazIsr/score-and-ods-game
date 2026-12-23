@@ -13,7 +13,7 @@ export function StatCard({ label, value, sub, hero = false }: StatCardProps) {
             <div
                 className="p-3.5 sm:p-5"
                 style={{
-                    background: "var(--brand)",
+                    background: "var(--brand-fill)",
                     color: "var(--on-fill)",
                     borderRadius: 8,
                     position: "relative",

@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { publicOrigin } from "@/app/lib/oauth/url";
 import { previewMetadata } from "@/app/server/services/matchShare";
+import { THEME_SCRIPT } from "@/app/lib/theme";
 import "./globals.css";
 
 // All fonts are files in the repository: builds used to download them from Google Fonts
@@ -114,7 +115,11 @@ export default async function RootLayout({
     const messages = await getMessages();
 
     return (
-        <html lang={locale}>
+        // the theme script sets an attribute on <html> before React starts
+        <html lang={locale} suppressHydrationWarning>
+        <head>
+            <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        </head>
         <body
             className={`${inter.variable} ${interLatinExt.variable} ${interCyrillic.variable} ${spaceGrotesk.variable} ${spaceGroteskLatinExt.variable} ${architectsDaughter.variable} ${displayCyrillic.variable} ${handCyrillic.variable} ${jetbrainsMono.variable} antialiased`}
         >

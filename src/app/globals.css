@@ -21,7 +21,20 @@
     --headline-red: #8C0101;
     --accent: #F59E0B;
 
+    /* solid fills under white text; the names above are for text, borders and marks */
+    --brand-fill: #1E3A8A;
+    --red-fill: #9D0010;
+    --dark-fill: #0B0F0A;
+    --busy-fill: #4A5148;
+
+    /* behind crests, which are drawn for a light background */
+    --plate: #F4F2EC;
+    --plate-raised: #FFFFFF;
+    --plate-bare: transparent;
+    --plate-ink: #0B0F0A;
+
     /* text on solid fills */
+    --on-fill-red: #FCA5A5;
     --on-fill: #FFFFFF;
     --on-fill-65: rgba(255,255,255,0.65);
     --on-fill-55: rgba(255,255,255,0.55);
@@ -45,11 +58,65 @@
 
     /* feedback */
     --danger: #DC2626;
-    --success: #15803D;
+    --success: #137A39;
     --error-wash: #FEF2F2;
     --error-line: #FCA5A5;
     --disabled-ink: #A1A1AA;
 }
+
+/* Dark theme. The attribute is set before the first paint, see lib/theme.ts. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --paper: #0F1311;
+    --card: #191E1B;
+    --ink: #ECEFEA;
+    --ink2: #A9B1A8;
+    --line: #323933;
+    --line-soft: #242A26;
+    --field-line: #7D857C;
+
+    --brand: #A9BBFF;
+    --brand-soft: #232E55;
+    --brand-ink: #FF9C9C;
+    --headline-red: #FF8F8F;
+
+    --brand-fill: #2F4AA8;
+    --red-fill: #B0142A;
+    --dark-fill: #2B332D;
+    --busy-fill: #4A5148;
+
+    --plate: #E9E7E0;
+    --plate-raised: #E9E7E0;
+    --plate-bare: #E9E7E0;
+
+    --on-fill-65: rgba(255,255,255,0.75);
+    --on-fill-55: rgba(255,255,255,0.7);
+
+    --chip-ink: #CFD5CD;
+    --live-soft: #42310B;
+    --live-wash: #2E250E;
+    --live-ink: #FCD27A;
+
+    --win: #3ECF72;
+    --win-soft: #14371F;
+    --win-ink: #86EFAC;
+    --draw: #8B938A;
+    --draw-strong: #8B938A;
+    --loss-soft: #471C1F;
+    --loss-ink: #FCA5A5;
+
+    --danger: #F87171;
+    --success: #4ADE80;
+    --error-wash: #35191B;
+    --error-line: #8A3A3E;
+    --disabled-ink: #7C847B;
+}
+
+/* The theme button shows where a press leads */
+.theme-sun { display: none; }
+[data-theme="dark"] .theme-sun { display: block; }
+[data-theme="dark"] .theme-moon { display: none; }
 
 /* The Cyrillic and extended Latin fonts come first but only cover their own characters (see layout.tsx). */
 body {
@@ -93,7 +160,7 @@ html { scroll-padding: 72px 0 calc(var(--tab-bar) + 16px); }
     z-index: 60;
     padding: 12px 18px;
     border-radius: 6px;
-    background: var(--brand);
+    background: var(--brand-fill);
     color: var(--on-fill);
     font-size: 14px;
     font-weight: 700;

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { AppLogo } from "./Logo";
 import { AuthPreviewPanel } from "./AuthPreviewPanel";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
+import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 
 interface AuthShellProps {
     eyebrow: string;
@@ -77,10 +78,11 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                         </div>
 
                         <div
-                            className="uppercase text-ink2"
+                            className="flex items-center justify-between uppercase text-ink2"
                             style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5 }}
                         >
                             {t("footer.copyright")}
+                            <ThemeToggle />
                         </div>
                     </main>
 

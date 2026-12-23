@@ -304,7 +304,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 style={{
                                     width: "100%",
                                     padding: "14px",
-                                    background: !scoreReady ? "var(--line)" : pending ? "var(--ink2)" : "var(--brand-ink)",
+                                    background: !scoreReady ? "var(--line)" : pending ? "var(--busy-fill)" : "var(--red-fill)",
                                     color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
                                     border: "none",
                                     borderRadius: 6,
@@ -429,7 +429,8 @@ function TeamHero({
             <div
                 className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px]"
                 style={{
-                    background: "var(--paper)",
+                    background: "var(--plate)",
+                    color: "var(--plate-ink)",
                     borderRadius: 6,
                     border: "1px solid var(--line)",
                 }}
@@ -485,7 +486,7 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                             className="flex items-center justify-between"
                             style={{
                                 padding: "6px 0",
-                                borderTop: "1px solid var(--paper)",
+                                borderTop: "1px solid var(--line-soft)",
                                 fontSize: 13,
                             }}
                         >
@@ -560,7 +561,7 @@ function H2HTile({
                             className="flex items-center justify-between"
                             style={{
                                 padding: "6px 0",
-                                borderTop: "1px solid var(--paper)",
+                                borderTop: "1px solid var(--line-soft)",
                                 fontSize: 13,
                             }}
                         >

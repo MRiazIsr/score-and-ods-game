@@ -103,7 +103,7 @@ export default function ScoreBoardClient({
                                         borderRadius: 4,
                                         border: "none",
                                         cursor: "pointer",
-                                        background: active ? "var(--brand-ink)" : "transparent",
+                                        background: active ? "var(--red-fill)" : "transparent",
                                         color: active ? "var(--on-fill)" : "var(--ink2)",
                                         transition: "background 0.15s, color 0.15s",
                                     }}

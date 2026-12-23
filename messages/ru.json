@@ -146,6 +146,7 @@
         "signingOut": "Выходим…"
     },
     "aria": {
+        "darkTheme": "Тёмная тема",
         "homeLink": "Pick The Score, на главную",
         "toggleMenu": "Профиль и язык",
         "scrollLeft": "Прокрутить туры влево",

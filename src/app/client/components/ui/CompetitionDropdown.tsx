@@ -74,7 +74,7 @@ export function CompetitionDropdown({
                     <span className="flex items-center gap-2">
                         <span
                             style={{
-                                background: "var(--paper)",
+                                background: "var(--plate)",
                                 borderRadius: "50%",
                                 width: 28,
                                 height: 28,
@@ -149,7 +149,7 @@ export function CompetitionDropdown({
                             >
                                 <span
                                     style={{
-                                        background: "var(--paper)",
+                                        background: "var(--plate)",
                                         borderRadius: "50%",
                                         width: 24,
                                         height: 24,

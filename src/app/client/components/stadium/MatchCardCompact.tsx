@@ -84,7 +84,7 @@ function TeamRow({
                 width: 36,
                 height: 36,
                 borderRadius: 8,
-                background: "var(--paper)",
+                background: "var(--plate)",
                 border: "1px solid var(--line)",
                 flexShrink: 0,
             }}
@@ -100,7 +100,7 @@ function TeamRow({
             ) : (
                 <span
                     className="font-display"
-                    style={{ fontSize: 12, fontWeight: 800, color: "var(--ink)" }}
+                    style={{ fontSize: 12, fontWeight: 800, color: "var(--plate-ink)" }}
                 >
                     {(tla || name || "?").slice(0, 3).toUpperCase()}
                 </span>
@@ -450,7 +450,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                                     className="uppercase"
                                     style={{
                                         padding: "7px 14px",
-                                        background: !scoreReady ? "var(--line)" : pending ? "var(--ink2)" : "var(--brand-ink)",
+                                        background: !scoreReady ? "var(--line)" : pending ? "var(--busy-fill)" : "var(--red-fill)",
                                         color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
                                         border: "none",
                                         borderRadius: 5,

@@ -134,6 +134,7 @@
         "signingOut": "Signing out…"
     },
     "aria": {
+        "darkTheme": "Dark theme",
         "homeLink": "Pick The Score home",
         "toggleMenu": "Profile and language",
         "scrollLeft": "Scroll matchdays left",

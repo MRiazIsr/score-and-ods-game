@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AppLogo } from "./Logo";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
+import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 
 interface LegalSection {
     heading: string;
@@ -21,7 +22,10 @@ export function LegalPage({ page }: { page: "terms" | "privacy" }) {
                 <Link href="/" aria-label={tAria("homeLink")}>
                     <AppLogo />
                 </Link>
-                <LanguageSwitcher />
+                <div className="flex items-center gap-2">
+                    <ThemeToggle />
+                    <LanguageSwitcher />
+                </div>
             </div>
             <h1 className="font-display text-[28px] sm:text-[36px]" style={{ fontWeight: 700, marginTop: 40 }}>
                 {t("title")}
