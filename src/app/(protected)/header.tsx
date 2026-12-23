@@ -71,9 +71,8 @@ export default function Header() {
                                     key={item.href}
                                     href={item.href}
                                     aria-current={active ? "page" : undefined}
-                                    className="whitespace-nowrap"
+                                    className="whitespace-nowrap px-2 py-[7px] lg:px-2.5"
                                     style={{
-                                        padding: "7px 10px",
                                         background: active ? "var(--brand-soft)" : "transparent",
                                         color: active ? "var(--brand)" : "var(--ink2)",
                                         borderRadius: 4,
@@ -90,7 +89,7 @@ export default function Header() {
                 </div>
 
                 {/* right: avatar + sign out */}
-                <div className="hidden items-center gap-3 md:flex">
+                <div className="hidden items-center gap-2 md:flex lg:gap-3">
                     <ThemeToggle />
                     <LanguageSwitcher />
                     <div className="hidden whitespace-nowrap text-right text-ink2 lg:block" style={{ fontSize: 13, lineHeight: 1.2 }}>
@@ -101,7 +100,7 @@ export default function Header() {
                     </div>
                     <div
                         aria-hidden
-                        className="flex items-center justify-center font-display"
+                        className="hidden items-center justify-center font-display lg:flex"
                         style={{
                             width: 32,
                             height: 32,

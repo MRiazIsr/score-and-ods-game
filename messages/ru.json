@@ -186,7 +186,8 @@
         "updatePick": "Обновить прогноз",
         "lockInPick": "Зафиксировать прогноз",
         "editPick": "Изменить прогноз",
-        "viewStats": "Статистика толпы →"
+        "viewStats": "Статистика толпы →",
+        "pick": "Прогноз"
     },
     "cta": {
         "predictNow": "Сделать прогноз",
@@ -278,17 +279,13 @@
     },
     "stats": {
         "totalPoints": "Всего очков",
-        "trackedMatches": "{count, plural, one {# отслеживаемый матч} few {# отслеживаемых матча} many {# отслеживаемых матчей} other {# отслеживаемых матчей}}",
-        "weekly": "За неделю",
-        "weeklyDescription": "Эта неделя (Пн–Вс)",
-        "streak": "Серия",
-        "streakActive": "Поддерживайте",
-        "streakInactive": "Начните серию",
-        "hitRate": "Процент попаданий",
-        "hitRateDescription": "Последние 25 прогнозов",
+        "weekly": "За эту неделю",
+        "streak": "Серия попаданий",
+        "hitRate": "Попадания, последние 25",
         "fixtures": "Матчей",
         "matchdays": "Туров",
-        "yourPoints": "Ваши очки"
+        "yourPoints": "Ваши очки",
+        "heading": "Ваша статистика"
     },
     "leagues": {
         "browse": "Каталог",
@@ -462,7 +459,6 @@
         "penaltyShootout": "по пенальти {home}–{away}",
         "pickPending": "Ваш прогноз: {home}–{away} · ждём результат",
         "noRecentForm": "Нет последних результатов",
-        "updatePickShort": "Обновить · {home}–{away}",
         "updatePickLong": "Обновить прогноз · {home}–{away}",
         "lockInScore": "Зафиксировать {home}–{away}",
         "noPick": "Вы не сделали прогноз на этот матч.",

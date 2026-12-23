@@ -172,7 +172,8 @@
         "updatePick": "Update pick",
         "lockInPick": "Lock in pick",
         "editPick": "Edit pick",
-        "viewStats": "View stats · crowd →"
+        "viewStats": "View stats · crowd →",
+        "pick": "Predict"
     },
     "cta": {
         "predictNow": "Predict now",
@@ -264,17 +265,13 @@
     },
     "stats": {
         "totalPoints": "Total points",
-        "trackedMatches": "{count, plural, one {# tracked match} other {# tracked matches}}",
-        "weekly": "Weekly",
-        "weeklyDescription": "This week (Mon–Sun)",
-        "streak": "Streak",
-        "streakActive": "Keep it alive",
-        "streakInactive": "Start a run",
-        "hitRate": "Hit rate",
-        "hitRateDescription": "Last 25 picks",
+        "weekly": "This week",
+        "streak": "Scoring streak",
+        "hitRate": "Hit rate, last 25",
         "fixtures": "Fixtures",
         "matchdays": "Matchdays",
-        "yourPoints": "Your points"
+        "yourPoints": "Your points",
+        "heading": "Your stats"
     },
     "leagues": {
         "browse": "Browse",
@@ -448,7 +445,6 @@
         "penaltyShootout": "penalties {home}–{away}",
         "pickPending": "Your pick: {home}–{away} · result pending",
         "noRecentForm": "No recent form",
-        "updatePickShort": "Update · {home}–{away}",
         "updatePickLong": "Update pick · {home}–{away}",
         "lockInScore": "Lock in {home}–{away}",
         "noPick": "You did not make a pick for this match.",

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import Form from "next/form";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Pencil } from "lucide-react";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
@@ -26,6 +27,8 @@ interface Props {
     mode?: Mode;
     /** Must be stable (useCallback): called after a pick is saved. */
     onSaved?: (matchId: number) => void;
+    /** Shown next to the save button until there is a pick. */
+    note?: ReactNode;
 }
 
 function isLive(match: Match): boolean {
@@ -151,7 +154,7 @@ function TeamRow({
     );
 }
 
-export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onSaved }: Props) {
+export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onSaved, note }: Props) {
     const t = useTranslations();
     const formatKickoff = useFormatKickoff();
     const live = isLive(match);
@@ -228,6 +231,10 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
         );
     })();
 
+    const round = roundLabel(t, match);
+    const teams = `${match.homeTeam.name} – ${match.awayTeam.name}`;
+    const pickLink = mode === "view" && !locked && !hasResult;
+
     const center = (() => {
         if (hasResult) {
             return (
@@ -255,6 +262,36 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                 />
             );
         }
+        if (pickLink) {
+            const pick = match.predictedScore?.isPredicted ? match.predictedScore : null;
+            return (
+                <Link
+                    href={`/match/${match.id}`}
+                    className="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    style={{
+                        minWidth: 92,
+                        minHeight: 36,
+                        padding: "6px 12px",
+                        color: pick ? "var(--brand)" : "var(--brand-ink)",
+                        border: `1.5px solid ${pick ? "var(--brand)" : "var(--brand-ink)"}`,
+                        borderRadius: 6,
+                        fontSize: 14,
+                        fontWeight: 700,
+                    }}
+                >
+                    {pick ? (
+                        <>
+                            <span className="font-display" style={{ fontSize: 17 }}>{pick.home}–{pick.away}</span>
+                            <Pencil aria-hidden className="h-3.5 w-3.5" />
+                            <span className="sr-only">, {t("action.editPick")}</span>
+                        </>
+                    ) : (
+                        t("action.pick")
+                    )}
+                    <span className="sr-only">, {teams}</span>
+                </Link>
+            );
+        }
         return (
             <div
                 className="font-display"
@@ -269,9 +306,6 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
             </div>
         );
     })();
-
-    const round = roundLabel(t, match);
-    const teams = `${match.homeTeam.name} – ${match.awayTeam.name}`;
 
     const footer = (() => {
         if (mode === "view") {
@@ -343,39 +377,6 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                     </div>
                 );
             }
-            if (!locked) {
-                const hasPick = !!match.predictedScore?.isPredicted;
-                return (
-                    <div
-                        className="flex justify-end"
-                        style={{ marginTop: 10 }}
-                    >
-                        <Link
-                            href={`/match/${match.id}`}
-                            className="tap uppercase"
-                            style={{
-                                padding: "6px 12px",
-                                color: hasPick ? "var(--brand)" : "var(--brand-ink)",
-                                background: "transparent",
-                                border: `1px solid ${hasPick ? "var(--brand)" : "var(--brand-ink)"}`,
-                                borderRadius: 4,
-                                fontSize: 12,
-                                fontWeight: 700,
-                                letterSpacing: 0.4,
-                                textDecoration: "none",
-                            }}
-                        >
-                            {hasPick
-                                ? t("match.updatePickShort", {
-                                      home: match.predictedScore!.home,
-                                      away: match.predictedScore!.away,
-                                  })
-                                : t("action.lockInPick")}
-                            <span className="sr-only">, {teams}</span>
-                        </Link>
-                    </div>
-                );
-            }
             return null;
         }
 
@@ -406,6 +407,9 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                     )}
                     {locked && !isPredicted && (
                         <span style={{ fontSize: 12, color: "var(--ink2)" }}>{t("match.noPick")}</span>
+                    )}
+                    {note && !locked && !isPredicted && !(showMessage && !pending) && (
+                        <span style={{ fontSize: 13, color: "var(--ink2)" }}>{note}</span>
                     )}
                     <span
                         role="status"
@@ -549,7 +553,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                         crest={match.homeTeam.crest}
                         form={homeForm}
                         align="left"
-                        stacked={mode === "predict"}
+                        stacked={mode === "predict" || pickLink}
                     />
                     <div className="flex flex-col items-center justify-center">
                         {center}
@@ -570,7 +574,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                         crest={match.awayTeam.crest}
                         form={awayForm}
                         align="right"
-                        stacked={mode === "predict"}
+                        stacked={mode === "predict" || pickLink}
                     />
                 </div>
                 {footer}

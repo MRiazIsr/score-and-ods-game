@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { SectionHead } from "./SectionHead";
 
 export interface FriendLeague {
     id: string;
@@ -14,16 +15,15 @@ export interface FriendLeague {
 export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
     const t = useTranslations();
     return (
-        <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 8, padding: 16 }}>
-            <h2 className="font-display" style={{ fontSize: 15, fontWeight: 700 }}>
-                {t("sidebar.friendLeagues")}
-            </h2>
+        <section>
+            <SectionHead title={t("sidebar.friendLeagues")} />
+            <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 16px 16px" }}>
             {leagues.length === 0 ? (
                 <p style={{ fontSize: 14, lineHeight: 1.5, color: "var(--ink2)", marginTop: 8 }}>
                     {t("sidebar.friendLeaguesText")}
                 </p>
             ) : (
-                <ul style={{ marginTop: 6 }}>
+                <ul>
                     {leagues.map((l, i) => (
                         <li key={l.id} style={{ borderTop: i ? "1px solid var(--line-soft)" : "none" }}>
                             <Link
@@ -60,6 +60,7 @@ export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
             >
                 {t("privateLeague.create")}
             </Link>
-        </div>
+            </div>
+        </section>
     );
 }
