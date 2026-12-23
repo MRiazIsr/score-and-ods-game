@@ -19,7 +19,6 @@
     --brand-soft: #E0E7FF;
     --brand-ink: #9D0010;
     --headline-red: #8C0101;
-    --accent: #F59E0B;
 
     /* solid fills under white text; the names above are for text, borders and marks */
     --brand-fill: #1E3A8A;
@@ -41,7 +40,6 @@
     --on-fill-12: rgba(255,255,255,0.12);
 
     /* chips and live state */
-    --chip: #1F2937;
     --chip-ink: #3F3F46;
     --live-soft: #FEF3C7;
     --live-wash: #FFFBEB;
@@ -51,8 +49,6 @@
     --win: #16A34A;
     --win-soft: #DCFCE7;
     --win-ink: #166534;
-    --draw: #A8A29E;
-    --draw-strong: #9CA3AF;
     --loss-soft: #FEE2E2;
     --loss-ink: #991B1B;
 
@@ -106,8 +102,6 @@
     --win: #3ECF72;
     --win-soft: #14371F;
     --win-ink: #86EFAC;
-    --draw: #8B938A;
-    --draw-strong: #8B938A;
     --loss-soft: #471C1F;
     --loss-ink: #FCA5A5;
 
