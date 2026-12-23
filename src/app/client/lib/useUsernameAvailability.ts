@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const USERNAME_REGEX = /^[a-z0-9_]+$/;
 
@@ -14,50 +14,41 @@ export type AvailabilityState = "idle" | "checking" | "available" | "taken" | "f
  * `ownUsername` is the player's current one: taken for everybody else, free for them.
  */
 export function useUsernameAvailability(value: string, ownUsername?: string): AvailabilityState {
-    const [state, setState] = useState<AvailabilityState>("idle");
-    const seq = useRef(0);
+    const username = value.trim().toLowerCase();
+    const known = knownState(username, ownUsername);
+    /** The last answer of the server, and the username it is about. */
+    const [answer, setAnswer] = useState<{ username: string; state: AvailabilityState } | null>(null);
 
     useEffect(() => {
-        const trimmed = value.trim().toLowerCase();
-        if (!trimmed) {
-            setState("idle");
-            return;
-        }
-
-        if (trimmed.length < 2 || trimmed.length > 32 || !USERNAME_REGEX.test(trimmed)) {
-            setState("format");
-            return;
-        }
-
-        if (trimmed === ownUsername) {
-            setState("available");
-            return;
-        }
-
-        setState("checking");
-        const id = ++seq.current;
-        const t = setTimeout(async () => {
+        if (known) return;
+        let current = true;
+        const answered = (state: AvailabilityState) => {
+            if (current) setAnswer({ username, state });
+        };
+        const timer = setTimeout(async () => {
             try {
-                const params = new URLSearchParams({ username: trimmed });
-                const res = await fetch(`/api/auth/check-availability?${params}`);
-                if (id !== seq.current) return;
-                if (!res.ok) {
-                    // Rate limited (429) or server error: there is no verdict to
-                    // show, and "taken" would be a lie. Fall back to no hint.
-                    setState("idle");
-                    return;
-                }
-                const json = await res.json();
-                if (id !== seq.current) return;
-                setState(json.available ? "available" : "taken");
+                const res = await fetch(`/api/auth/check-availability?${new URLSearchParams({ username })}`);
+                // Rate limited (429) or server error: there is no verdict to
+                // show, and "taken" would be a lie. Fall back to no hint.
+                if (!res.ok) return answered("idle");
+                answered((await res.json()).available ? "available" : "taken");
             } catch {
-                if (id !== seq.current) return;
-                setState("idle");
+                answered("idle");
             }
         }, 400);
 
-        return () => clearTimeout(t);
-    }, [value, ownUsername]);
+        return () => {
+            current = false;
+            clearTimeout(timer);
+        };
+    }, [username, known]);
 
-    return state;
+    return known ?? (answer?.username === username ? answer.state : "checking");
+}
+
+/** What needs no question to the server; null when it does. */
+function knownState(username: string, ownUsername?: string): AvailabilityState | null {
+    if (!username) return "idle";
+    if (username.length < 2 || username.length > 32 || !USERNAME_REGEX.test(username)) return "format";
+    return username === ownUsername ? "available" : null;
 }

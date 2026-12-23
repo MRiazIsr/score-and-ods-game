@@ -196,9 +196,21 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
     const scoreReady = homeScore !== null && awayScore !== null;
     const [state, action, pending] = useActionState(saveMatchScore, undefined);
     const [showMessage, setShowMessage] = useState(false);
+    const [handled, setHandled] = useState(state);
     const articleRef = useRef<HTMLElement>(null);
     const homeInputRef = useRef<HTMLInputElement>(null);
     const [editAsked, setEditAsked] = useState(false);
+
+    // A new answer from the server: applied in the same render, so the card never shows a mix of the two.
+    if (state !== handled) {
+        setHandled(state);
+        setShowMessage(Boolean(state?.message));
+        if (state?.success) {
+            setEditAsked(false);
+            setIsPredicted(true);
+            setIsEditing(false);
+        }
+    }
 
     // "Save" and "Edit" replace each other: without this the focus is lost with the pressed button.
     useEffect(() => {
@@ -209,18 +221,13 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
     }, [state, isEditing]);
 
     useEffect(() => {
-        if (!state?.message) return;
-        setShowMessage(true);
-        if (state.success) {
-            setEditAsked(false);
-            setIsPredicted(true);
-            setIsEditing(false);
-            onSaved?.(match.id);
-        }
-        if (!state.success) return; // an error stays until the next try
+        if (state?.success) onSaved?.(match.id);
+    }, [state, onSaved, match.id]);
+    useEffect(() => {
+        if (!state?.success) return; // an error stays until the next try
         const timer = setTimeout(() => setShowMessage(false), 3000);
         return () => clearTimeout(timer);
-    }, [state, onSaved, match.id]);
+    }, [state]);
 
     const headerRight = (() => {
         if (live) return <Chip tone="live">{t("match.live")}</Chip>;

@@ -1,14 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Pause, Play } from "lucide-react";
 import { ButtonLink, buttonClass } from "@/app/client/components/ui/Button";
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const onMotionChange = (callback: () => void) => {
+    const query = window.matchMedia(REDUCED_MOTION);
+    query.addEventListener("change", callback);
+    return () => query.removeEventListener("change", callback);
+};
+
 export function HeroGallery() {
     const t = useTranslations();
     const [i, setI] = useState(0);
-    const [playing, setPlaying] = useState(true);
+    const reducedMotion = useSyncExternalStore(onMotionChange, () => window.matchMedia(REDUCED_MOTION).matches, () => false);
+    // null until the visitor presses something: the system setting decides.
+    const [chosen, setPlaying] = useState<boolean | null>(null);
+    const playing = chosen ?? !reducedMotion;
 
     const frames = [
         {
@@ -30,10 +40,6 @@ export function HeroGallery() {
             ctaSecondary: { label: t("cta.scoringWorks"), href: "#scoring" },
         },
     ];
-
-    useEffect(() => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
-    }, []);
 
     useEffect(() => {
         if (!playing) return;
@@ -120,7 +126,7 @@ export function HeroGallery() {
                 ))}
                 <button
                     type="button"
-                    onClick={() => setPlaying((v) => !v)}
+                    onClick={() => setPlaying(!playing)}
                     aria-label={t(playing ? "aria.pauseSlides" : "aria.playSlides")}
                     className="flex items-center justify-center text-ink2"
                     style={{ minWidth: 28, height: 28, background: "transparent", border: "none", cursor: "pointer" }}

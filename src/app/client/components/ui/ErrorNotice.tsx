@@ -1,11 +1,13 @@
 'use client';
 import {XCircle, X} from 'lucide-react';
-import {useState, useEffect} from 'react';
+import {useState} from 'react';
 import {useTranslations} from 'next-intl';
+import {useHydrated} from '@/app/client/lib/useHydrated';
 
 interface ErrorNotificationProps {
     error: string | undefined;
-    /** Pass the form state: a new submit then shows the notice again, even with the same text. */
+    /** Pass the form state: a new submit then shows the notice again, even with the same text.
+     *  Has to be the same value between submits, not one created in render. */
     trigger?: unknown;
     onClose?: () => void;
 }
@@ -16,18 +18,22 @@ export function ErrorNotification({
                                       onClose,
                                   }: ErrorNotificationProps) {
     const t = useTranslations("aria");
-    const [show, setShow] = useState(false);
-    useEffect(() => {
-        // Stays until closed or sent again: not everyone can read it within a few seconds.
-        if (error) setShow(true);
-    }, [error, trigger]);
+    // Added to the page after hydration: screen readers may skip an alert that was there from the start.
+    const hydrated = useHydrated();
+    // Stays until closed or sent again: not everyone can read it within a few seconds.
+    const [show, setShow] = useState(true);
+    const [shown, setShown] = useState({ error, trigger });
+    if (error !== shown.error || trigger !== shown.trigger) {
+        setShown({ error, trigger });
+        setShow(true);
+    }
 
     const handleClose = () => {
         setShow(false);
         onClose?.();
     };
 
-    if (!error || !show) return null;
+    if (!error || !show || !hydrated) return null;
 
     return (
         <div
