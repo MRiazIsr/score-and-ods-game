@@ -74,7 +74,7 @@ Push to `main` triggers `.github/workflows/deploy.yml`:
 
 The container entrypoint runs `prisma migrate deploy` before starting the server; if migration fails the container keeps restarting and the site stays down until it is fixed, because Compose has already replaced the previous container.
 
-The host runs Caddy on port 8080 reverse-proxying to the app on 127.0.0.1:3000, with Cloudflare in front terminating TLS. A daily `backup.timer` takes an age-encrypted `pg_dump`. Operational details, restore procedure and the go-live checklist live in [`deploy/README.md`](deploy/README.md), [`deploy/RESTORE.md`](deploy/RESTORE.md) and [`deploy/CHECKLIST.md`](deploy/CHECKLIST.md).
+The host runs Caddy on port 443 reverse-proxying to the app on 127.0.0.1:3000. Cloudflare is in front and connects to Caddy over HTTPS. A daily `backup.timer` takes an age-encrypted `pg_dump`. Operational details, restore procedure and the go-live checklist live in [`deploy/README.md`](deploy/README.md), [`deploy/RESTORE.md`](deploy/RESTORE.md) and [`deploy/CHECKLIST.md`](deploy/CHECKLIST.md).
 
 There is no admin UI: admin/ban flags are toggled directly in Postgres (see `deploy/README.md`).
 

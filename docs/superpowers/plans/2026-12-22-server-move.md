@@ -12,7 +12,9 @@ and a rollback is one step. HTTPS up to the server comes later, as a separate st
 **Status (2026-12-22, 22:00 UTC):** steps 1 to 4 are done, except the owner's own check (step 4, point 4).
 The site was down for about 90 seconds (21:52 to 21:54 UTC). 14 tables were equal by row count and content.
 The first deploy, the fetcher (`0 failed`) and a verified backup passed on the new server.
-The old server keeps the stopped app and its database until 2026-12-29. Steps 5 and 6 wait for a separate "yes".
+The old server keeps the stopped app and its database until 2026-12-29.
+
+**Update (2026-12-23, 13:30 UTC):** step 5 is done, without downtime. Step 6 waits for a separate "yes".
 
 Rehearsal result: dump 0.8 s, restore 1.5 s, 10 tables equal the backup, all 6 migrations applied,
 pages answer, no errors in the log, `--verify-only` passes. The containers and the rehearsal database are removed.
@@ -93,9 +95,12 @@ Time: a morning with no match in the next three hours. The owner says "go" right
 
 The old copy stays for 7 days, with the app stopped and the timers off.
 
-## Step 5. HTTPS up to the server (a few days later, separate "go")
+## Step 5. HTTPS up to the server (done 2026-12-23)
 
-Today Cloudflare talks to the server over plain HTTP. Port 443 is free for the game on the new server.
+Before this step Cloudflare talked to the server over plain HTTP. The switch went in this order, so the site never stopped:
+the game's site answered on 443, 80 and 8080 at once; the Origin Rule was disabled (traffic moved to 80);
+the mode became "Full (strict)" (traffic moved to 443); then the sites on 80 and 8080 and the 8080 firewall rules were removed.
+The Origin Rule is disabled, not deleted.
 
 1. Create a Cloudflare Origin certificate and put it on the server. The private key does not go to git or to the chat.
 2. Add the site on 443 with this certificate. Port 443 is open to everyone because of the neighbours, so this site must refuse addresses outside Cloudflare. Otherwise anyone can fake `CF-Connecting-IP` and avoid the sign-in limit.

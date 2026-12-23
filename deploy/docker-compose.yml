@@ -2,9 +2,9 @@
 # Deployed to /opt/pckthscr/docker-compose.yml during CI.
 #
 # NOTE: no Caddy container — the system-level Caddy on the host has a site for
-# pickthescore.app:8080 (/etc/caddy/pickthescore.caddy) that reverse-proxies
+# pickthescore.app on 443 (/etc/caddy/pickthescore.caddy) that reverse-proxies
 # to 127.0.0.1:3000 (where this compose exposes the app). Cloudflare orange-cloud
-# terminates TLS at the edge and forwards to VPS:8080 through its proxy.
+# terminates TLS at the edge and connects to the VPS over HTTPS.
 #
 # Services:
 #   - postgres: Postgres 16 with persistent bind-mount

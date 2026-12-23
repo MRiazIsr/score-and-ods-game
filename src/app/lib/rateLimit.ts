@@ -116,8 +116,8 @@ export function consumeRateLimit(key: string, limit: number, windowMs: number): 
  * Derive the client IP from proxy headers.
  *
  * THREAT MODEL — kept deliberately in sync with `src/app/lib/oauth/url.ts`:
- * the app is served through the host-level Caddy on :8080. The host firewall (ufw) opens
- * :8080 to Cloudflare ranges only, and that rule lives outside this repo. Caddy appends to
+ * the app is served through the host-level Caddy on :443. Its site drops every connection
+ * from outside Cloudflare ranges, and that rule lives outside this repo. Caddy appends to
  * `x-forwarded-for` rather than replacing it. So these headers are trustworthy only for
  * requests that actually came through Cloudflare → Caddy.
  *
@@ -125,7 +125,7 @@ export function consumeRateLimit(key: string, limit: number, windowMs: number): 
  * client-supplied copy, so it is correct for every request that took the intended path),
  * then `x-forwarded-for`, then `x-real-ip`.
  *
- * If that firewall rule is ever lost, a request sent straight to :8080 can forge all
+ * If that rule is ever lost, a request sent straight to :443 can forge all
  * three; the hard cap in this module then still bounds memory.
  */
 export function clientIpFromHeaders(headers: Headers): string {
