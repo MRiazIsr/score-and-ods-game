@@ -5,6 +5,7 @@ import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import { requireUser } from "@/app/lib/auth/requireUser";
+import { getFriendLeagues } from "@/app/server/services/friendLeagues";
 import LeaguesClient, { type LeagueSummary } from "./leaguesClient";
 import type { Match } from "@/app/server/modules/competitions/types";
 
@@ -81,10 +82,11 @@ export default async function LeaguesPage() {
 
     const userId = session.user.userId;
 
-    const summaries = await Promise.all(
-        CompetitionsEntity.competitionsIdArray.map((cid) => buildLeagueSummary(cid, userId)),
-    );
+    const [summaries, friendLeagues] = await Promise.all([
+        Promise.all(CompetitionsEntity.competitionsIdArray.map((cid) => buildLeagueSummary(cid, userId))),
+        getFriendLeagues(userId),
+    ]);
     const leagues = summaries.filter((l): l is LeagueSummary => l !== null);
 
-    return <LeaguesClient leagues={leagues} />;
+    return <LeaguesClient leagues={leagues} friendLeagues={friendLeagues} />;
 }

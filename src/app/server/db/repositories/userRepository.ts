@@ -126,10 +126,11 @@ export const userRepository = {
     },
 
     /** Accounts that stopped before choosing a username appear only once they have a pick. */
-    async findAllForLeaderboard(): Promise<User[]> {
+    async findAllForLeaderboard(ids?: string[]): Promise<User[]> {
         return prisma.user.findMany({
             where: {
                 ...visibleUserWhere,
+                id: ids && { in: ids },
                 OR: [{ usernameChosenAt: { not: null } }, { predictions: { some: {} } }],
             },
             orderBy: { createdAt: "asc" },

@@ -61,13 +61,8 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
                 style={boxStyle}
                 aria-label={homeLabel}
             />
-            <span
-                aria-hidden
-                className="font-display"
-                style={{ color: "var(--ink2)", fontSize: 18, fontWeight: 500 }}
-            >
-                –
-            </span>
+            {/* a shape: fonts draw the dash off the middle */}
+            <span aria-hidden style={{ width: 10, height: 2, borderRadius: 1, background: "var(--ink2)" }} />
             <input
                 type="text"
                 inputMode="numeric"

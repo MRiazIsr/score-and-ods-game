@@ -1,5 +1,6 @@
 "use client";
 
+import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 interface StepperProps {
@@ -39,7 +40,6 @@ export function Stepper({
         borderRadius: 22,
         border: "1.5px solid var(--line)",
         background: "var(--card)",
-        fontSize: 18,
         cursor: disabled ? "not-allowed" : "pointer",
         color: "var(--ink2)",
         fontFamily: "inherit",
@@ -56,27 +56,29 @@ export function Stepper({
             </div>
             <div className="flex items-center justify-center" style={{ gap: 4 }}>
                 <button type="button" onClick={() => bump(-1)} disabled={disabled} style={btn} aria-label={t("decrease", { label: fullLabel })}>
-                    −
+                    <Minus aria-hidden className="mx-auto h-[18px] w-[18px]" />
                 </button>
                 <div
                     aria-live="polite"
-                    className="font-display text-[52px] sm:text-[64px]"
+                    className="flex items-center justify-center font-display text-[52px] sm:text-[64px]"
                     style={{
                         fontWeight: 700,
                         minWidth: 44,
                         color,
+                        height: "1em",
                         lineHeight: 1,
                     }}
                 >
                     {value ?? (
                         <>
-                            <span aria-hidden>–</span>
+                            {/* a shape: fonts draw the dash below the middle of the line */}
+                            <span aria-hidden style={{ width: "0.45em", height: 6, borderRadius: 3, background: "currentColor" }} />
                             <span className="sr-only">{t("notChosen")}</span>
                         </>
                     )}
                 </div>
                 <button type="button" onClick={() => bump(1)} disabled={disabled} style={btn} aria-label={t("increase", { label: fullLabel })}>
-                    +
+                    <Plus aria-hidden className="mx-auto h-[18px] w-[18px]" />
                 </button>
             </div>
         </div>

@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Competition, Match } from "@/app/server/modules/competitions/types";
 import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
-import { LeaguesSidebar } from "@/app/client/components/stadium/LeaguesSidebar";
+import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 
 export interface LeagueSummary {
     competition: Competition;
@@ -19,6 +19,7 @@ export interface LeagueSummary {
 
 interface LeaguesClientProps {
     leagues: LeagueSummary[];
+    friendLeagues: FriendLeague[];
 }
 
 const TAB_KEYS = ["all", "cups"] as const;
@@ -39,7 +40,7 @@ function useFormatKickoff() {
     };
 }
 
-export default function LeaguesClient({ leagues }: LeaguesClientProps) {
+export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientProps) {
     const t = useTranslations();
     const [sport, setSport] = useState<Sport>("football");
     const [tab, setTab] = useState<Tab>("all");
@@ -160,7 +161,7 @@ export default function LeaguesClient({ leagues }: LeaguesClientProps) {
                     </div>
 
                     <div style={{ marginTop: 20 }}>
-                        <LeaguesSidebar />
+                        <LeaguesSidebar leagues={friendLeagues} />
                     </div>
                 </div>
 

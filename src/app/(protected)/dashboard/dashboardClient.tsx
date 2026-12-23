@@ -5,20 +5,20 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { DashboardFeed, UserStats } from "@/app/server/services/auth/DashboardService";
-import { StatCard } from "@/app/client/components/stadium/StatCard";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { timeUntil } from "@/app/client/lib/timeUntil";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
-import { LeaguesSidebar } from "@/app/client/components/stadium/LeaguesSidebar";
+import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 
 interface DashboardClientProps {
     feed: DashboardFeed;
     stats: UserStats;
+    friendLeagues: FriendLeague[];
 }
 
-export default function DashboardClient({ feed, stats }: DashboardClientProps) {
+export default function DashboardClient({ feed, stats, friendLeagues }: DashboardClientProps) {
     const t = useTranslations();
     const { live, upcoming, settled, formByTeam } = feed;
     const formFor = (teamId: number) => formByTeam[teamId] ?? [];
@@ -50,138 +50,132 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                 paddingBottom: 48,
             }}
         >
-            <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
-                <h1 className="sr-only">{t("nav.dashboard")}</h1>
-                <div className={`grid items-start gap-5 ${showNextPick ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
-                    {showNextPick && (
-                        <section className={isNewcomer ? "max-lg:order-2" : ""}>
-                            <SectionHead
-                                title={t("dashboard.nextPick.heading")}
-                                chip={left.length ? t("dashboard.nextPick.left", { count: left.length }) : undefined}
+            <h1 className="sr-only">{t("nav.dashboard")}</h1>
+            {/* One grid for the whole page. The last row takes the spare height, so a tall
+                sidebar never opens a gap under the next pick. */}
+            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-x-6 gap-y-7 px-4 py-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+                {showNextPick && (
+                    <section className="lg:col-start-1 lg:row-start-1">
+                        <SectionHead
+                            title={t("dashboard.nextPick.heading")}
+                            chip={left.length ? t("dashboard.nextPick.left", { count: left.length }) : undefined}
+                        />
+                        {current ? (
+                            <NextPick
+                                match={current}
+                                homeForm={formFor(current.homeTeam.id)}
+                                awayForm={formFor(current.awayTeam.id)}
+                                saved={savedIds.includes(current.id)}
+                                onSaved={onSaved}
+                                onNext={left.length ? () => setCurrentId(left[0].id) : undefined}
                             />
-                            {current ? (
-                                <NextPick
-                                    match={current}
-                                    homeForm={formFor(current.homeTeam.id)}
-                                    awayForm={formFor(current.awayTeam.id)}
-                                    saved={savedIds.includes(current.id)}
-                                    onSaved={onSaved}
-                                    onNext={left.length ? () => setCurrentId(left[0].id) : undefined}
-                                />
-                            ) : (
-                                <AllDone />
-                            )}
+                        ) : (
+                            <AllDone />
+                        )}
+                    </section>
+                )}
+
+                <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:gap-7">
+                    {/* A newcomer on a phone reads the rules first. */}
+                    <div className={isNewcomer ? "max-lg:-order-1" : ""}>
+                        {isNewcomer ? <Welcome /> : <StatsPanel stats={stats} />}
+                    </div>
+                    <LeaguesSidebar leagues={friendLeagues} />
+                </div>
+
+                <div className={`grid gap-7 lg:col-start-1 ${showNextPick ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1"}`}>
+                    {live.length > 0 && (
+                        <MatchList
+                            title={t("dashboard.liveNow")}
+                            chip={t("dashboard.liveCount", { count: live.length })}
+                            matches={live}
+                            formFor={formFor}
+                        />
+                    )}
+                    {listed.length > 0 && (
+                        <MatchList
+                            title={t("dashboard.upcoming")}
+                            chip={t("dashboard.upcomingCount", { count: listed.length })}
+                            matches={listed}
+                            formFor={formFor}
+                        />
+                    )}
+                    {upcoming.length === 0 && (
+                        <section>
+                            <SectionHead title={t("dashboard.upcoming")} chip={t("dashboard.nothingScheduled")} />
+                            <EmptyState message={t("dashboard.emptyUpcoming")} />
                         </section>
                     )}
-                    {isNewcomer ? (
-                        <Welcome />
-                    ) : (
-                        <div className={`grid grid-cols-2 gap-2.5 md:grid-cols-[1.4fr_1fr_1fr_1fr] ${showNextPick ? "lg:grid-cols-2" : ""}`}>
-                    <StatCard
-                        hero
-                        label={t("stats.totalPoints")}
-                        value={stats.total}
-                        sub={t("stats.trackedMatches", {
-                            count: live.length + upcoming.length + settled.length,
-                        })}
-                    />
-                    <StatCard
-                        label={t("stats.weekly")}
-                        value={`+${stats.weekly}`}
-                        sub={t("stats.weeklyDescription")}
-                    />
-                    <StatCard
-                        label={t("stats.streak")}
-                        value={`${stats.streak}${stats.streak > 0 ? " 🔥" : ""}`}
-                        sub={stats.streak > 0 ? t("stats.streakActive") : t("stats.streakInactive")}
-                    />
-                    <StatCard
-                        label={t("stats.hitRate")}
-                        value={`${stats.hitRate}%`}
-                        sub={t("stats.hitRateDescription")}
-                    />
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            <div
-                className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-5 px-4 py-6 md:grid-cols-[1fr_300px] md:px-6"
-            >
-                <div>
-                    {live.length > 0 && (
-                        <>
-                            <SectionHead
-                                title={t("dashboard.liveNow")}
-                                chip={t("dashboard.liveCount", { count: live.length })}
-                            />
-                            <div className="grid" style={{ gap: 10, marginBottom: 20 }}>
-                                {live.map((m) => (
-                                    <MatchCardCompact
-                                        key={m.id}
-                                        match={m}
-                                        homeForm={formFor(m.homeTeam.id)}
-                                        awayForm={formFor(m.awayTeam.id)}
-                                    />
-                                ))}
-                            </div>
-                        </>
-                    )}
-
-                    {(listed.length > 0 || upcoming.length === 0) && <SectionHead
-                        title={t("dashboard.upcoming")}
-                        chip={
-                            listed.length
-                                ? t("dashboard.upcomingCount", { count: listed.length })
-                                : t("dashboard.nothingScheduled")
-                        }
-                    />}
-                    {listed.length > 0 ? (
-                        <div className="grid" style={{ gap: 10 }}>
-                            {listed.map((m) => (
-                                <MatchCardCompact
-                                    key={m.id}
-                                    match={m}
-                                    homeForm={formFor(m.homeTeam.id)}
-                                    awayForm={formFor(m.awayTeam.id)}
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        upcoming.length === 0 && <EmptyState message={t("dashboard.emptyUpcoming")} />
-                    )}
-
                     {settled.length > 0 && (
-                        <>
-                            <div style={{ height: 28 }} />
-                            <SectionHead
-                                title={t("dashboard.recentlySettled")}
-                                chip={t("dashboard.settledCount", { count: settled.length })}
-                            />
-                            <div className="grid" style={{ gap: 10 }}>
-                                {settled.map((m) => (
-                                    <MatchCardCompact
-                                        key={m.id}
-                                        match={m}
-                                        homeForm={formFor(m.homeTeam.id)}
-                                        awayForm={formFor(m.awayTeam.id)}
-                                    />
-                                ))}
-                            </div>
-                        </>
+                        <MatchList
+                            title={t("dashboard.recentlySettled")}
+                            chip={t("dashboard.settledCount", { count: settled.length })}
+                            matches={settled}
+                            formFor={formFor}
+                        />
                     )}
-                </div>
-
-                <div>
-                    <div aria-hidden className="hidden md:block" style={{ visibility: "hidden" }}>
-                        <SectionHead title="—" chip="—" />
-                    </div>
-                    <div className="grid" style={{ gap: 16, alignContent: "start" }}>
-                        <LeaguesSidebar />
-                    </div>
                 </div>
             </div>
         </div>
+    );
+}
+
+function MatchList({
+    title,
+    chip,
+    matches,
+    formFor,
+}: {
+    title: string;
+    chip: string;
+    matches: Match[];
+    formFor: (teamId: number) => DashboardFeed["formByTeam"][number];
+}) {
+    return (
+        <section>
+            <SectionHead title={title} chip={chip} />
+            <div className="grid" style={{ gap: 10 }}>
+                {matches.map((m) => (
+                    <MatchCardCompact key={m.id} match={m} homeForm={formFor(m.homeTeam.id)} awayForm={formFor(m.awayTeam.id)} />
+                ))}
+            </div>
+        </section>
+    );
+}
+
+/** All the numbers in one card: the total on top, the rest as rows of the same height. */
+function StatsPanel({ stats }: { stats: UserStats }) {
+    const t = useTranslations("stats");
+    const rows = [
+        { label: t("weekly"), value: `+${stats.weekly}` },
+        { label: t("streak"), value: `${stats.streak}${stats.streak > 0 ? " 🔥" : ""}` },
+        { label: t("hitRate"), value: `${stats.hitRate}%` },
+    ];
+    return (
+        <section>
+            <SectionHead title={t("heading")} />
+            <dl style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden" }}>
+                <div
+                    className="flex items-center justify-between gap-3"
+                    style={{ background: "var(--brand-fill)", color: "var(--on-fill)", padding: "14px 16px" }}
+                >
+                    <dt style={{ fontSize: 14, fontWeight: 600 }}>{t("totalPoints")}</dt>
+                    <dd className="font-display" style={{ fontSize: 32, fontWeight: 700, lineHeight: 1, letterSpacing: -0.8 }}>
+                        {stats.total}
+                    </dd>
+                </div>
+                {rows.map((r, i) => (
+                    <div
+                        key={r.label}
+                        className="flex items-center justify-between gap-3"
+                        style={{ minHeight: 44, padding: "8px 16px", borderTop: i ? "1px solid var(--line-soft)" : "none" }}
+                    >
+                        <dt className="text-ink2" style={{ fontSize: 14 }}>{r.label}</dt>
+                        <dd className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{r.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
     );
 }
 
@@ -212,13 +206,11 @@ function NextPick({
                 awayForm={awayForm}
                 mode="predict"
                 onSaved={onSaved}
-            />
-            {!saved && (
-                <div style={{ fontSize: 13, color: "var(--ink2)" }}>
-                    {/* the server can't know "now" for the viewer: the text appears after hydration */}
+                note={
+                    // the server can't know "now" for the viewer: the text appears after hydration
                     <LocalTime format={(tz) => (tz ? "–" : t("closes", { time: timeUntil(match.utcDate, locale) }))} />
-                </div>
-            )}
+                }
+            />
             {saved && onNext && (
                 <button
                     type="button"
@@ -262,19 +254,22 @@ function Welcome() {
         { pts: 1, label: t("landing.scoring.outcome") },
     ];
     return (
-        <section style={{ background: "var(--brand-fill)", color: "var(--on-fill)", borderRadius: 8, padding: 20 }}>
-            <h2 className="font-display" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
+        <section>
+            <SectionHead title={t("nav.landing.scoring")} />
+            <div style={{ background: "var(--brand-fill)", color: "var(--on-fill)", borderRadius: 10, padding: 16 }}>
+            <p className="font-display" style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>
                 {t("dashboard.welcome.heading")}
-            </h2>
+            </p>
             <ul className="grid grid-cols-3 gap-2" style={{ marginTop: 14 }}>
                 {rules.map((r) => (
-                    <li key={r.pts} style={{ background: "var(--on-fill-12)", borderRadius: 6, padding: "10px 12px" }}>
+                    <li key={r.pts} style={{ background: "var(--on-fill-12)", borderRadius: 6, padding: "10px 8px" }}>
                         <div className="font-display" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1 }}>+{r.pts}</div>
                         <div style={{ fontSize: 13, lineHeight: 1.3, marginTop: 6 }}>{r.label}</div>
                     </li>
                 ))}
             </ul>
             <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 14 }}>{t("dashboard.welcome.text")}</p>
+            </div>
         </section>
     );
 }

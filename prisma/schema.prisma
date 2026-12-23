@@ -63,6 +63,8 @@ model User {
   predictions         UserPrediction[]
   passwordResetTokens PasswordResetToken[]
   betSlips            BetSlip[]
+  ownedLeagues        PrivateLeague[]
+  leagueMemberships   PrivateLeagueMember[]
 
   @@index([isDeleted])
   @@map("users")
@@ -97,11 +99,12 @@ model Competition {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  activeSeason Season?     @relation("ActiveSeason", fields: [activeSeasonId], references: [id], onDelete: SetNull)
-  seasons      Season[]    @relation("CompetitionSeasons")
-  matches      Match[]
-  standings    Standing[]
-  topScorers   TopScorer[]
+  activeSeason   Season?         @relation("ActiveSeason", fields: [activeSeasonId], references: [id], onDelete: SetNull)
+  seasons        Season[]        @relation("CompetitionSeasons")
+  matches        Match[]
+  standings      Standing[]
+  topScorers     TopScorer[]
+  privateLeagues PrivateLeague[]
 
   @@map("competitions")
 }
@@ -322,4 +325,36 @@ model BetLeg {
   @@unique([slipId, matchId])
   @@index([matchId])
   @@map("bet_legs")
+}
+
+/// A leaderboard for invited players. It has no points of its own: they come from the usual predictions.
+model PrivateLeague {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String   @db.VarChar(40)
+  competitionId Int      @map("competition_id")
+  /// The owner is also a member and cannot leave, only delete the league.
+  ownerId       String   @map("owner_id") @db.Uuid
+  /// Last part of the invite link. Whoever knows it can join.
+  inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  competition Competition           @relation(fields: [competitionId], references: [id])
+  owner       User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members     PrivateLeagueMember[]
+
+  @@index([ownerId])
+  @@map("private_leagues")
+}
+
+model PrivateLeagueMember {
+  leagueId String   @map("league_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, userId])
+  @@index([userId])
+  @@map("private_league_members")
 }
