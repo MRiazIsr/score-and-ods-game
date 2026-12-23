@@ -8,16 +8,18 @@ const SPORT_KEYS: Record<number, string> = {
 };
 
 const HOUR = 3_600_000;
-/** Every 4th hourly run, which keeps two competitions under the free 500 credits a month.
- *  Half an hour short of 4 because the timer drifts. */
-const REFRESH_AFTER_MS = 3.5 * HOUR;
+/** Every 8th hourly run: two competitions x two markets stay under the free 500 credits a month.
+ *  Half an hour short of 8 because the timer drifts. */
+const REFRESH_AFTER_MS = 7.5 * HOUR;
+/** The only goal line in the game: bookmakers list others too, but this one for every match. */
+const GOAL_LINE = 2.5;
 const KICKOFF_TOLERANCE_MS = 24 * HOUR;
 
 export interface OddsEvent {
     commence_time: string;
     home_team: string;
     away_team: string;
-    bookmakers: { markets: { key: string; outcomes: { name: string; price: number }[] }[] }[];
+    bookmakers: { markets: { key: string; outcomes: { name: string; price: number; point?: number }[] }[] }[];
 }
 
 export interface PairableMatch {
@@ -31,6 +33,8 @@ export interface MatchOdds {
     home: number;
     draw: number;
     away: number;
+    /** Goals over / under 2.5, null when no bookmaker prices both. */
+    goals: { over: number; under: number } | null;
 }
 
 /** Words that differ between the two sources: The Odds API spelling -> football-data.org spelling. */
@@ -68,13 +72,19 @@ export function median(prices: number[]): number {
 }
 
 function eventOdds(event: OddsEvent): MatchOdds | null {
-    const outcomes = event.bookmakers.flatMap((b) => b.markets.filter((m) => m.key === "h2h").flatMap((m) => m.outcomes));
-    const price = (name: string) => {
-        const prices = outcomes.filter((o) => o.name === name && o.price > 1).map((o) => o.price);
+    const markets = event.bookmakers.flatMap((b) => b.markets);
+    const price = (market: string, name: string, point?: number) => {
+        const prices = markets
+            .filter((m) => m.key === market)
+            .flatMap((m) => m.outcomes)
+            .filter((o) => o.name === name && o.point === point && o.price > 1)
+            .map((o) => o.price);
         return prices.length > 0 ? median(prices) : null;
     };
-    const [home, draw, away] = [price(event.home_team), price("Draw"), price(event.away_team)];
-    return home && draw && away ? { home, draw, away } : null;
+    const [home, draw, away] = [price("h2h", event.home_team), price("h2h", "Draw"), price("h2h", event.away_team)];
+    if (!home || !draw || !away) return null;
+    const [over, under] = [price("totals", "Over", GOAL_LINE), price("totals", "Under", GOAL_LINE)];
+    return { home, draw, away, goals: over && under ? { over, under } : null };
 }
 
 /** The two sources share no ids: a pair needs both names, the same sides, a close kickoff and no rival. */
@@ -112,7 +122,7 @@ export async function syncOdds(competitionId: number, now: Date = new Date()): P
 
     // The key goes in `params`, so it stays out of the URL that describeError logs.
     const { data, headers } = await axios.get<OddsEvent[]>(`https://api.the-odds-api.com/v4/sports/${sport}/odds`, {
-        params: { apiKey, regions: "eu", markets: "h2h", oddsFormat: "decimal" },
+        params: { apiKey, regions: "eu", markets: "h2h,totals", oddsFormat: "decimal" },
         timeout: 30_000,
     });
 
@@ -126,12 +136,18 @@ export async function syncOdds(competitionId: number, now: Date = new Date()): P
     await prisma.$transaction([
         prisma.match.updateMany({
             where: { competitionId, utcDate: { gt: now }, id: { notIn: [...odds.keys()] } },
-            data: { oddsHome: null, oddsDraw: null, oddsAway: null },
+            data: { oddsHome: null, oddsDraw: null, oddsAway: null, oddsOver25: null, oddsUnder25: null },
         }),
         ...[...odds].map(([id, o]) =>
             prisma.match.update({
                 where: { id },
-                data: { oddsHome: o.home.toFixed(2), oddsDraw: o.draw.toFixed(2), oddsAway: o.away.toFixed(2) },
+                data: {
+                    oddsHome: o.home.toFixed(2),
+                    oddsDraw: o.draw.toFixed(2),
+                    oddsAway: o.away.toFixed(2),
+                    oddsOver25: o.goals?.over.toFixed(2) ?? null,
+                    oddsUnder25: o.goals?.under.toFixed(2) ?? null,
+                },
             }),
         ),
         prisma.competition.update({ where: { id: competitionId }, data: { oddsSyncedAt: now } }),

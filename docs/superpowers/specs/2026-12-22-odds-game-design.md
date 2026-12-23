@@ -1,7 +1,7 @@
 # Odds game (virtual betting bank) — design
 
 **Date:** 2026-12-22
-**Status:** Approved by the owner on 2026-12-22
+**Status:** Approved by the owner on 2026-12-22. Singles by default, double chance and goals 2.5 approved on 2026-12-23.
 
 ## Intent
 
@@ -14,14 +14,17 @@ Points for score predictions do not change. The two games are independent.
 
 ## Goals
 
-- A player can bet virtual coins on 1X2 outcomes of upcoming matches.
-- One slip is a single (1 pick) or an express (2 or more picks).
+- A player can bet virtual coins on upcoming matches: 1X2, double chance (1X, 12, X2), goals over / under 2.5.
+- Picks are separate singles, each with its own stake. The player turns on an express (2 or more picks) on purpose.
 - The bank carries over between rounds. Every round adds the same budget to everyone.
 - A leaderboard shows who plays the odds best.
 
 ## Non-goals (first version)
 
-- Other markets (totals, handicaps, exact score), live betting, system bets.
+- Live betting, system bets, handicaps.
+- Both teams to score, exact score and cards: The Odds API serves them one match at a
+  time. After 1X2 and goals, about 128 free credits a month are left, enough for one
+  such market loaded once per match. Corners: our match data has no corner counts to settle them.
 - Cancelling or editing a placed slip, cash-out.
 - Seeing other players' slips. Notifications.
 
@@ -34,14 +37,14 @@ Points for score predictions do not change. The two games are independent.
 ## Constraints and facts
 
 - **Odds source:** The Odds API, free plan, 500 credits per month. One call for
-  one competition, region `eu`, market `h2h` costs 1 credit. Two competitions
-  every 4 hours cost at most 372 credits per month. It covers `soccer_epl` and
+  one competition, region `eu`, costs 1 credit per market. Two competitions with the
+  markets `h2h` and `totals` every 8 hours cost at most 372 credits per month. It covers `soccer_epl` and
   `soccer_uefa_champs_league`. Its terms allow storing and showing the data in an app.
 - Its events have their own ids and team names. They must be paired with our
   matches by competition, kickoff time and team names, with an alias list for
   names that differ. An unpaired match gets no odds and is logged.
 - football-data.org stays the source of matches and scores.
-- The fetcher runs hourly, so settlement can lag by up to an hour, and odds by up to 4 hours.
+- The fetcher runs hourly, so settlement can lag by up to an hour, and odds by up to 8 hours.
 - Tracked competitions: Premier League (2021) and Champions League (2001).
 - `matchday` alone does not identify a round. Champions League knockout legs
   reuse matchday 1 and 2, and the final has none.
@@ -86,9 +89,11 @@ bank accumulates. The rest was proposed and then approved by the owner.
    players who joined later. Rounds finished before launch grant nothing. A
    round that still has a match to bet on after launch grants the full budget.
 6. **What can be bet on:** matches of an open round with status SCHEDULED or
-   TIMED, kickoff in the future, and all three odds present.
+   TIMED, kickoff in the future, and all three 1X2 odds present. Goals 2.5 can be
+   missing: then only those two picks are hidden. A pick worth 1.00 or less is hidden too.
 7. **Slip:** 1 or more picks from the same round, at most one pick per match.
-   Several slips per round are allowed.
+   Several slips per round are allowed, also on the same match. Singles sent
+   together are placed all or none.
 8. **Stake:** a whole number from 1 up to the available bank.
 9. **Odds are fixed** when the slip is placed. If they changed since the page
    loaded, the server rejects the slip and shows the new odds.
@@ -117,22 +122,23 @@ players with at least one slip, and hides banned and deleted users.
 
 ## Data model
 
-- `matches`: add nullable `odds_home`, `odds_draw`, `odds_away`. The odds
+- `matches`: add nullable `odds_home`, `odds_draw`, `odds_away`, `odds_over_2_5`,
+  `odds_under_2_5`. Double chance is computed as a × b / (a + b), not stored. The odds
   sync writes the median price across bookmakers for each outcome. If a refresh
   succeeds and a match has no odds, they become null and betting on it closes.
   If the refresh fails, the last odds stay for up to 12 hours.
 - `competitions`: add `odds_synced_at`, the last successful odds refresh. It drives
-  both the 4-hour refresh and the 12-hour limit.
+  both the 8-hour refresh and the 12-hour limit.
 - `bet_rounds`: season, stage, matchday (0 when absent, so the
   unique key works), budget, opened_at. Unique by season + stage + matchday.
 - `bet_slips`: user, round, stake, payout (null = unsettled), settled_at, created_at.
-- `bet_legs`: slip, match, pick (HOME / DRAW / AWAY), odds copy. Unique by slip + match.
+- `bet_legs`: slip, match, pick, odds copy. Unique by slip + match.
 
 Money is an integer. Odds are Decimal, never float.
 
 ## Behaviour of the parts
 
-- **Fetcher**, after matches are upserted: refresh odds if 4 hours have passed,
+- **Fetcher**, after matches are upserted: refresh odds if 8 hours have passed,
   open a round, then settle slips. An odds failure must not stop match sync.
   Settlement is a pure function of a slip, its picks and match results. It
   writes only when the payout differs from the stored one, so reruns are safe.
@@ -152,18 +158,19 @@ competition switch and three tabs: Matches, My slips, Leaderboard.
  Банк 2 700     В игре 300     Прибыль +700
  [ Матчи ]  [ Мои ставки ]  [ Таблица ]
 
- Тур 17                          | КУПОН: экспресс (2)
- AVL – LEE   Сб 12:30            | AVL – LEE   П1   1.85  ×
-   [П1 1.85] [Х 3.60] [П2 4.20]  | EVE – SUN   Х    3.30  ×
- EVE – SUN   Сб 15:00            | Коэффициент       6.10
-   [П1 2.10] [Х 3.30] [П2 3.50]  | Сумма        [   100 ]
-                                 | Возможный выигрыш  610
-                                 | [ Поставить ]
+ Тур 17                             Купон
+ AVL – LEE   Сб 12:30             | [Одиночные] [Экспресс]
+   [П1 2.20] [Х 3.45] [П2 3.25]   | AVL – LEE  П1      2.20 [100] ×
+   [1Х 1.34] [12 1.31] [Х2 1.67]  | EVE – SUN  ТБ 2.5  2.10 [ 50] ×
+   [ТБ 2.5 1.89] [ТМ 2.5 1.93]    | Всего               150
+                                  | Возможная выплата   325
+                                  | [ Поставить 2 ставки ]
 ```
 
-On a phone the slip sits below the matches. Picking an outcome adds it to the
-slip; picking it again removes it. One pick makes a single, two or more make an
-express. To place several singles, the player places them one by one.
+On a phone the slip sits below the matches, and a button that leads to it stays
+in view. Picking an outcome adds it to the slip; picking it again removes it. In
+"Singles" every pick has its own stake. In "Express" there is one stake, and the
+slip asks for two or more matches with one pick each.
 
 "My slips" shows each slip with its picks, stake, odds, state (open, won, lost,
 returned) and payout. All texts exist in English and Russian.

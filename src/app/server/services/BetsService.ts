@@ -1,6 +1,7 @@
-import type { BetPick, Match, Prisma, Team } from "@prisma/client";
+import type { BetPick, Match, Team } from "@prisma/client";
 import { betRepository, ROUND_BUDGET, type Bank, type BetLeaderboardRow } from "@/app/server/db/repositories/betRepository";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
+import { matchOdds, type MatchOddsText } from "@/app/server/services/betMarkets";
 import { MAX_PAYOUT } from "@/app/server/services/betSettlement";
 
 export interface BetTeam {
@@ -14,7 +15,7 @@ export interface BetMatch {
     home: BetTeam;
     away: BetTeam;
     /** Text with two decimals, sent back as it is when the slip is placed. */
-    odds: Record<BetPick, string>;
+    odds: MatchOddsText;
 }
 
 export interface BetRoundView {
@@ -52,7 +53,6 @@ export interface BetsData {
     leaderboard: BetLeaderboardRow[];
 }
 
-const text = (odds: Prisma.Decimal | null) => odds!.toFixed(2);
 const team = (t: Team): BetTeam => ({ name: t.shortName ?? t.name, crest: t.crestUrl ?? "" });
 
 function score(m: Match): { home: number; away: number } | null {
@@ -86,7 +86,7 @@ export class BetsService {
                     utcDate: m.utcDate.toISOString(),
                     home: team(m.homeTeam),
                     away: team(m.awayTeam),
-                    odds: { HOME: text(m.oddsHome), DRAW: text(m.oddsDraw), AWAY: text(m.oddsAway) },
+                    odds: matchOdds(m),
                 })),
             })),
             slips: slips.map((s) => ({
@@ -95,14 +95,14 @@ export class BetsService {
                 matchday: s.round.matchday,
                 stake: s.stake,
                 payout: s.payout,
-                odds: s.legs.filter((l) => l.match.status !== "CANCELED").map((l) => text(l.odds)),
+                odds: s.legs.filter((l) => l.match.status !== "CANCELED").map((l) => l.odds.toFixed(2)),
                 legs: s.legs.map((l) => ({
                     matchId: l.matchId,
                     home: team(l.match.homeTeam).name,
                     away: team(l.match.awayTeam).name,
                     utcDate: l.match.utcDate.toISOString(),
                     pick: l.pick,
-                    odds: text(l.odds),
+                    odds: l.odds.toFixed(2),
                     cancelled: l.match.status === "CANCELED",
                     score: score(l.match),
                 })),

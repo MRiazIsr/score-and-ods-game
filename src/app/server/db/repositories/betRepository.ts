@@ -1,4 +1,5 @@
 import { Prisma, type BetPick, type BetRound, type Match, type MatchStatus, type Team } from "@prisma/client";
+import { matchOdds } from "@/app/server/services/betMarkets";
 import { settleSlip } from "@/app/server/services/betSettlement";
 import { prisma } from "../client";
 
@@ -14,6 +15,12 @@ export interface PickInput {
     pick: BetPick;
     /** The odds the player saw, as text with two decimals. */
     odds: string;
+}
+
+/** One pick is a single, more are an express. */
+export interface SlipInput {
+    stake: number;
+    picks: PickInput[];
 }
 
 export type PlaceResult = { ok: true } | { ok: false; reason: "invalid" | "closed" | "oddsChanged" | "insufficient" };
@@ -127,53 +134,55 @@ export const betRepository = {
         return updates.length;
     },
 
-    async placeSlip(
+    /** Places all the slips or none of them. */
+    async placeSlips(
         userId: string,
         roundId: string,
-        stake: number,
-        picks: PickInput[],
+        slips: SlipInput[],
         now: Date = new Date(),
     ): Promise<PlaceResult> {
-        const byMatch = new Map(picks.map((p) => [p.matchId, p]));
-        if (picks.length === 0 || byMatch.size !== picks.length || !Number.isInteger(stake) || stake < 1) {
-            return { ok: false, reason: "invalid" };
-        }
+        const valid = ({ stake, picks }: SlipInput) =>
+            Number.isInteger(stake) &&
+            stake >= 1 &&
+            picks.length > 0 &&
+            new Set(picks.map((p) => p.matchId)).size === picks.length;
+        if (slips.length === 0 || !slips.every(valid)) return { ok: false, reason: "invalid" };
+        const picks = slips.flatMap((s) => s.picks);
+        const matchIds = [...new Set(picks.map((p) => p.matchId))];
 
         return prisma.$transaction(async (tx): Promise<PlaceResult> => {
-            // Serialises the slips of one player: parallel requests cannot spend the same coins.
+            // Serialises the bets of one player: parallel requests cannot spend the same coins.
             await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
 
             const round = await tx.betRound.findUnique({ where: { id: roundId } });
             if (!round) return { ok: false, reason: "invalid" };
 
             const matches = await tx.match.findMany({
-                where: { AND: [bettableWhere(now), { id: { in: [...byMatch.keys()] }, seasonId: round.seasonId }] },
+                where: { AND: [bettableWhere(now), { id: { in: matchIds }, seasonId: round.seasonId }] },
             });
             const inRound = matches.filter((m) => {
                 const key = roundKey(m);
                 return key.stage === round.stage && key.matchday === round.matchday;
             });
-            if (inRound.length !== picks.length) return { ok: false, reason: "closed" };
+            if (inRound.length !== matchIds.length) return { ok: false, reason: "closed" };
 
-            const legs = inRound.map((m) => {
-                const { pick, odds: seen } = byMatch.get(m.id)!;
-                const odds = { HOME: m.oddsHome, DRAW: m.oddsDraw, AWAY: m.oddsAway }[pick]!;
-                return { matchId: m.id, pick, odds, seen };
-            });
-            if (legs.some((l) => !l.odds.equals(l.seen))) return { ok: false, reason: "oddsChanged" };
+            const current = new Map(inRound.map((m) => [m.id, matchOdds(m)]));
+            if (picks.some((p) => current.get(p.matchId)![p.pick] !== p.odds)) return { ok: false, reason: "oddsChanged" };
 
             const { bank } = await bankOf(tx, userId, round.seasonId);
-            if (stake > bank) return { ok: false, reason: "insufficient" };
+            if (slips.reduce((sum, s) => sum + s.stake, 0) > bank) return { ok: false, reason: "insufficient" };
 
-            await tx.betSlip.create({
-                data: {
-                    userId,
-                    roundId,
-                    stake,
-                    createdAt: now,
-                    legs: { create: legs.map(({ matchId, pick, odds }) => ({ matchId, pick, odds })) },
-                },
-            });
+            for (const slip of slips) {
+                await tx.betSlip.create({
+                    data: {
+                        userId,
+                        roundId,
+                        stake: slip.stake,
+                        createdAt: now,
+                        legs: { create: slip.picks.map(({ matchId, pick, odds }) => ({ matchId, pick, odds })) },
+                    },
+                });
+            }
             return { ok: true };
         });
     },
@@ -214,7 +223,7 @@ export const betRepository = {
                     orderBy: [{ match: { utcDate: "asc" } }, { matchId: "asc" }],
                 },
             },
-            orderBy: { createdAt: "desc" },
+            orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         });
     },
 
