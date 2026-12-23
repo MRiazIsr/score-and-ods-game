@@ -9,7 +9,7 @@ import { betRepository } from "@/app/server/db/repositories/betRepository";
 import { BetsService, type BetsData } from "@/app/server/services/BetsService";
 
 const PlaceBetsSchema = z.object({
-    roundId: z.string().uuid(),
+    roundId: z.guid(),
     slips: z
         .array(
             z.object({
@@ -18,7 +18,7 @@ const PlaceBetsSchema = z.object({
                     .array(
                         z.object({
                             matchId: z.number().int(),
-                            pick: z.nativeEnum(BetPick),
+                            pick: z.enum(BetPick),
                             odds: z.string().regex(/^\d{1,4}\.\d{2}$/),
                         }),
                     )

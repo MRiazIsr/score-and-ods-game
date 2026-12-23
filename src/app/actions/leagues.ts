@@ -20,7 +20,7 @@ export interface CreateLeagueState {
 /** What a league button got back. A success either leaves the page or refreshes it. */
 export type LeagueActionState = { message: string } | null;
 
-const Id = z.string().uuid();
+const Id = z.guid();
 
 /** The signed-in player with a chosen username, or null. */
 async function playerId(): Promise<string | null> {
