@@ -1,5 +1,6 @@
 "use server";
 
+import { BetPick } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getSession } from "@/app/actions/auth";
@@ -7,22 +8,29 @@ import { logError } from "@/app/lib/errors";
 import { betRepository } from "@/app/server/db/repositories/betRepository";
 import { BetsService, type BetsData } from "@/app/server/services/BetsService";
 
-const PlaceBetSchema = z.object({
+const PlaceBetsSchema = z.object({
     roundId: z.string().uuid(),
-    stake: z.number().int().min(1).max(2_147_483_647), // the column is a 32-bit integer
-    picks: z
+    slips: z
         .array(
             z.object({
-                matchId: z.number().int(),
-                pick: z.enum(["HOME", "DRAW", "AWAY"]),
-                odds: z.string().regex(/^\d{1,4}\.\d{2}$/),
+                stake: z.number().int().min(1).max(2_147_483_647), // the column is a 32-bit integer
+                picks: z
+                    .array(
+                        z.object({
+                            matchId: z.number().int(),
+                            pick: z.nativeEnum(BetPick),
+                            odds: z.string().regex(/^\d{1,4}\.\d{2}$/),
+                        }),
+                    )
+                    .min(1)
+                    .max(50),
             }),
         )
         .min(1)
-        .max(50),
+        .max(200), // more than every pick of a Champions League round
 });
 
-export type PlaceBetInput = z.infer<typeof PlaceBetSchema>;
+export type PlaceBetsInput = z.infer<typeof PlaceBetsSchema>;
 
 export async function getBetsData(competitionId: number): Promise<BetsData | null> {
     const session = await getSession();
@@ -35,20 +43,20 @@ export async function getBetsData(competitionId: number): Promise<BetsData | nul
     }
 }
 
-export async function placeBet(input: PlaceBetInput): Promise<{ success: boolean; message: string }> {
+export async function placeBets(input: PlaceBetsInput): Promise<{ success: boolean; message: string }> {
     const t = await getTranslations("bets.place");
     const session = await getSession();
     if (!session.isLoggedIn || !session.user?.userId) return { success: false, message: t("signIn") };
 
-    const parsed = PlaceBetSchema.safeParse(input);
+    const parsed = PlaceBetsSchema.safeParse(input);
     if (!parsed.success) return { success: false, message: t("invalid") };
 
-    const { roundId, stake, picks } = parsed.data;
+    const { roundId, slips } = parsed.data;
     try {
-        const result = await betRepository.placeSlip(session.user.userId, roundId, stake, picks);
-        return result.ok ? { success: true, message: t("placed") } : { success: false, message: t(result.reason) };
+        const result = await betRepository.placeSlips(session.user.userId, roundId, slips);
+        return result.ok ? { success: true, message: t("placed", { count: slips.length }) } : { success: false, message: t(result.reason) };
     } catch (err) {
-        logError("actions/bets.placeBet", err, { userId: session.user.userId, roundId });
+        logError("actions/bets.placeBets", err, { userId: session.user.userId, roundId });
         return { success: false, message: t("failed") };
     }
 }

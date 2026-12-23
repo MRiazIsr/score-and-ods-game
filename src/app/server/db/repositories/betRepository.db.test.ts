@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { PrismaClient } from "@prisma/client";
+import type { PickInput } from "./betRepository";
 
 // Needs a migrated, disposable database: every table it uses is wiped before each test.
 //   TEST_DATABASE_URL=postgresql://.../odds_game_test bun test betRepository.db
@@ -21,11 +22,14 @@ describe.skipIf(!url)("betRepository", async () => {
         db.match.create({
             data: {
                 id, competitionId: 1, seasonId, stage: "REGULAR_SEASON", matchday: 17, homeTeamId: 1, awayTeamId: 2,
-                utcDate: hours(24), status: "TIMED", oddsHome: "1.85", oddsDraw: "3.30", oddsAway: "4.20", ...over,
+                utcDate: hours(24), status: "TIMED", oddsHome: "1.85", oddsDraw: "3.30", oddsAway: "4.20",
+                oddsOver25: "1.90", ...over,
             },
         });
     const roundId = async (matchday = 17) => (await db.betRound.findFirstOrThrow({ where: { matchday } })).id;
     const home = (matchId: number, odds = "1.85") => ({ matchId, pick: "HOME" as const, odds });
+    const place = async (stake: number, picks: PickInput[], userId = user) =>
+        bets.placeSlips(userId, await roundId(), [{ stake, picks }], NOW);
     const finish = (id: number, h: number, a: number) =>
         db.match.update({ where: { id }, data: { status: "FINISHED", homeScoreReg: h, awayScoreReg: a } });
 
@@ -84,16 +88,37 @@ describe.skipIf(!url)("betRepository", async () => {
     test("a slip takes the stake from the bank", async () => {
         await addMatch(1);
         await bets.openRounds(NOW);
-        expect(await bets.placeSlip(user, await roundId(), 300, [home(1)], NOW)).toEqual({ ok: true });
+        expect(await place(300, [home(1)])).toEqual({ ok: true });
         expect(await bets.getBank(user, seasonId)).toEqual({ bank: 700, inPlay: 300, profit: 0 });
-        expect(await bets.placeSlip(user, await roundId(), 701, [home(1)], NOW)).toEqual({ ok: false, reason: "insufficient" });
+        expect(await place(701, [home(1)])).toEqual({ ok: false, reason: "insufficient" });
+    });
+
+    test("several singles are placed together or not at all", async () => {
+        await addMatch(1);
+        await bets.openRounds(NOW);
+        const round = await roundId();
+        const over = (odds = "1.90") => ({ matchId: 1, pick: "OVER_2_5" as const, odds });
+        const chance = { matchId: 1, pick: "HOME_DRAW" as const, odds: "1.19" };
+        const singles = (...slips: [number, PickInput][]) =>
+            bets.placeSlips(user, round, slips.map(([stake, pick]) => ({ stake, picks: [pick] })), NOW);
+
+        expect(await singles([600, home(1)], [401, over()])).toEqual({ ok: false, reason: "insufficient" });
+        expect(await singles([100, home(1)], [100, over("1.95")])).toEqual({ ok: false, reason: "oddsChanged" });
+        // This match has no price for under 2.5.
+        expect(await singles([100, { matchId: 1, pick: "UNDER_2_5", odds: "1.90" }])).toEqual({ ok: false, reason: "oddsChanged" });
+        expect(await db.betSlip.count()).toBe(0);
+
+        expect(await singles([500, home(1)], [300, over()], [200, chance])).toEqual({ ok: true });
+        await finish(1, 1, 1);
+        expect(await bets.settleSlips()).toBe(3);
+        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 238, inPlay: 0, profit: -762 });
     });
 
     test("parallel slips cannot spend the same coins", async () => {
         await addMatch(1);
         await bets.openRounds(NOW);
         const round = await roundId();
-        const results = await Promise.all(Array.from({ length: 5 }, () => bets.placeSlip(user, round, 600, [home(1)], NOW)));
+        const results = await Promise.all(Array.from({ length: 5 }, () => bets.placeSlips(user, round, [{ stake: 600, picks: [home(1)] }], NOW)));
         expect(results.filter((r) => r.ok)).toHaveLength(1);
         expect((await bets.getBank(user, seasonId)).bank).toBe(400);
     });
@@ -103,7 +128,7 @@ describe.skipIf(!url)("betRepository", async () => {
         await addMatch(2, { matchday: 18 });
         await bets.openRounds(NOW);
         const round = await roundId();
-        const place = (picks: Parameters<typeof bets.placeSlip>[3], now = NOW) => bets.placeSlip(user, round, 10, picks, now);
+        const place = (picks: PickInput[], now = NOW) => bets.placeSlips(user, round, [{ stake: 10, picks }], now);
         expect(await place([home(1, "1.90")])).toEqual({ ok: false, reason: "oddsChanged" });
         expect(await place([home(1)], hours(24))).toEqual({ ok: false, reason: "closed" });
         expect(await place([home(1)], hours(13))).toEqual({ ok: false, reason: "closed" });
@@ -117,7 +142,7 @@ describe.skipIf(!url)("betRepository", async () => {
         await addMatch(1);
         await addMatch(2);
         await bets.openRounds(NOW);
-        await bets.placeSlip(user, await roundId(), 100, [home(1), { matchId: 2, pick: "DRAW", odds: "3.30" }], NOW);
+        await place(100, [home(1), { matchId: 2, pick: "DRAW", odds: "3.30" }]);
 
         await finish(1, 2, 0);
         expect(await bets.settleSlips()).toBe(0);
@@ -135,13 +160,12 @@ describe.skipIf(!url)("betRepository", async () => {
         await addMatch(1);
         await addMatch(2);
         await bets.openRounds(NOW);
-        const round = await roundId();
         const [open, banned] = await Promise.all(
             [{ username: "open" }, { username: "banned", isBanned: true }, { username: "idle" }].map((data) => db.user.create({ data })),
         );
-        await bets.placeSlip(user, round, 100, [{ matchId: 1, pick: "AWAY", odds: "4.20" }], NOW);
-        await bets.placeSlip(open.id, round, 900, [home(2)], NOW);
-        await bets.placeSlip(banned.id, round, 100, [home(1)], NOW);
+        await place(100, [{ matchId: 1, pick: "AWAY", odds: "4.20" }]);
+        await place(900, [home(2)], open.id);
+        await place(100, [home(1)], banned.id);
         await finish(1, 1, 0);
         await bets.settleSlips();
         const rows = await bets.getLeaderboard(seasonId);

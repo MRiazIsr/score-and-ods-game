@@ -1,4 +1,5 @@
 import { Prisma, type BetPick, type MatchStatus } from "@prisma/client";
+import { PICK_WINS } from "@/app/server/services/betMarkets";
 
 /** Keeps one lucky express from deciding the whole season. */
 export const MAX_PAYOUT = 1_000_000;
@@ -23,8 +24,7 @@ export function settleSlip(stake: number, legs: SettleLeg[]): number | null {
             open = true;
             continue;
         }
-        const outcome = leg.home > leg.away ? "HOME" : leg.home < leg.away ? "AWAY" : "DRAW";
-        if (outcome !== leg.pick) return 0;
+        if (!PICK_WINS[leg.pick](leg.home, leg.away)) return 0;
         total = total.mul(leg.odds);
     }
 

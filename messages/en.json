@@ -345,28 +345,44 @@
         "pick": {
             "HOME": "1",
             "DRAW": "X",
-            "AWAY": "2"
+            "AWAY": "2",
+            "HOME_DRAW": "1X",
+            "HOME_AWAY": "12",
+            "DRAW_AWAY": "X2",
+            "OVER_2_5": "Over 2.5",
+            "UNDER_2_5": "Under 2.5"
         },
         "pickLabel": {
             "HOME": "{home} win",
             "DRAW": "draw",
-            "AWAY": "{away} win"
+            "AWAY": "{away} win",
+            "HOME_DRAW": "{home} win or draw",
+            "HOME_AWAY": "{home} or {away} win",
+            "DRAW_AWAY": "draw or {away} win",
+            "OVER_2_5": "3 goals or more",
+            "UNDER_2_5": "2 goals or fewer"
         },
         "slip": {
             "title": "Slip",
-            "single": "Slip: single",
-            "express": "Slip: express ({count})",
-            "empty": "Choose an outcome to start a slip. Two or more make an express.",
+            "express": "Express",
+            "empty": "Pick an outcome, and the stake field appears here.",
             "odds": "Odds",
             "stake": "Stake",
             "return": "Possible payout",
             "remove": "Remove {match}",
             "otherRound": "One slip takes matches of one round only, so the previous picks were removed.",
-            "place": "Place bet",
-            "confirm": "Stake {stake} coins? A placed bet cannot be cancelled.",
+            "place": "{count, plural, =1 {Place bet} other {Place # bets}}",
+            "confirm": "{count, plural, =1 {Stake} other {Place # bets for a total of}} {stake} {stake, plural, one {coin} other {coins}}? This cannot be undone.",
             "confirmYes": "Yes, place it",
             "confirmNo": "Back",
-            "placing": "Placing…"
+            "placing": "Placing…",
+            "singles": "Singles",
+            "stakeFor": "Stake: {match}, {pick}",
+            "total": "Total",
+            "enterStake": "Enter your stake.",
+            "enterStakes": "Enter a stake for every bet.",
+            "expressRule": "An express needs two or more matches, one pick for each.",
+            "goTo": "Slip: {count, plural, one {# pick} other {# picks}} ↓"
         },
         "slips": {
             "empty": "You have no bets this season yet.",
@@ -392,7 +408,7 @@
         },
         "loadFailed": "Could not load the bets. Please try again.",
         "place": {
-            "placed": "Bet placed. Good luck!",
+            "placed": "{count, plural, =1 {Bet placed} other {Bets placed}}. Good luck!",
             "signIn": "Sign in to place a bet.",
             "invalid": "Check your slip: the stake must be a whole number from 1.",
             "closed": "Betting on one of these matches is closed. The list is updated.",
