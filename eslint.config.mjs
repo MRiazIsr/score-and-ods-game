@@ -8,8 +8,6 @@ export default defineConfig([
   globalIgnores([".next/**", "dist/**", "next-env.d.ts", "healthcheck.js"]),
   {
     rules: {
-      // New in eslint-config-next 16. Six older effects still set state on mount; make this an error once they are rewritten.
-      "react-hooks/set-state-in-effect": "warn",
       "@typescript-eslint/no-unused-vars": [
         "warn",
         {

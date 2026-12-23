@@ -44,9 +44,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
 
-    const selectTab = useCallback(
+    const loadMatches = useCallback(
         (tab: MatchdayTab) => {
-            setSelectedTab(tab);
             const requestId = ++requestIdRef.current;
             startTransition(async () => {
                 try {
@@ -68,8 +67,13 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
         [competition.id],
     );
 
+    const selectTab = (tab: MatchdayTab) => {
+        setSelectedTab(tab);
+        loadMatches(tab);
+    };
+
     useEffect(() => {
-        if (selectedTab) selectTab(selectedTab);
+        if (selectedTab) loadMatches(selectedTab);
         // We only run this on mount and when the tabs list semantically changes.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

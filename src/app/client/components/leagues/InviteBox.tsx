@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/app/client/components/ui/Button";
+import { useHydrated } from "@/app/client/lib/useHydrated";
 
 export function InviteBox({ url, leagueName }: { url: string; leagueName: string }) {
     const t = useTranslations("privateLeague");
     const [status, setStatus] = useState("");
-    const [canShare, setCanShare] = useState(false);
+    const canShare = useHydrated() && typeof navigator.share === "function";
     const field = useRef<HTMLInputElement>(null);
 
-    useEffect(() => setCanShare(typeof navigator.share === "function"), []);
     useEffect(() => {
         if (!status) return;
         const timer = setTimeout(() => setStatus(""), 4000);

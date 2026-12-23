@@ -1,8 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-const subscribe = () => () => {};
+import { useHydrated } from "@/app/client/lib/useHydrated";
 
 interface LocalTimeProps {
     /** Formats the date in the given time zone; `undefined` means the viewer's own. */
@@ -15,7 +13,7 @@ interface LocalTimeProps {
  * reserves the space and stays hidden until the local time replaces it.
  */
 export function LocalTime({ format }: LocalTimeProps) {
-    const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+    const hydrated = useHydrated();
     return (
         <span style={hydrated ? undefined : { visibility: "hidden" }}>
             {format(hydrated ? undefined : "UTC")}
