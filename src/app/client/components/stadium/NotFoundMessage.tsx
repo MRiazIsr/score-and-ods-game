@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 
 export function NotFoundMessage({ homeHref }: { homeHref: string }) {
     const t = useTranslations("notFound");
@@ -15,20 +15,7 @@ export function NotFoundMessage({ homeHref }: { homeHref: string }) {
                 {t("heading")}
             </h1>
             <p style={{ fontSize: 15, lineHeight: 1.5, color: "var(--ink2)", marginTop: 8 }}>{t("text")}</p>
-            <Link
-                href={homeHref}
-                style={{
-                    marginTop: 24,
-                    padding: "13px 22px",
-                    background: "var(--red-fill)",
-                    color: "var(--on-fill)",
-                    borderRadius: 6,
-                    fontSize: 14,
-                    fontWeight: 700,
-                }}
-            >
-                {t("home")}
-            </Link>
+            <ButtonLink href={homeHref} size="lg" className="mt-6">{t("home")}</ButtonLink>
         </div>
     );
 }

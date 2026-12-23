@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { joinLeague, type LeagueActionState } from "@/app/actions/leagues";
 import { AuthShell } from "@/app/client/components/stadium/AuthShell";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 
 interface InviteClientProps {
     code: string;
@@ -17,8 +17,6 @@ interface InviteClientProps {
     league: { name: string; competition: string; owner: string; members: number } | null;
 }
 
-const linkButton: React.CSSProperties = { minHeight: 48, padding: "12px 20px", borderRadius: 6, fontSize: 14, fontWeight: 700 };
-
 export default function InviteClient({ code, signedIn, loginHref, signupHref, league }: InviteClientProps) {
     const t = useTranslations("privateLeague.invite");
     const tl = useTranslations("privateLeague");
@@ -27,20 +25,21 @@ export default function InviteClient({ code, signedIn, loginHref, signupHref, le
     if (!league) {
         return (
             <AuthShell eyebrow={t("eyebrow")} headline={{ blue: t("deadBlue"), italic: t("deadRed") }} sub={t("deadText")}>
-                <Link
+                <ButtonLink
                     href={signedIn ? "/leagues" : "/"}
-                    className="flex items-center justify-center"
-                    style={{ ...linkButton, background: "var(--brand-fill)", color: "var(--on-fill)" }}
+                    size="lg"
+                    variant="brand"
+                    className="w-full"
                 >
                     {signedIn ? t("toLeagues") : t("toHome")}
-                </Link>
+                </ButtonLink>
             </AuthShell>
         );
     }
 
     return (
         <AuthShell eyebrow={t("eyebrow")} headline={{ blue: t("blue"), italic: t("red") }}>
-            <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: 18, marginBottom: 18 }}>
+            <div className="card mb-[18px] p-4">
                 <h2 className="font-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4, overflowWrap: "anywhere" }}>
                     {league.name}
                 </h2>
@@ -60,20 +59,21 @@ export default function InviteClient({ code, signedIn, loginHref, signupHref, le
                 </>
             ) : (
                 <div className="grid gap-2.5">
-                    <Link
+                    <ButtonLink
                         href={signupHref}
-                        className="flex items-center justify-center"
-                        style={{ ...linkButton, background: "var(--red-fill)", color: "var(--on-fill)" }}
+                        size="lg"
+                        className="w-full"
                     >
                         {t("signup")}
-                    </Link>
-                    <Link
+                    </ButtonLink>
+                    <ButtonLink
                         href={loginHref}
-                        className="flex items-center justify-center"
-                        style={{ ...linkButton, border: "1.5px solid var(--line)" }}
+                        size="lg"
+                        variant="outline"
+                        className="w-full"
                     >
                         {t("login")}
-                    </Link>
+                    </ButtonLink>
                 </div>
             )}
         </AuthShell>

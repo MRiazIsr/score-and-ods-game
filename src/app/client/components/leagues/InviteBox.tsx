@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-
-const button: React.CSSProperties = { minHeight: 44, padding: "10px 16px", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer" };
+import { Button } from "@/app/client/components/ui/Button";
 
 export function InviteBox({ url, leagueName }: { url: string; leagueName: string }) {
     const t = useTranslations("privateLeague");
@@ -33,7 +32,7 @@ export function InviteBox({ url, leagueName }: { url: string; leagueName: string
     const share = () => navigator.share({ title: leagueName, text: t("shareText", { name: leagueName }), url }).catch(() => {});
 
     return (
-        <section aria-labelledby="invite-heading" style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: 18 }}>
+        <section aria-labelledby="invite-heading" className="card p-4">
             <h2 id="invite-heading" className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{t("inviteHeading")}</h2>
             <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 4 }}>{t("inviteText")}</p>
             <div className="flex flex-wrap gap-2" style={{ marginTop: 12 }}>
@@ -52,16 +51,12 @@ export function InviteBox({ url, leagueName }: { url: string; leagueName: string
                         background: "var(--paper)",
                         color: "var(--ink)",
                         border: "1.5px solid var(--field-line)",
-                        borderRadius: 6,
+                        borderRadius: "var(--r-md)",
                     }}
                 />
-                <button type="button" onClick={copy} style={{ ...button, background: "var(--brand-fill)", color: "var(--on-fill)" }}>
-                    {t("copy")}
-                </button>
+                <Button variant="brand" onClick={copy}>{t("copy")}</Button>
                 {canShare && (
-                    <button type="button" onClick={share} style={{ ...button, border: "1.5px solid var(--line)" }}>
-                        {t("share")}
-                    </button>
+                    <Button variant="outline" onClick={share}>{t("share")}</Button>
                 )}
             </div>
             <p role="status" style={{ fontSize: 13, color: "var(--success)", minHeight: 20, marginTop: 6 }}>{status}</p>

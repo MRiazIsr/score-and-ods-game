@@ -5,6 +5,7 @@ import { HeroGallery } from "@/app/client/components/stadium/HeroGallery";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
+import { ButtonLink, buttonClass } from "@/app/client/components/ui/Button";
 
 export default function Landing() {
     const t = useTranslations();
@@ -18,9 +19,7 @@ export default function Landing() {
     return (
         <div className="min-h-screen bg-paper text-ink font-sans">
             {/* nav */}
-            <nav
-                className="flex items-center justify-between gap-2 border-b border-line px-4 py-[18px] sm:px-8"
-            >
+            <nav className="flex items-center justify-between gap-2 border-b border-line px-4 py-[18px] sm:px-8">
                 <AppLogo />
                 <div className="hidden md:flex gap-7 text-ink2" style={{ fontSize: 14, fontWeight: 500 }}>
                     <a href="#scoring" className="hover:text-ink">{t("nav.landing.scoring")}</a>
@@ -43,19 +42,9 @@ export default function Landing() {
                     >
                         {t("auth.login.linkLogIn")}
                     </Link>
-                    <Link
-                        href="/signup"
-                        className="hidden sm:inline-flex items-center rounded"
-                        style={{
-                            padding: "8px 16px",
-                            background: "var(--red-fill)",
-                            color: "var(--on-fill)",
-                            fontSize: 14,
-                            fontWeight: 600,
-                        }}
-                    >
+                    <ButtonLink href="/signup" size="sm" className="hidden sm:inline-flex">
                         {t("cta.predictNow")}
-                    </Link>
+                    </ButtonLink>
                 </div>
             </nav>
 
@@ -66,15 +55,7 @@ export default function Landing() {
             {/* feature tiles */}
             <section id="leagues" className="mx-auto grid gap-4 px-4 pt-10 sm:px-8 md:grid-cols-2" style={{ maxWidth: 1080 }}>
                 {/* 01 · Private leagues */}
-                <div
-                    className="relative overflow-hidden"
-                    style={{
-                        background: "var(--card)",
-                        border: "1px solid var(--line)",
-                        borderRadius: 12,
-                        padding: "26px 26px 0",
-                    }}
-                >
+                <div className="card relative overflow-hidden" style={{ padding: "26px 26px 0" }}>
                     <div
                         className="inline-flex items-center gap-2 uppercase"
                         style={{ fontSize: 12, fontWeight: 700, color: "var(--brand-ink)", letterSpacing: 0.6 }}
@@ -104,8 +85,8 @@ export default function Landing() {
                             marginTop: 22,
                             background: "var(--paper)",
                             border: "1px solid var(--line)",
-                            borderTopLeftRadius: 8,
-                            borderTopRightRadius: 8,
+                            borderTopLeftRadius: "var(--r-lg)",
+                            borderTopRightRadius: "var(--r-lg)",
                             padding: 16,
                             borderBottom: "none",
                         }}
@@ -117,7 +98,7 @@ export default function Landing() {
                                     style={{
                                         width: 34,
                                         height: 34,
-                                        borderRadius: 6,
+                                        borderRadius: "var(--r-md)",
                                         background: "var(--red-fill)",
                                         color: "var(--on-fill)",
                                         fontWeight: 800,
@@ -142,7 +123,7 @@ export default function Landing() {
                                     color: "var(--brand)",
                                     background: "var(--brand-soft)",
                                     padding: "4px 8px",
-                                    borderRadius: 4,
+                                    borderRadius: "var(--r-sm)",
                                     fontWeight: 700,
                                     letterSpacing: 0.3,
                                 }}
@@ -158,7 +139,7 @@ export default function Landing() {
                                 color: "var(--ink2)",
                                 background: "var(--card)",
                                 padding: "8px 10px",
-                                borderRadius: 4,
+                                borderRadius: "var(--r-sm)",
                                 border: "1px dashed var(--line)",
                             }}
                         >
@@ -171,7 +152,7 @@ export default function Landing() {
                 <div
                     id="soon"
                     className="relative overflow-hidden"
-                    style={{ background: "var(--dark-fill)", color: "var(--on-fill)", borderRadius: 12, padding: "26px 26px 0" }}
+                    style={{ background: "var(--dark-fill)", color: "var(--on-fill)", borderRadius: "var(--r-lg)", padding: "26px 26px 0" }}
                 >
                     <div
                         className="inline-flex items-center gap-2 uppercase"
@@ -204,8 +185,8 @@ export default function Landing() {
 
                     <div className="grid grid-cols-2 gap-2.5" style={{ marginTop: 22 }}>
                         {/* widget preview */}
-                        <div style={{ background: "var(--card)", color: "var(--ink)", borderRadius: 8, padding: 12 }}>
-                            <div className="uppercase text-ink2" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4 }}>
+                        <div style={{ background: "var(--card)", color: "var(--ink)", borderRadius: "var(--r-lg)", padding: 12 }}>
+                            <div className="eyebrow">
                                 {t("landing.preview.widgetLabel")}
                             </div>
                             <div className="flex items-center gap-1.5" style={{ marginTop: 8 }}>
@@ -223,7 +204,7 @@ export default function Landing() {
                                     style={{
                                         width: 24,
                                         height: 24,
-                                        borderRadius: 4,
+                                        borderRadius: "var(--r-sm)",
                                         border: "1.5px solid var(--brand-ink)",
                                         color: "var(--brand-ink)",
                                         fontSize: 14,
@@ -237,7 +218,7 @@ export default function Landing() {
                                     style={{
                                         width: 24,
                                         height: 24,
-                                        borderRadius: 4,
+                                        borderRadius: "var(--r-sm)",
                                         border: "1.5px solid var(--line)",
                                         fontSize: 14,
                                         fontWeight: 700,
@@ -252,7 +233,7 @@ export default function Landing() {
                         </div>
 
                         {/* Telegram preview */}
-                        <div style={{ background: "#17212B", borderRadius: 8, padding: 12 }}>
+                        <div style={{ background: "#17212B", borderRadius: "var(--r-lg)", padding: 12 }}>
                             <div
                                 className="uppercase"
                                 style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", fontWeight: 700, letterSpacing: 0.4 }}
@@ -264,7 +245,7 @@ export default function Landing() {
                                     marginTop: 8,
                                     background: "rgba(255,255,255,0.06)",
                                     padding: "8px 10px",
-                                    borderRadius: 6,
+                                    borderRadius: "var(--r-md)",
                                     fontSize: 12,
                                 }}
                             >
@@ -282,7 +263,7 @@ export default function Landing() {
                                     background: "#1D6FB0",
                                     color: "var(--on-fill)",
                                     border: "none",
-                                    borderRadius: 6,
+                                    borderRadius: "var(--r-md)",
                                     fontSize: 12,
                                     fontWeight: 600,
                                 }}
@@ -300,42 +281,18 @@ export default function Landing() {
 
             {/* soft CTA */}
             <section className="mx-auto text-center" style={{ maxWidth: 720, margin: "72px auto 0", padding: "0 16px" }}>
-                <div className="uppercase text-ink2" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6 }}>
+                <div className="eyebrow">
                     {t("landing.softCta")}
                 </div>
                 <h2 className="font-display" style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1, marginTop: 8 }}>
                     {t("landing.softCtaHeading")}
                 </h2>
-                <p className="text-ink2" style={{ fontSize: 15, lineHeight: 1.5, marginTop: 10 }}>
+                <p className="text-ink2" style={{ fontSize: 16, lineHeight: 1.5, marginTop: 10 }}>
                     {t("landing.softCtaDescription")}
                 </p>
                 <div className="flex flex-wrap gap-2.5 justify-center" style={{ marginTop: 24 }}>
-                    <Link
-                        href="/signup"
-                        style={{
-                            padding: "14px 24px",
-                            background: "var(--red-fill)",
-                            color: "var(--on-fill)",
-                            borderRadius: 6,
-                            fontSize: 14,
-                            fontWeight: 700,
-                            letterSpacing: 0.2,
-                        }}
-                    >
-                        {t("cta.predictNowArrow")}
-                    </Link>
-                    <a
-                        href="#scoring"
-                        style={{
-                            padding: "14px 24px",
-                            background: "transparent",
-                            color: "var(--ink)",
-                            border: "1.5px solid var(--ink)",
-                            borderRadius: 6,
-                            fontSize: 14,
-                            fontWeight: 700,
-                        }}
-                    >
+                    <ButtonLink href="/signup" size="lg">{t("cta.predictNowArrow")}</ButtonLink>
+                    <a href="#scoring" className={buttonClass({ variant: "outline", size: "lg" })}>
                         {t("cta.scoringWorks")}
                     </a>
                 </div>
@@ -343,15 +300,7 @@ export default function Landing() {
 
             {/* scoring card */}
             <section id="scoring" className="mx-auto" style={{ maxWidth: 780, margin: "32px auto 48px", padding: "0 16px" }}>
-                <div
-                    className="shadow-s1"
-                    style={{
-                        background: "var(--card)",
-                        border: "1px solid var(--line)",
-                        borderRadius: 10,
-                        padding: 24,
-                    }}
-                >
+                <div className="card shadow-s1" style={{ padding: 24 }}>
                     <div className="flex justify-between items-center" style={{ marginBottom: 20 }}>
                         <div>
                             <h2 className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>
@@ -370,7 +319,7 @@ export default function Landing() {
                                 style={{
                                     padding: 14,
                                     background: "var(--paper)",
-                                    borderRadius: 6,
+                                    borderRadius: "var(--r-md)",
                                     border: "1px solid var(--line)",
                                 }}
                             >

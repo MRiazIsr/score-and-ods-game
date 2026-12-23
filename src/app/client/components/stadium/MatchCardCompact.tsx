@@ -17,6 +17,7 @@ import { saveMatchScore } from "@/app/actions/matches";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { isFocusLost } from "@/app/client/lib/focus";
 import { roundLabel } from "@/app/client/lib/stageLabel";
+import { Button } from "@/app/client/components/ui/Button";
 
 type Mode = "view" | "predict";
 
@@ -86,7 +87,7 @@ function TeamRow({
             style={{
                 width: 36,
                 height: 36,
-                borderRadius: 8,
+                borderRadius: "var(--r-lg)",
                 background: "var(--plate)",
                 border: "1px solid var(--line)",
                 flexShrink: 0,
@@ -274,7 +275,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                         padding: "6px 12px",
                         color: pick ? "var(--brand)" : "var(--brand-ink)",
                         border: `1.5px solid ${pick ? "var(--brand)" : "var(--brand-ink)"}`,
-                        borderRadius: 6,
+                        borderRadius: "var(--r-md)",
                         fontSize: 14,
                         fontWeight: 700,
                     }}
@@ -322,7 +323,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                             marginTop: 10,
                             padding: "8px 10px",
                             background: positive ? "var(--brand-soft)" : "var(--loss-soft)",
-                            borderRadius: 6,
+                            borderRadius: "var(--r-md)",
                         }}
                     >
                         <span
@@ -360,7 +361,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                             marginTop: 10,
                             padding: "8px 10px",
                             background: "var(--live-wash)",
-                            borderRadius: 6,
+                            borderRadius: "var(--r-md)",
                         }}
                     >
                         <span
@@ -447,55 +448,26 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                                     name="matchDay"
                                     value={match.matchday}
                                 />
-                                <button
-                                    data-pick-button
-                                    type="submit"
-                                    disabled={pending || !scoreReady}
-                                    className="uppercase"
-                                    style={{
-                                        padding: "7px 14px",
-                                        background: !scoreReady ? "var(--line)" : pending ? "var(--busy-fill)" : "var(--red-fill)",
-                                        color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
-                                        border: "none",
-                                        borderRadius: 5,
-                                        fontSize: 12,
-                                        fontWeight: 700,
-                                        letterSpacing: 0.4,
-                                        cursor: pending || !scoreReady ? "not-allowed" : "pointer",
-                                        fontFamily: "inherit",
-                                    }}
-                                >
+                                <Button data-pick-button type="submit" size="sm" disabled={!scoreReady} pending={pending}>
                                     {pending
                                         ? t("action.saving")
                                         : isPredicted
                                           ? t("action.updatePick")
                                           : t("action.lockInPick")}
-                                </button>
+                                </Button>
                             </Form>
                         ) : (
-                            <button
-                                type="button"
+                            <Button
+                                size="sm"
+                                variant="outline"
                                 data-pick-button
                                 onClick={() => {
                                     setIsEditing(true);
                                     setEditAsked(true);
                                 }}
-                                className="uppercase"
-                                style={{
-                                    padding: "7px 14px",
-                                    background: "transparent",
-                                    color: "var(--brand-ink)",
-                                    border: "1.5px solid var(--brand-ink)",
-                                    borderRadius: 5,
-                                    fontSize: 12,
-                                    fontWeight: 700,
-                                    letterSpacing: 0.4,
-                                    cursor: "pointer",
-                                    fontFamily: "inherit",
-                                }}
                             >
                                 {t("action.editPick")}
-                            </button>
+                            </Button>
                         ))}
                 </div>
             </div>
@@ -506,14 +478,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
         <article
             ref={articleRef}
             aria-label={teams}
-            style={{
-                background: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: 10,
-                boxShadow:
-                    "0 1px 0 rgba(0,0,0,0.04), 0 6px 18px rgba(15,25,15,0.05)",
-                overflow: "hidden",
-            }}
+            className="card overflow-hidden" style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 6px 18px rgba(15,25,15,0.05)" }}
         >
             <div
                 className="flex items-center justify-between gap-2"

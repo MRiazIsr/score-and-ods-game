@@ -38,7 +38,7 @@ export function ErrorNotification({
                 padding: "10px 12px",
                 background: "var(--error-wash)",
                 border: "1px solid var(--error-line)",
-                borderRadius: 6,
+                borderRadius: "var(--r-md)",
                 color: "var(--loss-ink)",
             }}
         >

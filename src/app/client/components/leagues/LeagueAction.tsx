@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { LeagueActionState } from "@/app/actions/leagues";
 import { focusOnMount, isFocusLost } from "@/app/client/lib/focus";
+import { Button } from "@/app/client/components/ui/Button";
 
 interface LeagueActionProps {
     label: string;
@@ -13,15 +14,6 @@ interface LeagueActionProps {
     confirm: string;
     action: () => Promise<LeagueActionState>;
 }
-
-const button: React.CSSProperties = {
-    minHeight: 40,
-    padding: "8px 14px",
-    borderRadius: 6,
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-};
 
 /** A button for something that cannot be undone: it asks once more in place. */
 export function LeagueAction({ label, ariaLabel, question, confirm, action }: LeagueActionProps) {
@@ -56,40 +48,26 @@ export function LeagueAction({ label, ariaLabel, question, confirm, action }: Le
                 >
                     <p style={{ fontSize: 14, lineHeight: 1.45, marginBottom: 8 }}>{question}</p>
                     <div className="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            onClick={run}
-                            disabled={pending}
-                            aria-busy={pending}
-                            style={{ ...button, background: pending ? "var(--busy-fill)" : "var(--red-fill)", color: "var(--on-fill)" }}
-                        >
-                            {confirm}
-                        </button>
+                        <Button size="sm" onClick={run} pending={pending}>{confirm}</Button>
                         {/* The safe choice has the focus. */}
-                        <button
-                            ref={focusOnMount}
-                            type="button"
-                            onClick={() => setAsking(false)}
-                            disabled={pending}
-                            style={{ ...button, border: "1.5px solid var(--line)" }}
-                        >
+                        <Button size="sm" variant="outline" ref={focusOnMount} onClick={() => setAsking(false)} disabled={pending}>
                             {t("cancel")}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             ) : (
-                <button
+                <Button
+                    size="sm"
+                    variant="danger"
                     ref={trigger}
-                    type="button"
                     aria-label={ariaLabel}
                     onClick={() => {
                         setError(undefined);
                         setAsking(true);
                     }}
-                    style={{ ...button, border: "1.5px solid var(--line)", color: "var(--brand-ink)" }}
                 >
                     {label}
-                </button>
+                </Button>
             )}
             <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: error ? 6 : 0 }}>{error}</p>
         </div>

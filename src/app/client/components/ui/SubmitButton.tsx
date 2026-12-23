@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { isFocusLost } from "@/app/client/lib/focus";
-import { ButtonProps } from "@/app/client/components/types";
+import { Button } from "./Button";
 
-export const SubmitButton = ({ buttonText, pending }: ButtonProps) => {
+export const SubmitButton = ({ buttonText, pending }: { buttonText: string; pending: boolean }) => {
     const ref = useRef<HTMLButtonElement>(null);
     const wasPending = useRef(false);
 
@@ -17,28 +17,7 @@ export const SubmitButton = ({ buttonText, pending }: ButtonProps) => {
     }, [pending]);
 
     return (
-        <button
-            ref={ref}
-            type="submit"
-            aria-busy={pending}
-            disabled={pending}
-            className="uppercase"
-            style={{
-                width: "100%",
-                padding: "14px 20px",
-                background: pending ? "var(--busy-fill)" : "var(--red-fill)",
-                color: "var(--on-fill)",
-                border: "none",
-                borderRadius: 6,
-                fontSize: 14,
-                fontWeight: 700,
-                letterSpacing: 0.5,
-                cursor: pending ? "not-allowed" : "pointer",
-                position: "relative",
-                transition: "background 0.15s, transform 0.15s",
-                fontFamily: "inherit",
-            }}
-        >
+        <Button ref={ref} type="submit" size="lg" pending={pending} className="relative w-full">
             <span style={{ opacity: pending ? 0 : 1 }}>{buttonText}</span>
             {pending && (
                 <span
@@ -68,6 +47,6 @@ export const SubmitButton = ({ buttonText, pending }: ButtonProps) => {
                     </svg>
                 </span>
             )}
-        </button>
+        </Button>
     );
 };

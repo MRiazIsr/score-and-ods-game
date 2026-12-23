@@ -8,6 +8,7 @@ import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Competition, Match } from "@/app/server/modules/competitions/types";
 import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 
 export interface LeagueSummary {
     competition: Competition;
@@ -64,34 +65,19 @@ export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientP
                     <SportToggle value={sport} onChange={setSport} />
                     <Link
                         href="/dashboard"
-                        className="hidden uppercase md:inline"
-                        style={{
-                            fontSize: 12,
-                            fontWeight: 700,
-                            letterSpacing: 0.4,
-                            color: "var(--ink2)",
-                            textDecoration: "none",
-                        }}
+                        className="eyebrow hidden md:inline" style={{ textDecoration: "none" }}
                     >
                         {t("action.backToDashboard")}
                     </Link>
                 </div>
 
                 <div>
-                    <div
-                        className="uppercase"
-                        style={{
-                            fontSize: 12,
-                            color: "var(--ink2)",
-                            fontWeight: 700,
-                            letterSpacing: 0.6,
-                        }}
-                    >
+                    <div className="eyebrow">
                         {t("leagues.browse")}
                     </div>
                     <h1
-                        className="font-display text-[30px] sm:text-[40px]"
-                        style={{ fontWeight: 800, letterSpacing: -1.2, marginTop: 4 }}
+                        className="font-display text-[28px] sm:text-[36px]"
+                        style={{ fontWeight: 700, letterSpacing: -0.8, lineHeight: 1.2, marginTop: 4 }}
                     >
                         {t("leagues.heading")}
                     </h1>
@@ -143,13 +129,9 @@ export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientP
                 </div>
             </div>
 
-            <div
-                className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-5 px-4 py-6 md:grid-cols-[1fr_1.1fr] md:px-6"
-            >
+            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-5 px-4 py-6 md:grid-cols-[1fr_1.1fr] md:px-6">
                 <div>
-                    <div
-                        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-                    >
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         {filtered.map((l) => (
                             <LeagueTile
                                 key={l.competition.id}
@@ -192,7 +174,7 @@ function LeagueTile({
         background: active ? "var(--dark-fill)" : "var(--card)",
         color: active ? "var(--on-fill)" : "var(--ink)",
         border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
-        borderRadius: 8,
+        borderRadius: "var(--r-lg)",
         padding: "16px",
         textAlign: "left",
     });
@@ -218,7 +200,7 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                     style={{
                         width: 38,
                         height: 38,
-                        borderRadius: 4,
+                        borderRadius: "var(--r-sm)",
                         background: "var(--plate)",
                         color: "var(--plate-ink)",
                         display: "flex",
@@ -285,7 +267,7 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                         color: active ? "var(--on-fill)" : "var(--brand)",
                         background: active ? "var(--on-fill-12)" : "var(--brand-soft)",
                         padding: "3px 7px",
-                        borderRadius: 3,
+                        borderRadius: "var(--r-sm)",
                         letterSpacing: 0.4,
                     }}
                 >
@@ -302,14 +284,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
     const { competition, userPoints, fixturesCount, nextFixtures } = league;
 
     return (
-        <div
-            style={{
-                background: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: 8,
-                padding: "20px 22px",
-            }}
-        >
+        <div className="card" style={{ padding: "20px 22px" }}>
             <div
                 className="flex items-center"
                 style={{
@@ -322,7 +297,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     style={{
                         width: 60,
                         height: 60,
-                        borderRadius: 6,
+                        borderRadius: "var(--r-md)",
                         background: "var(--plate)",
                         color: "var(--plate-ink)",
                         display: "flex",
@@ -346,15 +321,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                     )}
                 </div>
                 <div style={{ flex: 1 }}>
-                    <div
-                        className="uppercase"
-                        style={{
-                            fontSize: 12,
-                            fontWeight: 700,
-                            color: "var(--ink2)",
-                            letterSpacing: 0.5,
-                        }}
-                    >
+                    <div className="eyebrow">
                         {competition.code || competition.type} · {t("competition.matchday", { matchday: competition.activeMatchDay || "—" })}
                     </div>
                     <h2
@@ -369,23 +336,9 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         {competition.name}
                     </h2>
                 </div>
-                <Link
-                    href={`/competition/${competition.id}`}
-                    className="uppercase"
-                    style={{
-                        padding: "9px 16px",
-                        background: "var(--brand-fill)",
-                        color: "var(--on-fill)",
-                        border: "none",
-                        borderRadius: 4,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        letterSpacing: 0.4,
-                        textDecoration: "none",
-                    }}
-                >
+                <ButtonLink href={`/competition/${competition.id}`} variant="brand" size="sm" className="flex-shrink-0">
                     {t("action.openArrow")}
-                </Link>
+                </ButtonLink>
             </div>
 
             <div
@@ -403,16 +356,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
             </div>
 
             <div style={{ padding: "16px 0 6px" }}>
-                <div
-                    className="uppercase"
-                    style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: "var(--ink2)",
-                        letterSpacing: 0.5,
-                        marginBottom: 10,
-                    }}
-                >
+                <div className="eyebrow" style={{ marginBottom: 10 }}>
                     {t("competition.nextFixtures", { name: competition.name })}
                 </div>
                 {nextFixtures.length === 0 ? (
@@ -478,22 +422,14 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                         color: "var(--brand)",
                                         background: "var(--brand-soft)",
                                         padding: "3px 7px",
-                                        borderRadius: 3,
+                                        borderRadius: "var(--r-sm)",
                                         letterSpacing: 0.3,
                                     }}
                                 >
                                     {m.predictedScore.home}–{m.predictedScore.away}
                                 </span>
                             ) : (
-                                <span
-                                    className="uppercase"
-                                    style={{
-                                        fontSize: 12,
-                                        fontWeight: 700,
-                                        color: "var(--ink2)",
-                                        letterSpacing: 0.3,
-                                    }}
-                                >
+                                <span className="eyebrow">
                                     {t("action.open")}
                                 </span>
                             )}
@@ -508,10 +444,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
 function Stat({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <div
-                className="uppercase"
-                style={{ fontSize: 12, fontWeight: 700, color: "var(--ink2)", letterSpacing: 0.5 }}
-            >
+            <div className="eyebrow">
                 {label}
             </div>
             <div

@@ -26,16 +26,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
 
     if (!hasEntries) {
         return (
-            <div
-                className="text-ink2"
-                style={{
-                    background: "var(--card)",
-                    border: "1px solid var(--line)",
-                    borderRadius: 10,
-                    padding: "44px 20px",
-                    textAlign: "center",
-                }}
-            >
+            <div className="card text-ink2 text-center" style={{ padding: "44px 20px" }}>
                 <div
                     className="font-display"
                     style={{ fontSize: 22, fontWeight: 700, color: "var(--ink)", letterSpacing: -0.3 }}
@@ -110,8 +101,8 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         marginTop: 10,
                                         background: actualRank === 1 ? "var(--red-fill)" : "var(--card)",
                                         border: `1px solid ${actualRank === 1 ? "var(--red-fill)" : "var(--line)"}`,
-                                        borderTopLeftRadius: 6,
-                                        borderTopRightRadius: 6,
+                                        borderTopLeftRadius: "var(--r-md)",
+                                        borderTopRightRadius: "var(--r-md)",
                                         borderBottom: "none",
                                         color: actualRank === 1 ? "var(--on-fill)" : "var(--ink)",
                                         fontWeight: 700,
@@ -126,27 +117,16 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
             )}
 
             {/* table */}
-            <div
-                style={{
-                    background: "var(--card)",
-                    border: "1px solid var(--line)",
-                    borderRadius: 10,
-                    overflow: "hidden",
-                }}
-            >
+            <div className="card overflow-hidden">
                 <div role="table" aria-label={t("scoreboard.heading")} className="hidden md:block">
                 {/* Desktop header */}
                 <div
                     role="row"
-                    className="hidden md:grid uppercase"
+                    className="eyebrow hidden md:grid"
                     style={{
                         gridTemplateColumns: "50px 1fr 80px 80px 80px 90px",
                         padding: "12px 18px",
                         borderBottom: "1px solid var(--line)",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: "var(--ink2)",
-                        letterSpacing: 0.5,
                     }}
                 >
                     <div role="columnheader">{t("table.rank")}</div>
@@ -235,14 +215,10 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                 {/* Mobile list */}
                 <div className="md:hidden">
                     <div
-                        className="uppercase"
+                        className="eyebrow"
                         style={{
                             padding: "10px 16px",
                             borderBottom: "1px solid var(--line)",
-                            fontSize: 12,
-                            fontWeight: 700,
-                            color: "var(--ink2)",
-                            letterSpacing: 0.5,
                             display: "flex",
                             justifyContent: "space-between",
                         }}

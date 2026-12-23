@@ -24,7 +24,7 @@ export function Chip({ children, tone = "default" }: ChipProps) {
                 background: bg,
                 color: fg,
                 padding: "3px 6px",
-                borderRadius: 3,
+                borderRadius: "var(--r-sm)",
                 fontSize: 12,
                 fontWeight: 700,
                 letterSpacing: 0.6,
@@ -37,7 +37,7 @@ export function Chip({ children, tone = "default" }: ChipProps) {
                     style={{
                         width: 5,
                         height: 5,
-                        borderRadius: 3,
+                        borderRadius: 999,
                         background: "var(--danger)",
                     }}
                 />

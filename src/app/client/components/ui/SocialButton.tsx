@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { buttonClass } from "./Button";
 
 type Provider = "google";
 
@@ -36,27 +37,8 @@ export function SocialButton({
     href,
     label,
 }: SocialButtonProps) {
-    const baseStyle: React.CSSProperties = {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        width: "100%",
-        minHeight: 44,
-        padding: "10px 14px",
-        background: "var(--card)",
-        border: "1.5px solid var(--line)",
-        borderRadius: 6,
-        fontSize: 14,
-        fontWeight: 600,
-        color: "var(--ink)",
-        textDecoration: "none",
-        transition: "border-color 0.15s, background 0.15s",
-        fontFamily: "inherit",
-    };
-
     return (
-        <a href={href} style={baseStyle}>
+        <a href={href} className={buttonClass({ variant: "outline", size: "lg" }, "w-full bg-[var(--card)]")}>
             {ICONS[provider]}
             <span>{label}</span>
         </a>

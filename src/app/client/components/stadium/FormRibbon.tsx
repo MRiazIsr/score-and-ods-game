@@ -47,7 +47,7 @@ export function FormRibbon({ results, align = "center" }: FormRibbonProps) {
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            borderRadius: 3,
+                            borderRadius: "var(--r-sm)",
                             background: bg,
                             color: fg,
                             fontSize: 12,

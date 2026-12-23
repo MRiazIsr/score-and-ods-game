@@ -79,7 +79,7 @@ export function Input({
                         fontSize: 16,
                         fontFamily: "inherit",
                         border: `1.5px solid ${borderColor}`,
-                        borderRadius: 6,
+                        borderRadius: "var(--r-md)",
                         transition: "border-color 0.15s",
                     }}
                 />
