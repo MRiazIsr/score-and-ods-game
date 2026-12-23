@@ -28,7 +28,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 # Prisma generate — produces .prisma/client and @prisma/client types.
 RUN bunx prisma generate
 
-# Unit tests gate every build: the PR check and the production deploy.
+# Lint and unit tests gate every build: the PR check and the production deploy.
+# `next build` runs the type check but not the linter.
+RUN bun run lint
 RUN bun test
 
 # Build Next.js (secrets forwarded via build args — only needed at compile time
