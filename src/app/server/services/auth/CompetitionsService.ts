@@ -110,6 +110,8 @@ export class CompetitionsService {
     async getScoreBoardData(
         competitionId: number,
         period: ScoreBoardPeriod,
+        /** Only these players, e.g. the members of a private league. */
+        userIds?: string[],
     ): Promise<ScoreBoardData> {
         const comp = await competitionRepository.findByIdWithActiveSeason(competitionId);
         if (!comp || !comp.activeSeason) {
@@ -121,8 +123,9 @@ export class CompetitionsService {
             predictionRepository.findScoreboardRows(competitionId, {
                 seasonId: period === "all" ? undefined : comp.activeSeason.id,
                 kickoff: period === "week" ? { gte: week.start, lt: week.end } : undefined,
+                userIds,
             }),
-            userRepository.findAllForLeaderboard(),
+            userRepository.findAllForLeaderboard(userIds),
         ]);
 
         type Agg = {

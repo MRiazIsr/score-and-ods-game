@@ -11,14 +11,15 @@ import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { timeUntil } from "@/app/client/lib/timeUntil";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
-import { LeaguesSidebar } from "@/app/client/components/stadium/LeaguesSidebar";
+import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 
 interface DashboardClientProps {
     feed: DashboardFeed;
     stats: UserStats;
+    friendLeagues: FriendLeague[];
 }
 
-export default function DashboardClient({ feed, stats }: DashboardClientProps) {
+export default function DashboardClient({ feed, stats, friendLeagues }: DashboardClientProps) {
     const t = useTranslations();
     const { live, upcoming, settled, formByTeam } = feed;
     const formFor = (teamId: number) => formByTeam[teamId] ?? [];
@@ -177,7 +178,7 @@ export default function DashboardClient({ feed, stats }: DashboardClientProps) {
                         <SectionHead title="—" chip="—" />
                     </div>
                     <div className="grid" style={{ gap: 16, alignContent: "start" }}>
-                        <LeaguesSidebar />
+                        <LeaguesSidebar leagues={friendLeagues} />
                     </div>
                 </div>
             </div>

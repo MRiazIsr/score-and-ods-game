@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Competition, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
+import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { getScoreBoardData } from "@/app/actions/scoreboard";
@@ -71,48 +72,7 @@ export default function ScoreBoardClient({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                    {/* segmented control */}
-                    <div
-                        role="group"
-                        aria-label={t("aria.period")}
-                        className="flex"
-                        style={{
-                            background: "var(--card)",
-                            border: "1px solid var(--line)",
-                            padding: 3,
-                            borderRadius: 6,
-                            gap: 2,
-                        }}
-                    >
-                        {([
-                            { id: "week", label: t("time.week") },
-                            { id: "season", label: t("time.season") },
-                            { id: "all", label: t("time.allTime") },
-                        ] as const).map((tab) => {
-                            const active = tab.id === timeFilter;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() => setTimeFilter(tab.id)}
-                                    style={{
-                                        padding: "7px 14px",
-                                        fontSize: 13,
-                                        fontWeight: 600,
-                                        borderRadius: 4,
-                                        border: "none",
-                                        cursor: "pointer",
-                                        background: active ? "var(--red-fill)" : "transparent",
-                                        color: active ? "var(--on-fill)" : "var(--ink2)",
-                                        transition: "background 0.15s, color 0.15s",
-                                    }}
-                                >
-                                    {tab.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <PeriodToggle value={timeFilter} onChange={setTimeFilter} />
                     <CompetitionDropdown
                         competitions={competitions}
                         selectedCompetitionId={selectedCompetitionId}

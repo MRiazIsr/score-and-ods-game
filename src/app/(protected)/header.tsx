@@ -36,7 +36,7 @@ export default function Header() {
         "Player";
     const initial = name.replace(/^@/, "").slice(0, 2).toUpperCase();
 
-    const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+    const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/") || (href === "/leagues" && pathname.startsWith("/league/"));
 
     return (
         <>

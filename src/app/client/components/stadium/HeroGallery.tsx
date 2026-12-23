@@ -26,8 +26,8 @@ export function HeroGallery() {
             h1b: t("hero.frame1.h1b"),
             copy: t("hero.frame1.copy"),
             label: t("hero.frame1.label"),
-            ctaPrimary: { label: t("cta.predictNow"), href: "/signup" },
-            ctaSecondary: { label: t("nav.landing.comingSoon"), href: "#soon" },
+            ctaPrimary: { label: t("cta.createLeague"), href: "/league/new" },
+            ctaSecondary: { label: t("cta.scoringWorks"), href: "#scoring" },
         },
     ];
 

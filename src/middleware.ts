@@ -12,5 +12,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/dashboard", "/leagues", "/scoreboard", "/bets", "/competition/:path*", "/match/:path*"],
+    matcher: ["/dashboard", "/leagues", "/scoreboard", "/bets", "/competition/:path*", "/match/:path*", "/league/:path*"],
 };

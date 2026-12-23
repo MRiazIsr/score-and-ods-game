@@ -1,0 +1,113 @@
+import { randomInt } from "crypto";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../client";
+
+export const MAX_MEMBERS = 100;
+export const MAX_LEAGUES_PER_PLAYER = 30;
+
+/** Without characters that look alike. 31^10 codes, so guessing one is hopeless. */
+const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const newCode = () => Array.from({ length: 10 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+
+const visible = { user: { isDeleted: false, isBanned: false } };
+const player = { select: { id: true, username: true, tag: true } } as const;
+const withCounts = {
+    competition: { select: { id: true, name: true } },
+    owner: player,
+    _count: { select: { members: { where: visible } } },
+} satisfies Prisma.PrivateLeagueInclude;
+
+export type LeagueInvite = Prisma.PrivateLeagueGetPayload<{ include: typeof withCounts }>;
+export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "notFound" | "full" | "tooMany" };
+
+/** One lock per player, so that parallel requests cannot pass the limit together. */
+const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
+    tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+
+export const privateLeagueRepository = {
+    /** The new league with its owner as the first member, or null when the player is in too many. */
+    async create(ownerId: string, name: string, competitionId: number): Promise<{ id: string } | null> {
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, ownerId);
+            if ((await tx.privateLeagueMember.count({ where: { userId: ownerId } })) >= MAX_LEAGUES_PER_PLAYER) return null;
+            return tx.privateLeague.create({
+                data: { ownerId, name, competitionId, inviteCode: newCode(), members: { create: { userId: ownerId } } },
+                select: { id: true },
+            });
+        });
+    },
+
+    async findByInviteCode(inviteCode: string): Promise<LeagueInvite | null> {
+        return prisma.privateLeague.findUnique({ where: { inviteCode }, include: withCounts });
+    },
+
+    /** Only for members: to everybody else the league does not exist. */
+    async findForMember(id: string, userId: string) {
+        return prisma.privateLeague.findFirst({
+            where: { id, members: { some: { userId } } },
+            include: {
+                ...withCounts,
+                members: { where: visible, include: { user: player }, orderBy: { joinedAt: "asc" } },
+            },
+        });
+    },
+
+    async findAllForMember(userId: string): Promise<LeagueInvite[]> {
+        return prisma.privateLeague.findMany({
+            where: { members: { some: { userId } } },
+            include: withCounts,
+            orderBy: { createdAt: "asc" },
+        });
+    },
+
+    async isMember(id: string, userId: string): Promise<boolean> {
+        return (await prisma.privateLeagueMember.count({ where: { leagueId: id, userId } })) === 1;
+    },
+
+    /** Joining twice is fine. */
+    async join(inviteCode: string, userId: string): Promise<JoinResult> {
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, userId);
+            // Locks the league: the member limit holds, and the link cannot be replaced meanwhile.
+            const [league] = await tx.$queryRaw<{ id: string }[]>`
+                SELECT "id" FROM "private_leagues" WHERE "invite_code" = ${inviteCode} FOR UPDATE`;
+            if (!league) return { ok: false, reason: "notFound" };
+
+            const leagueId = league.id;
+            if (await tx.privateLeagueMember.count({ where: { leagueId, userId } })) return { ok: true, leagueId };
+            if ((await tx.privateLeagueMember.count({ where: { leagueId } })) >= MAX_MEMBERS) return { ok: false, reason: "full" };
+            if ((await tx.privateLeagueMember.count({ where: { userId } })) >= MAX_LEAGUES_PER_PLAYER) {
+                return { ok: false, reason: "tooMany" };
+            }
+            await tx.privateLeagueMember.create({ data: { leagueId, userId } });
+            return { ok: true, leagueId };
+        });
+    },
+
+    /** The owner stays. */
+    async leave(id: string, userId: string): Promise<boolean> {
+        const { count } = await prisma.privateLeagueMember.deleteMany({
+            where: { leagueId: id, userId, league: { ownerId: { not: userId } } },
+        });
+        return count === 1;
+    },
+
+    async delete(id: string, ownerId: string): Promise<boolean> {
+        return (await prisma.privateLeague.deleteMany({ where: { id, ownerId } })).count === 1;
+    },
+
+    /** Also replaces the invite link: the removed player knows the old one. */
+    async removeMember(id: string, ownerId: string, userId: string): Promise<boolean> {
+        if (userId === ownerId) return false;
+        return prisma.$transaction(async (tx) => {
+            const own = await tx.privateLeague.updateMany({ where: { id, ownerId }, data: { inviteCode: newCode() } });
+            if (own.count !== 1) return false;
+            await tx.privateLeagueMember.deleteMany({ where: { leagueId: id, userId } });
+            return true;
+        });
+    },
+
+    async replaceInvite(id: string, ownerId: string): Promise<boolean> {
+        return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { inviteCode: newCode() } })).count === 1;
+    },
+};

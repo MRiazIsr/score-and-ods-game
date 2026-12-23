@@ -64,7 +64,7 @@ export default function Landing() {
             <HeroGallery />
 
             {/* feature tiles */}
-            <section id="soon" className="mx-auto grid gap-4 px-4 pt-10 sm:px-8 md:grid-cols-2" style={{ maxWidth: 1080 }}>
+            <section id="leagues" className="mx-auto grid gap-4 px-4 pt-10 sm:px-8 md:grid-cols-2" style={{ maxWidth: 1080 }}>
                 {/* 01 · Private leagues */}
                 <div
                     className="relative overflow-hidden"
@@ -90,6 +90,13 @@ export default function Landing() {
                     <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8 }}>
                         {t("landing.feature1.description")}
                     </p>
+                    <Link
+                        href="/league/new"
+                        className="inline-flex items-center"
+                        style={{ minHeight: 44, marginTop: 8, fontSize: 14, fontWeight: 700, color: "var(--brand)" }}
+                    >
+                        {t("cta.createLeague")} →
+                    </Link>
 
                     {/* preview card */}
                     <div
@@ -155,13 +162,14 @@ export default function Landing() {
                                 border: "1px dashed var(--line)",
                             }}
                         >
-                            pickthescore.app/j/4Fk9-Tm2
+                            pickthescore.app/j/k7m2pxq9ta
                         </div>
                     </div>
                 </div>
 
                 {/* 02 · Export anywhere */}
                 <div
+                    id="soon"
                     className="relative overflow-hidden"
                     style={{ background: "var(--dark-fill)", color: "var(--on-fill)", borderRadius: 12, padding: "26px 26px 0" }}
                 >
