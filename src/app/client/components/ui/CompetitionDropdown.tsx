@@ -40,7 +40,7 @@ export function CompetitionDropdown({
 
     return (
         <div
-            className="relative"
+            className="relative flex-shrink-0"
             ref={dropdownRef}
             onKeyDown={(e) => {
                 if (e.key === "Escape" && isOpen) close();
@@ -85,7 +85,7 @@ export function CompetitionDropdown({
                         >
                             <Image src={selected.emblem} alt="" width={20} height={20} className="object-contain" />
                         </span>
-                        <span>{selected.name}</span>
+                        <span className="whitespace-nowrap">{selected.name}</span>
                     </span>
                 )}
                 <svg

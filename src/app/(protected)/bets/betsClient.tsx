@@ -3,13 +3,13 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { X } from "lucide-react";
 import type { BetPick } from "@prisma/client";
 import { getBetsData, placeBets, type PlaceBetsInput } from "@/app/actions/bets";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { focusOnMount } from "@/app/client/lib/focus";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
-import { StatCard } from "@/app/client/components/stadium/StatCard";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { possiblePayout, totalOdds } from "@/app/client/lib/betMath";
 import { stageLabel } from "@/app/client/lib/stageLabel";
@@ -21,8 +21,16 @@ const TABS = ["matches", "slips", "leaderboard"] as const;
 /** Stages where the matchday alone names the round. */
 const LEAGUE_STAGES = ["", "REGULAR_SEASON", "LEAGUE_STAGE", "GROUP_STAGE"];
 
-const card = { background: "var(--card)", border: "1px solid var(--line)", borderRadius: 8 } as const;
+const card = { background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10 } as const;
 const muted = { fontSize: 13, color: "var(--ink2)" } as const;
+
+/** Shown side by side, in this order. */
+const MARKETS: BetPick[][] = [
+    ["HOME", "DRAW", "AWAY"],
+    ["HOME_DRAW", "HOME_AWAY", "DRAW_AWAY"],
+    ["OVER_2_5", "UNDER_2_5"],
+];
+const PICK_GAP = 6;
 
 interface Slip {
     roundId: string;
@@ -140,13 +148,13 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                 <Empty text={t("loadFailed")} />
             ) : (
                 <>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <div className="col-span-2 grid sm:col-span-1">
-                            <StatCard hero label={t("bank")} value={format.coins(data.bank.bank)} />
-                        </div>
-                        <StatCard label={t("inPlay")} value={format.coins(data.bank.inPlay)} />
-                        <StatCard label={t("profit")} value={format.signed(data.bank.profit)} />
-                    </div>
+                    <BankBar
+                        items={[
+                            { label: t("bank"), value: format.coins(data.bank.bank) },
+                            { label: t("inPlay"), value: format.coins(data.bank.inPlay) },
+                            { label: t("profit"), value: format.signed(data.bank.profit) },
+                        ]}
+                    />
 
                     <Tabs ids={TABS} active={tab} label={(id) => t(`tab.${id}`)} onSelect={setTab} />
 
@@ -162,6 +170,8 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                                                 <MatchRow
                                                     key={match.id}
                                                     match={match}
+                                                    // The same columns in every match of the round, even if one lacks some odds.
+                                                    markets={MARKETS.filter((picks) => round.matches.some((m) => picks.some((p) => m.odds[p])))}
                                                     selected={slip?.roundId === round.id ? slip.picks.filter((p) => p.matchId === match.id).map((p) => p.pick) : []}
                                                     onPick={(pick) => toggle(round.id, match.id, pick)}
                                                 />
@@ -250,34 +260,74 @@ function Tabs<T extends string>({
     );
 }
 
+/** One strip of equal cells; the first one is the number to look at. */
+function BankBar({ items }: { items: { label: string; value: string }[] }) {
+    return (
+        <dl className="grid grid-cols-3" style={{ ...card, overflow: "hidden" }}>
+            {items.map(({ label, value }, i) => (
+                <div
+                    key={label}
+                    className="min-w-0 px-3 py-3 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:px-4"
+                    style={{
+                        background: i === 0 ? "var(--brand-fill)" : undefined,
+                        color: i === 0 ? "var(--on-fill)" : undefined,
+                        borderLeft: i > 1 ? "1px solid var(--line-soft)" : undefined,
+                    }}
+                >
+                    <dt style={{ fontSize: 14, color: i === 0 ? undefined : "var(--ink2)" }}>{label}</dt>
+                    <dd className="font-display text-[20px] sm:text-[24px]" style={{ fontWeight: 700, lineHeight: 1.3, letterSpacing: -0.5 }}>
+                        {value}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
 function TeamName({ team }: { team: BetTeam }) {
     return (
-        <span className="flex items-center gap-2" style={{ fontSize: 14, fontWeight: 600, minWidth: 0 }}>
+        <span className="inline-flex items-center gap-2">
             {team.crest && <Image src={team.crest} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain", background: "var(--plate-bare)", borderRadius: 4 }} />}
-            <span className="truncate">{team.name}</span>
+            <span>{team.name}</span>
         </span>
     );
 }
 
-function MatchRow({ match, selected, onPick }: { match: BetMatch; selected: BetPick[]; onPick: (pick: BetPick) => void }) {
+function MatchRow({
+    match,
+    markets,
+    selected,
+    onPick,
+}: {
+    match: BetMatch;
+    markets: BetPick[][];
+    selected: BetPick[];
+    onPick: (pick: BetPick) => void;
+}) {
     const format = useFormat();
-    const picks = (row: BetPick[]) =>
-        row.filter((pick) => match.odds[pick]).map((pick) => (
-            <PickButton key={pick} match={match} pick={pick} active={selected.includes(pick)} onPick={onPick} />
-        ));
     return (
-        <div role="group" aria-label={`${match.home.name} – ${match.away.name}`} style={{ ...card, padding: "12px 14px", display: "grid", gap: 8 }}>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 4 }}>
-                    <div style={{ fontSize: 12, color: "var(--ink2)" }}>{format.kickoff(match.utcDate)}</div>
+        <div role="group" aria-label={`${match.home.name} – ${match.away.name}`} style={{ ...card, padding: "12px 14px 14px" }}>
+            <div className="flex flex-col-reverse gap-x-4 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ fontSize: 15, fontWeight: 600 }}>
                     <TeamName team={match.home} />
+                    <span aria-hidden style={{ color: "var(--ink2)" }}>–</span>
                     <TeamName team={match.away} />
                 </div>
-                <div className="grid grid-cols-3 gap-2 sm:w-[228px]">{picks(["HOME", "DRAW", "AWAY"])}</div>
+                <div className="flex-shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}>{format.kickoff(match.utcDate)}</div>
             </div>
-            <div className="grid sm:grid-cols-[3fr_2fr] gap-2">
-                <div className="grid grid-cols-3 gap-2">{picks(["HOME_DRAW", "HOME_AWAY", "DRAW_AWAY"])}</div>
-                <div className="grid grid-cols-2 gap-2">{picks(["OVER_2_5", "UNDER_2_5"])}</div>
+            <div className="flex flex-col sm:flex-row sm:gap-4" style={{ marginTop: 10, rowGap: PICK_GAP }}>
+                {markets.map((picks) => (
+                    // The basis is the group's inner gaps, so all buttons of the row come out equally wide.
+                    <div
+                        key={picks[0]}
+                        className="grid"
+                        style={{ flex: `${picks.length} 1 ${(picks.length - 1) * PICK_GAP}px`, gridTemplateColumns: `repeat(${picks.length}, minmax(0, 1fr))`, gap: PICK_GAP }}
+                    >
+                        {picks.map((pick) => (
+                            <PickButton key={pick} match={match} pick={pick} active={selected.includes(pick)} onPick={onPick} />
+                        ))}
+                    </div>
+                ))}
             </div>
         </div>
     );
@@ -285,21 +335,25 @@ function MatchRow({ match, selected, onPick }: { match: BetMatch; selected: BetP
 
 function PickButton({ match, pick, active, onPick }: { match: BetMatch; pick: BetPick; active: boolean; onPick: (pick: BetPick) => void }) {
     const t = useTranslations("bets");
+    const odds = match.odds[pick];
     return (
         <button
             type="button"
             aria-pressed={active}
-            aria-label={`${pickText(t, pick, match)}, ${match.odds[pick]}`}
+            disabled={!odds}
             onClick={() => onPick(pick)}
             style={{
-                padding: "8px 6px", borderRadius: 6, cursor: "pointer", lineHeight: 1.3,
+                minHeight: 48, padding: "6px 4px", borderRadius: 6, cursor: odds ? "pointer" : "not-allowed", lineHeight: 1.3,
                 background: active ? "var(--brand-fill)" : "var(--paper)",
                 color: active ? "var(--on-fill)" : "var(--ink)",
                 border: `1px solid ${active ? "var(--brand)" : "var(--line)"}`,
             }}
         >
-            <span style={{ display: "block", fontSize: 12, fontWeight: 700, opacity: 0.7 }}>{t(`pick.${pick}`)}</span>{" "}
-            <span style={{ fontSize: 14, fontWeight: 700 }}>{match.odds[pick]}</span>
+            <span className="whitespace-nowrap" style={{ display: "block", fontSize: 12, fontWeight: 600, color: active ? undefined : "var(--ink2)" }}>
+                {t(`pick.${pick}`)}
+            </span>
+            <span className="sr-only"> · {t(`pickLabel.${pick}`, { home: match.home.name, away: match.away.name })}, </span>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>{odds ?? "–"}</span>
         </button>
     );
 }
@@ -360,7 +414,7 @@ function SlipPanel({
     return (
         <aside ref={panelRef} id="slip" tabIndex={-1} aria-label={t("slip.title")} className="lg:sticky" style={{ top: 72 }}>
             <SectionHead title={t("slip.title")} />
-            <div style={{ ...card, padding: 16, display: "grid", gap: 12 }}>
+            <div style={{ ...card, padding: 16, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
                 {selected.length === 0 ? (
                     <div style={muted}>{t("slip.empty")}</div>
                 ) : (
@@ -383,14 +437,17 @@ function SlipPanel({
                                     disabled={pending}
                                     aria-label={t("slip.remove", { match: `${name}, ${t(`pick.${s.pick}`)}` })}
                                     onClick={() => onRemove(s)}
-                                    style={{ width: 28, height: 28, border: "none", background: "transparent", color: "var(--ink2)", fontSize: 18, cursor: "pointer" }}
+                                    className="flex items-center justify-center"
+                                    style={{ width: 32, height: 32, marginRight: -8, color: "var(--ink2)", cursor: "pointer" }}
                                 >
-                                    ×
+                                    <X aria-hidden className="h-4 w-4" />
                                 </button>
                             </div>
-                            <div className="flex items-center gap-3">
-                                <div style={{ ...muted, flex: 1, minWidth: 0 }}>{pickText(t, s.pick, s.match)}</div>
-                                <strong style={{ fontSize: 14 }}>{s.odds}</strong>
+                            <div style={muted}>{pickText(t, s.pick, s.match)}</div>
+                            <div className="flex items-center justify-between gap-3" style={{ marginTop: 6, fontSize: 14 }}>
+                                <span>
+                                    <span style={{ color: "var(--ink2)" }}>{t("slip.odds")}</span> <strong>{s.odds}</strong>
+                                </span>
                                 {!express && (
                                     <StakeInput
                                         label={t("slip.stakeFor", { match: name, pick: t(`pick.${s.pick}`) })}
