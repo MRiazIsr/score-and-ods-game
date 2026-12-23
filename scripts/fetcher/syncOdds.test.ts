@@ -60,8 +60,20 @@ test("the median price of the bookmakers is used, by outcome name", () => {
         [event("Arsenal", "Chelsea", [[1.8, 3.5, 4.2], [1.9, 3.6, 4.4], [9, 3.7, 4.3]])],
         [match(1, "Arsenal FC", "Chelsea FC")],
     );
-    expect(odds.get(1)).toEqual({ home: 1.9, draw: 3.6, away: 4.3 });
+    expect(odds.get(1)).toEqual({ home: 1.9, draw: 3.6, away: 4.3, goals: null });
     expect(median([2, 3])).toBe(2.5);
+});
+
+test("goals use only the 2.5 line, and need both sides", () => {
+    const goals = (...lines: [string, number, number][]) => {
+        const e = event("Arsenal", "Chelsea");
+        for (const [name, point, price] of lines) {
+            e.bookmakers.push({ markets: [{ key: "totals", outcomes: [{ name, point, price }] }] });
+        }
+        return pairEvents([e], [match(1, "Arsenal FC", "Chelsea FC")]).odds.get(1)!.goals;
+    };
+    expect(goals(["Over", 2.5, 1.8], ["Over", 2.5, 1.9], ["Over", 3.5, 3], ["Under", 2.5, 2], ["Under", 3.5, 1.3])).toEqual({ over: 1.85, under: 2 });
+    expect(goals(["Over", 2.5, 1.8], ["Under", 3.5, 1.3])).toBeNull();
 });
 
 test("an event without a full set of odds is reported, not saved", () => {
