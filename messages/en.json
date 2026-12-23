@@ -337,7 +337,8 @@
         "tab": {
             "matches": "Matches",
             "slips": "My slips",
-            "leaderboard": "Leaderboard"
+            "leaderboard": "Leaderboard",
+            "rules": "Rules"
         },
         "noOdds": "No round is open right now. The next one opens as soon as its odds are out.",
         "pick": {
@@ -413,6 +414,26 @@
             "oddsChanged": "The odds have changed. Check the new ones and try again.",
             "insufficient": "You do not have enough coins.",
             "failed": "Could not place the bet. Please try again."
+        },
+        "rules": {
+            "picksTitle": "What the picks mean",
+            "pick": {
+                "HOME": "The first team wins. It plays at home.",
+                "DRAW": "A draw.",
+                "AWAY": "The second team wins. It plays away.",
+                "HOME_DRAW": "The first team does not lose: a win or a draw.",
+                "HOME_AWAY": "No draw: either team wins.",
+                "DRAW_AWAY": "The second team does not lose: a win or a draw.",
+                "OVER_2_5": "The two teams score 3 goals or more in total.",
+                "UNDER_2_5": "The two teams score 2 goals or fewer in total."
+            },
+            "gameTitle": "How bets are counted",
+            "odds": "The payout is your stake times the odds. A winning bet of 100 coins at 2.20 pays 220. One bet pays {max} at most.",
+            "express": "An express is one bet on several matches. The odds are multiplied, but every pick has to win.",
+            "time": "The score of regular time counts: 90 minutes and stoppage time. Extra time and penalties do not.",
+            "cancelled": "If a match is cancelled, a single is refunded, and in an express the match counts with odds 1.00. If a match is postponed, the bet waits for the new date.",
+            "final": "The odds are fixed when you place the bet. A placed bet cannot be cancelled or changed.",
+            "coins": "You start the season with {season} coins, and every round adds {round} more. Each competition has its own bank, and it does not carry over to a new season."
         }
     },
     "time": {

@@ -91,7 +91,8 @@ bank accumulates. The rest was proposed and then approved by the owner.
    round that still has a match to bet on after launch grants the full budget.
 6. **What can be bet on:** matches of an open round with status SCHEDULED or
    TIMED, kickoff in the future, and all three 1X2 odds present. Goals 2.5 can be
-   missing: then only those two picks are hidden. A pick worth 1.00 or less is hidden too.
+   missing: then only those two picks show a dash and cannot be picked. So does a
+   pick worth 1.00 or less.
 7. **Slip:** 1 or more picks from the same round, at most one pick per match.
    Several slips per round are allowed, also on the same match. Singles sent
    together are placed all or none.
@@ -152,20 +153,21 @@ Money is an integer. Odds are Decimal, never float.
 ## Screen
 
 New item "Bets / Ставки" in the main navigation, page `/bets`, with a
-competition switch and three tabs: Matches, My slips, Leaderboard.
+competition switch and four tabs: Matches, My slips, Leaderboard, Rules.
+Rules explains every pick and how bets are counted.
 
 ```
  СТАВКИ      [Premier League] [Champions League]
  Банк 2 700     В игре 300     Прибыль +700
- [ Матчи ]  [ Мои ставки ]  [ Таблица ]
+ [ Матчи ]  [ Мои ставки ]  [ Таблица ]  [ Правила ]
 
- Тур 17                             Купон
- AVL – LEE   Сб 12:30             | [Одиночные] [Экспресс]
-   [П1 2.20] [Х 3.45] [П2 3.25]   | AVL – LEE  П1      2.20 [100] ×
-   [1Х 1.34] [12 1.31] [Х2 1.67]  | EVE – SUN  ТБ 2.5  2.10 [ 50] ×
-   [ТБ 2.5 1.89] [ТМ 2.5 1.93]    | Всего               150
-                                  | Возможная выплата   325
-                                  | [ Поставить 2 ставки ]
+ Тур 17                               Купон
+ AVL – LEE                Сб 12:30 | [Одиночные] [Экспресс]
+ [П1][Х][П2] [1Х][12][Х2] [ТБ][ТМ]  | AVL – LEE  П1      2.20 [100] ×
+                                    | EVE – SUN  ТБ 2.5  2.10 [ 50] ×
+                                    | Всего               150
+                                    | Возможная выплата   325
+                                    | [ Поставить 2 ставки ]
 ```
 
 On a phone the slip sits below the matches, and a button that leads to it stays

@@ -17,7 +17,8 @@ import type { Competition } from "@/app/server/modules/competitions/types";
 import type { BetLeaderboardRow } from "@/app/server/db/repositories/betRepository";
 import type { BetMatch, BetsData, BetSlipView, BetTeam } from "@/app/server/services/BetsService";
 
-const TABS = ["matches", "slips", "leaderboard"] as const;
+const TABS = ["matches", "slips", "leaderboard", "rules"] as const;
+const RULES = ["odds", "express", "time", "cancelled", "final", "coins"] as const;
 /** Stages where the matchday alone names the round. */
 const LEAGUE_STAGES = ["", "REGULAR_SEASON", "LEAGUE_STAGE", "GROUP_STAGE"];
 
@@ -215,6 +216,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                     )}
                     {tab === "slips" && <SlipList slips={data.slips} maxPayout={data.maxPayout} />}
                     {tab === "leaderboard" && <Leaderboard rows={data.leaderboard} currentUserId={currentUserId} />}
+                    {tab === "rules" && <Rules data={data} />}
                 </>
             )}
         </div>
@@ -247,8 +249,9 @@ function Tabs<T extends string>({
                     aria-pressed={id === active}
                     disabled={disabled}
                     onClick={() => onSelect(id)}
+                    className="px-2 sm:px-3.5 whitespace-nowrap"
                     style={{
-                        padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 4, border: "none", cursor: "pointer",
+                        paddingBlock: 7, fontSize: 13, fontWeight: 600, borderRadius: 4, border: "none", cursor: "pointer",
                         background: id === active ? "var(--red-fill)" : "transparent",
                         color: id === active ? "var(--on-fill)" : "var(--ink2)",
                     }}
@@ -588,6 +591,37 @@ function SlipList({ slips, maxPayout }: { slips: BetSlipView[]; maxPayout: numbe
                     </article>
                 );
             })}
+        </div>
+    );
+}
+
+function Rules({ data }: { data: BetsData }) {
+    const t = useTranslations("bets");
+    const format = useFormat();
+    const numbers = {
+        season: format.coins(data.seasonBudget), round: format.coins(data.roundBudget), max: format.coins(data.maxPayout),
+    };
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <section>
+                <SectionHead title={t("rules.picksTitle")} />
+                <dl style={{ ...card, padding: "4px 16px" }}>
+                    {MARKETS.flat().map((pick, i) => (
+                        <div key={pick} className="flex items-baseline gap-3" style={{ padding: "10px 0", borderTop: i ? "1px solid var(--line-soft)" : undefined }}>
+                            <dt style={{ width: 72, flexShrink: 0, fontSize: 14, fontWeight: 700 }}>{t(`pick.${pick}`)}</dt>
+                            <dd style={{ fontSize: 14 }}>{t(`rules.pick.${pick}`)}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
+            <section>
+                <SectionHead title={t("rules.gameTitle")} />
+                <ul className="list-disc" style={{ ...card, padding: "14px 16px 14px 34px", display: "grid", gap: 10, fontSize: 14 }}>
+                    {RULES.map((id) => (
+                        <li key={id}>{t(`rules.${id}`, numbers)}</li>
+                    ))}
+                </ul>
+            </section>
         </div>
     );
 }
