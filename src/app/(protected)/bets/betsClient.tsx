@@ -127,7 +127,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                     </h1>
                     {data && (
                         <div className="text-ink2" style={{ fontSize: 14, marginTop: 4 }}>
-                            {t("subheading", { budget: format.coins(data.budget) })}
+                            {t("subheading", { season: format.coins(data.seasonBudget), round: format.coins(data.roundBudget) })}
                         </div>
                     )}
                 </div>

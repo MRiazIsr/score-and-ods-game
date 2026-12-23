@@ -3,6 +3,8 @@ import { matchOdds } from "@/app/server/services/betMarkets";
 import { settleSlip } from "@/app/server/services/betSettlement";
 import { prisma } from "../client";
 
+/** Everyone starts a season with it. Not stored: a change applies to the running seasons too. */
+export const SEASON_BUDGET = 5000;
 export const ROUND_BUDGET = 1000;
 const HOUR = 3_600_000;
 const OPEN_AHEAD_MS = 72 * HOUR;
@@ -60,14 +62,14 @@ const roundKey = (m: { stage: string | null; matchday: number | null }) => ({
     matchday: m.matchday ?? 0,
 });
 
-function sumBank(granted: number, slips: { stake: number; payout: number | null }[]): Bank {
+function sumBank(roundBudgets: number, slips: { stake: number; payout: number | null }[]): Bank {
     let inPlay = 0;
     let profit = 0;
     for (const s of slips) {
         if (s.payout === null) inPlay += s.stake;
         else profit += s.payout - s.stake;
     }
-    return { bank: granted + profit - inPlay, inPlay, profit };
+    return { bank: SEASON_BUDGET + roundBudgets + profit - inPlay, inPlay, profit };
 }
 
 async function bankOf(tx: Prisma.TransactionClient, userId: string, seasonId: string): Promise<Bank> {

@@ -1,5 +1,5 @@
 import type { BetPick, Match, Team } from "@prisma/client";
-import { betRepository, ROUND_BUDGET, type Bank, type BetLeaderboardRow } from "@/app/server/db/repositories/betRepository";
+import { betRepository, ROUND_BUDGET, SEASON_BUDGET, type Bank, type BetLeaderboardRow } from "@/app/server/db/repositories/betRepository";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchOdds, type MatchOddsText } from "@/app/server/services/betMarkets";
 import { MAX_PAYOUT } from "@/app/server/services/betSettlement";
@@ -45,7 +45,8 @@ export interface BetSlipView {
 }
 
 export interface BetsData {
-    budget: number;
+    seasonBudget: number;
+    roundBudget: number;
     maxPayout: number;
     bank: Bank;
     rounds: BetRoundView[];
@@ -74,7 +75,8 @@ export class BetsService {
         ]);
 
         return {
-            budget: ROUND_BUDGET,
+            seasonBudget: SEASON_BUDGET,
+            roundBudget: ROUND_BUDGET,
             maxPayout: MAX_PAYOUT,
             bank,
             rounds: rounds.map((r) => ({

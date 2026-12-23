@@ -57,7 +57,7 @@ describe.skipIf(!url)("betRepository", async () => {
         expect(await bets.openRounds(NOW)).toBe(1);
         expect(await bets.openRounds(NOW)).toBe(0);
         expect(await bets.openRounds(hours(2))).toBe(1);
-        expect((await bets.getBank(user, seasonId)).bank).toBe(2000);
+        expect((await bets.getBank(user, seasonId)).bank).toBe(7000);
     });
 
     test("the nearest round opens at once, however far away it is", async () => {
@@ -89,8 +89,8 @@ describe.skipIf(!url)("betRepository", async () => {
         await addMatch(1);
         await bets.openRounds(NOW);
         expect(await place(300, [home(1)])).toEqual({ ok: true });
-        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 700, inPlay: 300, profit: 0 });
-        expect(await place(701, [home(1)])).toEqual({ ok: false, reason: "insufficient" });
+        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 5700, inPlay: 300, profit: 0 });
+        expect(await place(5701, [home(1)])).toEqual({ ok: false, reason: "insufficient" });
     });
 
     test("several singles are placed together or not at all", async () => {
@@ -102,7 +102,7 @@ describe.skipIf(!url)("betRepository", async () => {
         const singles = (...slips: [number, PickInput][]) =>
             bets.placeSlips(user, round, slips.map(([stake, pick]) => ({ stake, picks: [pick] })), NOW);
 
-        expect(await singles([600, home(1)], [401, over()])).toEqual({ ok: false, reason: "insufficient" });
+        expect(await singles([5600, home(1)], [401, over()])).toEqual({ ok: false, reason: "insufficient" });
         expect(await singles([100, home(1)], [100, over("1.95")])).toEqual({ ok: false, reason: "oddsChanged" });
         // This match has no price for under 2.5.
         expect(await singles([100, { matchId: 1, pick: "UNDER_2_5", odds: "1.90" }])).toEqual({ ok: false, reason: "oddsChanged" });
@@ -111,16 +111,16 @@ describe.skipIf(!url)("betRepository", async () => {
         expect(await singles([500, home(1)], [300, over()], [200, chance])).toEqual({ ok: true });
         await finish(1, 1, 1);
         expect(await bets.settleSlips()).toBe(3);
-        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 238, inPlay: 0, profit: -762 });
+        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 5238, inPlay: 0, profit: -762 });
     });
 
     test("parallel slips cannot spend the same coins", async () => {
         await addMatch(1);
         await bets.openRounds(NOW);
         const round = await roundId();
-        const results = await Promise.all(Array.from({ length: 5 }, () => bets.placeSlips(user, round, [{ stake: 600, picks: [home(1)] }], NOW)));
+        const results = await Promise.all(Array.from({ length: 5 }, () => bets.placeSlips(user, round, [{ stake: 3600, picks: [home(1)] }], NOW)));
         expect(results.filter((r) => r.ok)).toHaveLength(1);
-        expect((await bets.getBank(user, seasonId)).bank).toBe(400);
+        expect((await bets.getBank(user, seasonId)).bank).toBe(2400);
     });
 
     test("changed odds, started matches, stale odds and foreign rounds are rejected", async () => {
@@ -149,11 +149,11 @@ describe.skipIf(!url)("betRepository", async () => {
         await finish(2, 1, 1);
         expect(await bets.settleSlips()).toBe(1);
         expect(await bets.settleSlips()).toBe(0);
-        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 1510, inPlay: 0, profit: 510 });
+        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 6510, inPlay: 0, profit: 510 });
 
         await finish(2, 1, 2);
         expect(await bets.settleSlips()).toBe(1);
-        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 900, inPlay: 0, profit: -100 });
+        expect(await bets.getBank(user, seasonId)).toEqual({ bank: 5900, inPlay: 0, profit: -100 });
     });
 
     test("the leaderboard ranks by settled profit and hides players without slips and banned ones", async () => {
@@ -170,8 +170,8 @@ describe.skipIf(!url)("betRepository", async () => {
         await bets.settleSlips();
         const rows = await bets.getLeaderboard(seasonId);
         expect(rows.map((r) => [r.username, r.profit, r.bank, r.won, r.settled])).toEqual([
-            ["open", 0, 100, 0, 0],
-            ["u1", -100, 900, 0, 1],
+            ["open", 0, 5100, 0, 0],
+            ["u1", -100, 5900, 0, 1],
         ]);
     });
 });

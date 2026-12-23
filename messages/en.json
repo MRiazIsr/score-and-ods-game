@@ -332,7 +332,7 @@
     "bets": {
         "label": "Virtual coins · No real money",
         "heading": "Bets",
-        "subheading": "Every round adds {budget} coins. Pick outcomes, build an express and grow your bank.",
+        "subheading": "{season} coins at the start of the season and {round} more every round. Bet on outcomes one by one or as an express, and grow your bank.",
         "bank": "Bank",
         "inPlay": "In play",
         "profit": "Profit",
