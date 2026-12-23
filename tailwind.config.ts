@@ -20,7 +20,6 @@ export default {
                 brand: "var(--brand)",
                 "brand-soft": "var(--brand-soft)",
                 "brand-ink": "var(--brand-ink)",
-                accent: "var(--accent)",
             },
             fontFamily: {
                 sans: ['var(--font-inter)', "-apple-system", "system-ui", "sans-serif"],
