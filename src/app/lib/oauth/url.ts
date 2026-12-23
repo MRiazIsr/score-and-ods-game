@@ -9,8 +9,8 @@ import { getOptionalEnv } from "@/app/lib/helpers/envHeplper";
  * we'd redirect users to `https://0.0.0.0:3000/...`.
  *
  * THREAT MODEL — kept deliberately in sync with `src/app/lib/rateLimit.ts`:
- * the app is served through the host-level Caddy on :8080, which the host firewall opens
- * to Cloudflare ranges only. `Host`, `x-forwarded-host` and `x-forwarded-proto` are
+ * the app is served through the host-level Caddy on :443, whose site accepts connections
+ * from Cloudflare ranges only. `Host`, `x-forwarded-host` and `x-forwarded-proto` are
  * trustworthy only while that rule holds. We therefore never redirect to a host we did not
  * configure: the resolved host must equal `APP_ORIGIN`'s host (plus loopback outside
  * production, so `next dev` and container-local calls still redirect to themselves).
