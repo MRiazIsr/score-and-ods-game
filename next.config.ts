@@ -6,6 +6,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
     output: "standalone",
     poweredByHeader: false,
+    // Without these `next dev` writes an AGENTS.md into the repository.
+    agentRules: false,
+    experimental: { agentUpgrade: false },
     // Read from disk by the link preview pictures (src/app/og).
     outputFileTracingIncludes: { "/og/*": ["./src/app/fonts/og/*"] },
     serverExternalPackages: ["@prisma/client", "argon2"],

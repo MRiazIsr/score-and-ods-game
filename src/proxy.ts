@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { NEXT_PATH_HEADER } from "@/app/lib/auth/nextPath";
 
 /** Tells the protected layout which page was asked for, so that sign-in can lead back to it. */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
     const { pathname, searchParams } = request.nextUrl;
     const query = new URLSearchParams(searchParams);
     query.delete("_rsc"); // added by the Next.js router
