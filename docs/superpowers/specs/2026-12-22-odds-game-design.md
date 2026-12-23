@@ -76,8 +76,9 @@ mutable number. A corrected score then fixes the balance by itself.
 Decided by the owner: virtual bank, budget per round, singles and express, the
 bank accumulates. The rest was proposed and then approved by the owner.
 
-1. **Separate bank per competition and season.** A new season starts from zero.
-2. **Budget:** 1000 coins per round.
+1. **Separate bank per competition and season.** Winnings do not carry over to a new season.
+2. **Budget:** 5000 coins at the start of a season and 1000 more per round. (The 5000
+   were added by the owner on 2026-12-23, for the running seasons too.)
 3. **Round** = season + stage + matchday.
 4. **Opening a round.** After each sync, the fetcher opens the nearest round as soon
    as it has odds. Any other round opens 3 days before one of its matches. (Until
@@ -112,7 +113,7 @@ bank accumulates. The rest was proposed and then approved by the owner.
 
 ## Bank and leaderboard
 
-- `bank = sum(round budgets) − sum(stakes) + sum(payouts)`
+- `bank = 5000 + sum(round budgets) − sum(stakes) + sum(payouts)`
 - `in play = sum(stakes of unsettled slips)`
 - `profit = sum(payout − stake)` over settled slips.
 

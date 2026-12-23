@@ -3,7 +3,7 @@ import { beforeEach, expect, mock, test } from "bun:test";
 let session: unknown;
 const placeSlips = mock(async (): Promise<unknown> => ({ ok: true }));
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/betRepository", () => ({ betRepository: { placeSlips }, ROUND_BUDGET: 1000 }));
+mock.module("@/app/server/db/repositories/betRepository", () => ({ betRepository: { placeSlips }, ROUND_BUDGET: 1000, SEASON_BUDGET: 5000 }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 const { placeBets } = await import("./bets");
 
