@@ -34,8 +34,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                                 <LanguageSwitcher />
                                 <Link
                                     href="/"
-                                    className="tap whitespace-nowrap uppercase text-ink2 hover:text-ink"
-                                    style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}
+                                    className="eyebrow tap whitespace-nowrap hover:text-ink"
                                 >
                                     {t("action.back")}
                                 </Link>
@@ -46,10 +45,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                             className="flex-1 flex flex-col justify-center mx-auto w-full"
                             style={{ maxWidth: 440, paddingTop: 40, paddingBottom: 40 }}
                         >
-                            <div
-                                className="uppercase"
-                                style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
-                            >
+                            <div className="eyebrow">
                                 {eyebrow}
                             </div>
                             <h1
@@ -77,10 +73,7 @@ export function AuthShell({ eyebrow, headline, sub, children, footer }: AuthShel
                             {footer && <div style={{ marginTop: 18 }}>{footer}</div>}
                         </div>
 
-                        <div
-                            className="flex items-center justify-between uppercase text-ink2"
-                            style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5 }}
-                        >
+                        <div className="eyebrow flex items-center justify-between">
                             {t("footer.copyright")}
                             <ThemeToggle />
                         </div>

@@ -62,7 +62,7 @@ export function CompetitionDropdown({
                     padding: "8px 12px 8px 8px",
                     background: "var(--card)",
                     border: "1.5px solid var(--line)",
-                    borderRadius: 6,
+                    borderRadius: "var(--r-md)",
                     color: "var(--ink)",
                     fontSize: 14,
                     fontWeight: 600,
@@ -107,17 +107,14 @@ export function CompetitionDropdown({
             {isOpen && (
                 <div
                     id={listId}
+                    className="card overflow-hidden"
                     style={{
                         position: "absolute",
                         top: "calc(100% + 6px)",
                         right: 0,
                         minWidth: 220,
-                        background: "var(--card)",
-                        border: "1px solid var(--line)",
-                        borderRadius: 8,
                         boxShadow: "0 12px 32px rgba(15,25,15,0.10)",
                         zIndex: 50,
-                        overflow: "hidden",
                     }}
                 >
                     {flatCompetitions.map((c) => {

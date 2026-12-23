@@ -36,7 +36,7 @@ export const CompactScoreInput: React.FC<CompactScoreInputProps> = ({
         width: 44,
         height: 44,
         border: `1.5px solid ${disabled ? "var(--line)" : "var(--brand-ink)"}`,
-        borderRadius: 6,
+        borderRadius: "var(--r-md)",
         background: disabled ? "var(--paper)" : "var(--card)",
         color: disabled ? "var(--ink2)" : "var(--ink)",
         fontSize: 22,

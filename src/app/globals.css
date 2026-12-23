@@ -62,6 +62,11 @@
     --error-wash: #FEF2F2;
     --error-line: #FCA5A5;
     --disabled-ink: #A1A1AA;
+
+    /* Corners: tags and insets, controls, cards */
+    --r-sm: 4px;
+    --r-md: 6px;
+    --r-lg: 10px;
 }
 
 /* Dark theme. The attribute is set before the first paint, see lib/theme.ts. */
@@ -140,6 +145,36 @@ html, body {
 .font-hand { font-family: var(--font-hand), cursive; }
 .font-mono { font-family: var(--font-mono), ui-monospace, monospace; }
 
+/* Shared pieces. Tailwind utilities on the same element win over these. */
+@layer components {
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); }
+
+    /* Small caption above a title or a group of values */
+    .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink2); }
+
+    /* Used through ui/Button.tsx */
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 44px; padding: 8px 18px;
+        border: 1.5px solid transparent; border-radius: var(--r-md);
+        font-size: 14px; font-weight: 700; line-height: 1.3; text-align: center;
+        cursor: pointer; transition: background-color 0.15s, border-color 0.15s, filter 0.15s;
+    }
+    .btn-sm { min-height: 36px; padding: 5px 14px; font-size: 13px; }
+    .btn-lg { min-height: 48px; padding: 10px 22px; }
+    .btn-primary { background: var(--red-fill); color: var(--on-fill); }
+    .btn-brand { background: var(--brand-fill); color: var(--on-fill); }
+    .btn-outline { border-color: var(--field-line); color: var(--ink); }
+    .btn-danger { border-color: var(--field-line); color: var(--brand-ink); }
+    .btn:disabled { background: var(--line); border-color: transparent; color: var(--ink2); cursor: not-allowed; }
+    .btn[aria-busy="true"] { background: var(--busy-fill); color: var(--on-fill); }
+    @media (max-width: 767px) { .btn-sm { min-height: 44px; } }
+    @media (hover: hover) {
+        .btn-primary:enabled:hover, a.btn-primary:hover, .btn-brand:enabled:hover, a.btn-brand:hover { filter: brightness(1.15); }
+        .btn-outline:enabled:hover, a.btn-outline:hover, .btn-danger:enabled:hover { background: var(--line-soft); }
+    }
+}
+
 /* Stadium button reset */
 button { font: inherit; }
 
@@ -199,7 +234,8 @@ html { scroll-padding: 72px 0 calc(var(--tab-bar) + 16px); }
 }
 
 /* Hide native scrollbar — used by the MD tabs scroll row */
-.md-tabs-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+/* relative: otherwise hidden text inside (sr-only) escapes the scroll box and widens the page */
+.md-tabs-scroll { position: relative; scrollbar-width: none; -ms-overflow-style: none; }
 .md-tabs-scroll::-webkit-scrollbar { display: none; }
 
 /* Autofill styling — keep inputs on paper background */

@@ -34,7 +34,7 @@ export default function NewLeagueForm({ competitions }: { competitions: { id: nu
                     required
                 />
                 <fieldset style={{ margin: "20px 0 24px" }}>
-                    <legend className="uppercase text-ink2" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5, marginBottom: 6 }}>
+                    <legend className="eyebrow" style={{ marginBottom: 6 }}>
                         {t("competition")}
                     </legend>
                     <div className="grid gap-2">
@@ -47,7 +47,7 @@ export default function NewLeagueForm({ competitions }: { competitions: { id: nu
                                     padding: "10px 14px",
                                     background: "var(--card)",
                                     border: "1.5px solid var(--line)",
-                                    borderRadius: 6,
+                                    borderRadius: "var(--r-md)",
                                     fontSize: 15,
                                     fontWeight: 600,
                                 }}

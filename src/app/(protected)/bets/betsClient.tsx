@@ -16,13 +16,16 @@ import { stageLabel } from "@/app/client/lib/stageLabel";
 import type { Competition } from "@/app/server/modules/competitions/types";
 import type { BetLeaderboardRow } from "@/app/server/db/repositories/betRepository";
 import type { BetMatch, BetsData, BetSlipView, BetTeam } from "@/app/server/services/BetsService";
+import { Button, buttonClass } from "@/app/client/components/ui/Button";
+import { EmptyState } from "@/app/client/components/ui/EmptyState";
+import { PageHead } from "@/app/client/components/ui/PageHead";
+import { Segmented } from "@/app/client/components/ui/Segmented";
 
 const TABS = ["matches", "slips", "leaderboard", "rules"] as const;
 const RULES = ["odds", "express", "time", "cancelled", "final", "coins"] as const;
 /** Stages where the matchday alone names the round. */
 const LEAGUE_STAGES = ["", "REGULAR_SEASON", "LEAGUE_STAGE", "GROUP_STAGE"];
 
-const card = { background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10 } as const;
 const muted = { fontSize: 13, color: "var(--ink2)" } as const;
 
 /** Shown side by side, in this order. */
@@ -126,27 +129,18 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-                <div>
-                    <div className="uppercase" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}>
-                        {t("label")}
-                    </div>
-                    <h1 className="font-display text-[28px] sm:text-[36px]" style={{ fontWeight: 700, letterSpacing: -0.8, marginTop: 6 }}>
-                        {t("heading")}
-                    </h1>
-                    {data && (
-                        <div className="text-ink2" style={{ fontSize: 14, marginTop: 4 }}>
-                            {t("subheading", { season: format.coins(data.seasonBudget), round: format.coins(data.roundBudget) })}
-                        </div>
-                    )}
-                </div>
+            <PageHead
+                eyebrow={t("label")}
+                title={t("heading")}
+                text={data && t("subheading", { season: format.coins(data.seasonBudget), round: format.coins(data.roundBudget) })}
+            >
                 <CompetitionDropdown competitions={competitions} selectedCompetitionId={competitionId} onSelect={selectCompetition} />
-            </div>
+            </PageHead>
 
             {loading ? (
                 <Spinner />
             ) : !data ? (
-                <Empty text={t("loadFailed")} />
+                <EmptyState text={t("loadFailed")} />
             ) : (
                 <>
                     <BankBar
@@ -157,12 +151,12 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                         ]}
                     />
 
-                    <Tabs ids={TABS} active={tab} label={(id) => t(`tab.${id}`)} onSelect={setTab} />
+                    <Segmented options={TABS.map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
 
                     {tab === "matches" && (
                         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
                             <div style={{ display: "grid", gap: 24 }}>
-                                {data.rounds.length === 0 && <Empty text={t("noOdds")} />}
+                                {data.rounds.length === 0 && <EmptyState text={t("noOdds")} />}
                                 {data.rounds.map((round) => (
                                     <section key={round.id}>
                                         <SectionHead title={format.round(round)} />
@@ -184,8 +178,8 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
                                     // On a phone the slip is below all the matches: this stays in view until it is reached.
                                     <a
                                         href="#slip"
-                                        className="lg:hidden sticky text-center"
-                                        style={{ bottom: "calc(var(--tab-bar) + 12px)", padding: "12px 14px", borderRadius: 6, fontSize: 14, fontWeight: 700, background: "var(--red-fill)", color: "var(--on-fill)" }}
+                                        className={buttonClass({}, "sticky lg:hidden")}
+                                        style={{ bottom: "calc(var(--tab-bar) + 12px)" }}
                                     >
                                         {t("slip.goTo", { count: selected.length })}
                                     </a>
@@ -223,50 +217,10 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
     );
 }
 
-function Empty({ text }: { text: string }) {
-    return <div style={{ ...card, padding: "28px 20px", textAlign: "center", fontSize: 14, color: "var(--ink2)" }}>{text}</div>;
-}
-
-function Tabs<T extends string>({
-    ids,
-    active,
-    label,
-    onSelect,
-    disabled,
-}: {
-    ids: readonly T[];
-    active: T;
-    label: (id: T) => string;
-    onSelect: (id: T) => void;
-    disabled?: boolean;
-}) {
-    return (
-        <div className="flex" style={{ ...card, borderRadius: 6, padding: 3, gap: 2, justifySelf: "start" }}>
-            {ids.map((id) => (
-                <button
-                    key={id}
-                    type="button"
-                    aria-pressed={id === active}
-                    disabled={disabled}
-                    onClick={() => onSelect(id)}
-                    className="px-2 sm:px-3.5 whitespace-nowrap"
-                    style={{
-                        paddingBlock: 7, fontSize: 13, fontWeight: 600, borderRadius: 4, border: "none", cursor: "pointer",
-                        background: id === active ? "var(--red-fill)" : "transparent",
-                        color: id === active ? "var(--on-fill)" : "var(--ink2)",
-                    }}
-                >
-                    {label(id)}
-                </button>
-            ))}
-        </div>
-    );
-}
-
 /** One strip of equal cells; the first one is the number to look at. */
 function BankBar({ items }: { items: { label: string; value: string }[] }) {
     return (
-        <dl className="grid grid-cols-3" style={{ ...card, overflow: "hidden" }}>
+        <dl className="card grid grid-cols-3 overflow-hidden">
             {items.map(({ label, value }, i) => (
                 <div
                     key={label}
@@ -290,7 +244,7 @@ function BankBar({ items }: { items: { label: string; value: string }[] }) {
 function TeamName({ team }: { team: BetTeam }) {
     return (
         <span className="inline-flex items-center gap-2">
-            {team.crest && <Image src={team.crest} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain", background: "var(--plate-bare)", borderRadius: 4 }} />}
+            {team.crest && <Image src={team.crest} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain", background: "var(--plate-bare)", borderRadius: "var(--r-sm)" }} />}
             <span>{team.name}</span>
         </span>
     );
@@ -309,9 +263,9 @@ function MatchRow({
 }) {
     const format = useFormat();
     return (
-        <div role="group" aria-label={`${match.home.name} – ${match.away.name}`} style={{ ...card, padding: "12px 14px 14px" }}>
+        <div role="group" aria-label={`${match.home.name} – ${match.away.name}`} className="card" style={{ padding: "12px 14px 14px" }}>
             <div className="flex flex-col-reverse gap-x-4 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ fontSize: 15, fontWeight: 600 }}>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ fontSize: 14, fontWeight: 600 }}>
                     <TeamName team={match.home} />
                     <span aria-hidden style={{ color: "var(--ink2)" }}>–</span>
                     <TeamName team={match.away} />
@@ -346,7 +300,7 @@ function PickButton({ match, pick, active, onPick }: { match: BetMatch; pick: Be
             disabled={!odds}
             onClick={() => onPick(pick)}
             style={{
-                minHeight: 48, padding: "6px 4px", borderRadius: 6, cursor: odds ? "pointer" : "not-allowed", lineHeight: 1.3,
+                minHeight: 48, padding: "6px 4px", borderRadius: "var(--r-md)", cursor: odds ? "pointer" : "not-allowed", lineHeight: 1.3,
                 background: active ? "var(--brand-fill)" : "var(--paper)",
                 color: active ? "var(--on-fill)" : "var(--ink)",
                 border: `1px solid ${active ? "var(--brand)" : "var(--line)"}`,
@@ -356,7 +310,7 @@ function PickButton({ match, pick, active, onPick }: { match: BetMatch; pick: Be
                 {t(`pick.${pick}`)}
             </span>
             <span className="sr-only"> · {t(`pickLabel.${pick}`, { home: match.home.name, away: match.away.name })}, </span>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>{odds ?? "–"}</span>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>{odds ?? "–"}</span>
         </button>
     );
 }
@@ -410,22 +364,19 @@ function SlipPanel({
             endConfirmation();
         });
 
-    const button = { padding: "11px 14px", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer", width: "100%" } as const;
-    const primary = { ...button, background: "var(--red-fill)", color: "var(--on-fill)", border: "none" };
     const confirmText = t("slip.confirm", { count: slips.length, stake: total });
 
     return (
         <aside ref={panelRef} id="slip" tabIndex={-1} aria-label={t("slip.title")} className="lg:sticky" style={{ top: 72 }}>
             <SectionHead title={t("slip.title")} />
-            <div style={{ ...card, padding: 16, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+            <div className="card" style={{ padding: 16, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
                 {selected.length === 0 ? (
                     <div style={muted}>{t("slip.empty")}</div>
                 ) : (
-                    <Tabs
-                        ids={["singles", "express"]}
-                        active={express ? "express" : "singles"}
-                        label={(id) => t(`slip.${id}`)}
-                        onSelect={(id) => setExpress(id === "express")}
+                    <Segmented
+                        options={(["singles", "express"] as const).map((id) => ({ id, label: t(`slip.${id}`) }))}
+                        value={express ? "express" : "singles"}
+                        onChange={(id) => setExpress(id === "express")}
                         disabled={pending}
                     />
                 )}
@@ -485,27 +436,17 @@ function SlipPanel({
                         {confirming === slipKey ? (
                             <div ref={focusOnMount} tabIndex={-1} role="group" aria-label={confirmText} style={{ display: "grid", gap: 8 }}>
                                 <div style={{ fontSize: 14 }}>{confirmText}</div>
-                                <button type="button" disabled={pending} onClick={place} style={primary}>
+                                <Button pending={pending} onClick={place}>
                                     {pending ? t("slip.placing") : t("slip.confirmYes")}
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={pending}
-                                    onClick={endConfirmation}
-                                    style={{ ...button, background: "transparent", color: "var(--ink2)", border: "1px solid var(--line)" }}
-                                >
+                                </Button>
+                                <Button variant="outline" disabled={pending} onClick={endConfirmation}>
                                     {t("slip.confirmNo")}
-                                </button>
+                                </Button>
                             </div>
                         ) : (
-                            <button
-                                type="button"
-                                disabled={hint !== null}
-                                onClick={() => setConfirming(slipKey)}
-                                style={hint ? { ...primary, background: "var(--line)", color: "var(--ink2)", cursor: "not-allowed" } : primary}
-                            >
+                            <Button disabled={hint !== null} onClick={() => setConfirming(slipKey)}>
                                 {t("slip.place", { count: slips.length })}
-                            </button>
+                            </Button>
                         )}
                     </>
                 )}
@@ -531,7 +472,7 @@ function StakeInput({ label, value, disabled, onChange }: { label: string; value
             onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 9))}
             style={{
                 width: 96, padding: "8px 10px", textAlign: "right", fontSize: 16, fontWeight: 700,
-                border: "1.5px solid var(--field-line)", borderRadius: 6, background: "var(--paper)", color: "var(--ink)",
+                border: "1.5px solid var(--field-line)", borderRadius: "var(--r-md)", background: "var(--paper)", color: "var(--ink)",
             }}
         />
     );
@@ -549,7 +490,7 @@ function Line({ label, value }: { label: string; value: string }) {
 function SlipList({ slips, maxPayout }: { slips: BetSlipView[]; maxPayout: number }) {
     const t = useTranslations("bets");
     const format = useFormat();
-    if (slips.length === 0) return <Empty text={t("slips.empty")} />;
+    if (slips.length === 0) return <EmptyState text={t("slips.empty")} />;
     return (
         <div style={{ display: "grid", gap: 12 }}>
             {slips.map((s) => {
@@ -559,7 +500,7 @@ function SlipList({ slips, maxPayout }: { slips: BetSlipView[]; maxPayout: numbe
                     : s.legs.every((l) => l.cancelled) ? "returned"
                     : "won";
                 return (
-                    <article key={s.id} style={{ ...card, padding: 16, display: "grid", gap: 10 }}>
+                    <article key={s.id} className="card" style={{ padding: 16, display: "grid", gap: 10 }}>
                         <div className="flex items-center justify-between gap-3">
                             <strong style={{ fontSize: 14 }}>
                                 {t(s.legs.length > 1 ? "slips.express" : "slips.single")} · {format.round(s)}
@@ -605,7 +546,7 @@ function Rules({ data }: { data: BetsData }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <section>
                 <SectionHead title={t("rules.picksTitle")} />
-                <dl style={{ ...card, padding: "4px 16px" }}>
+                <dl className="card" style={{ padding: "4px 16px" }}>
                     {MARKETS.flat().map((pick, i) => (
                         <div key={pick} className="flex items-baseline gap-3" style={{ padding: "10px 0", borderTop: i ? "1px solid var(--line-soft)" : undefined }}>
                             <dt style={{ width: 72, flexShrink: 0, fontSize: 14, fontWeight: 700 }}>{t(`pick.${pick}`)}</dt>
@@ -616,7 +557,7 @@ function Rules({ data }: { data: BetsData }) {
             </section>
             <section>
                 <SectionHead title={t("rules.gameTitle")} />
-                <ul className="list-disc" style={{ ...card, padding: "14px 16px 14px 34px", display: "grid", gap: 10, fontSize: 14 }}>
+                <ul className="card list-disc" style={{ padding: "14px 16px 14px 34px", display: "grid", gap: 10, fontSize: 14 }}>
                     {RULES.map((id) => (
                         <li key={id}>{t(`rules.${id}`, numbers)}</li>
                     ))}
@@ -629,10 +570,10 @@ function Rules({ data }: { data: BetsData }) {
 function Leaderboard({ rows, currentUserId }: { rows: BetLeaderboardRow[]; currentUserId?: string }) {
     const t = useTranslations("bets");
     const format = useFormat();
-    if (rows.length === 0) return <Empty text={t("leaderboard.empty")} />;
+    if (rows.length === 0) return <EmptyState text={t("leaderboard.empty")} />;
     const cell = { padding: "10px 12px", textAlign: "right" } as const;
     return (
-        <div style={{ ...card, overflowX: "auto" }}>
+        <div className="card" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
                 <thead>
                     <tr style={{ fontSize: 12, color: "var(--ink2)" }}>

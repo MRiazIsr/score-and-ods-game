@@ -49,7 +49,7 @@ export function CrowdBars({ buckets }: CrowdBarsProps) {
                         style={{
                             height: 8,
                             background: "var(--line)",
-                            borderRadius: 4,
+                            borderRadius: "var(--r-sm)",
                             overflow: "hidden",
                         }}
                     >

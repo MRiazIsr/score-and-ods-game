@@ -9,6 +9,7 @@ import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { getScoreBoardData } from "@/app/actions/scoreboard";
+import { PageHead } from "@/app/client/components/ui/PageHead";
 
 interface ScoreboardClientProps {
     competitions: Competition[];
@@ -51,46 +52,17 @@ export default function ScoreBoardClient({
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
-            {/* top heading */}
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-                <div>
-                    <div
-                        className="uppercase"
-                        style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: "var(--ink2)" }}
-                    >
-                        {t("scoreboard.label")}
-                    </div>
-                    <h1
-                        className="font-display text-[28px] sm:text-[36px]"
-                        style={{ fontWeight: 700, letterSpacing: -0.8, marginTop: 6 }}
-                    >
-                        {t("scoreboard.heading")}
-                    </h1>
-                    <div className="text-ink2" style={{ fontSize: 14, marginTop: 4 }}>
-                        {t("scoreboard.subheading")}
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                    <PeriodToggle value={timeFilter} onChange={setTimeFilter} />
-                    <CompetitionDropdown
-                        competitions={competitions}
-                        selectedCompetitionId={selectedCompetitionId}
-                        onSelect={setSelectedCompetitionId}
-                    />
-                </div>
-            </div>
+            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t("scoreboard.subheading")}>
+                <PeriodToggle value={timeFilter} onChange={setTimeFilter} />
+                <CompetitionDropdown
+                    competitions={competitions}
+                    selectedCompetitionId={selectedCompetitionId}
+                    onSelect={setSelectedCompetitionId}
+                />
+            </PageHead>
 
             {/* scoring legend */}
-            <div
-                className="flex flex-wrap items-center gap-3"
-                style={{
-                    background: "var(--card)",
-                    border: "1px solid var(--line)",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                }}
-            >
+            <div className="card flex flex-wrap items-center gap-3" style={{ padding: "10px 14px" }}>
                 <Chip tone="brand">{t("scoring.label")}</Chip>
                 <span className="text-ink2" style={{ fontSize: 13 }}>
                     <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+3</strong> {t("landing.scoring.exact")} ·{" "}
@@ -110,7 +82,7 @@ export default function ScoreBoardClient({
                         border: "1px solid var(--error-line)",
                         color: "var(--loss-ink)",
                         padding: "14px 18px",
-                        borderRadius: 8,
+                        borderRadius: "var(--r-lg)",
                         fontSize: 14,
                     }}
                 >

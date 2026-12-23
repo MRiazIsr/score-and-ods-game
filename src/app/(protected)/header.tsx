@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
+import { Button } from "@/app/client/components/ui/Button";
 
 function useNavItems() {
     const t = useTranslations("nav");
@@ -75,7 +76,7 @@ export default function Header() {
                                     style={{
                                         background: active ? "var(--brand-soft)" : "transparent",
                                         color: active ? "var(--brand)" : "var(--ink2)",
-                                        borderRadius: 4,
+                                        borderRadius: "var(--r-sm)",
                                         fontSize: 14,
                                         fontWeight: active ? 700 : 500,
                                         transition: "background 0.15s, color 0.15s",
@@ -114,25 +115,9 @@ export default function Header() {
                         {initial}
                     </div>
                     <form action={logOut}>
-                        <button
-                            type="submit"
-                            disabled={pending}
-                            className="uppercase"
-                            style={{
-                                padding: "7px 12px",
-                                background: "transparent",
-                                color: pending ? "var(--draw-strong)" : "var(--ink2)",
-                                border: "1.5px solid var(--line)",
-                                borderRadius: 4,
-                                fontSize: 12,
-                                fontWeight: 700,
-                                letterSpacing: 0.5,
-                                cursor: pending ? "not-allowed" : "pointer",
-                                fontFamily: "inherit",
-                            }}
-                        >
+                        <Button type="submit" variant="outline" size="sm" disabled={pending}>
                             {pending ? t("header.signingOut") : t("header.signOut")}
-                        </button>
+                        </Button>
                     </form>
                 </div>
 
@@ -186,22 +171,9 @@ export default function Header() {
                     <LanguageSwitcher />
                     <ThemeToggle />
                     <form action={logOut}>
-                        <button
-                            type="submit"
-                            disabled={pending}
-                            style={{
-                                padding: "0 18px",
-                                background: "transparent",
-                                color: "var(--ink)",
-                                border: "1.5px solid var(--line)",
-                                borderRadius: 6,
-                                fontSize: 14,
-                                fontWeight: 700,
-                                cursor: pending ? "not-allowed" : "pointer",
-                            }}
-                        >
+                        <Button type="submit" variant="outline" size="sm" disabled={pending}>
                             {pending ? t("header.signingOut") : t("header.signOut")}
-                        </button>
+                        </Button>
                     </form>
                 </div>
             )}

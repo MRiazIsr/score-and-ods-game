@@ -18,6 +18,7 @@ import { roundLabel } from "@/app/client/lib/stageLabel";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { saveMatchScore } from "@/app/actions/matches";
 import { calculatePoints, SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
+import { Button } from "@/app/client/components/ui/Button";
 
 interface MatchDetailClientProps {
     match: Match;
@@ -120,14 +121,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
             >
                 <Link
                     href="/dashboard"
-                    className="tap uppercase"
-                    style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: "var(--ink2)",
-                        letterSpacing: 0.4,
-                        textDecoration: "none",
-                    }}
+                    className="eyebrow tap" style={{ textDecoration: "none" }}
                 >
                     {t("action.back")}
                 </Link>
@@ -147,15 +141,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
 
             {/* HERO */}
             <div className="px-4 pb-7 pt-8 text-center md:pt-10">
-                <div
-                    className="uppercase"
-                    style={{
-                        fontSize: 12,
-                        color: "var(--ink2)",
-                        fontWeight: 600,
-                        letterSpacing: 0.6,
-                    }}
-                >
+                <div className="eyebrow">
                     <LocalTime format={(tz) => formatKickoff(match.utcDate, match.status, tz)} />
                 </div>
                 <div
@@ -203,26 +189,8 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
 
             <div className="mx-auto max-w-[780px] px-4 pb-10 md:px-6">
                 {/* Score picker */}
-                <div
-                    className="p-4 md:p-6"
-                    style={{
-                        background: "var(--card)",
-                        border: "1px solid var(--line)",
-                        borderRadius: 10,
-                        boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(15,25,15,0.06)",
-                    }}
-                >
-                    <h2
-                        className="uppercase"
-                        style={{
-                            fontSize: 12,
-                            fontWeight: 700,
-                            letterSpacing: 0.5,
-                            color: "var(--ink2)",
-                            marginBottom: 16,
-                            textAlign: "center",
-                        }}
-                    >
+                <div className="card p-4 md:p-6" style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(15,25,15,0.06)" }}>
+                    <h2 className="eyebrow" style={{ marginBottom: 16, textAlign: "center" }}>
                         {t("match.yourPrediction")}
                     </h2>
 
@@ -256,19 +224,11 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 marginTop: 20,
                                 padding: "12px 14px",
                                 background: "var(--paper)",
-                                borderRadius: 6,
+                                borderRadius: "var(--r-md)",
                             }}
                         >
                             <div>
-                                <div
-                                    className="uppercase"
-                                    style={{
-                                        fontSize: 12,
-                                        color: "var(--ink2)",
-                                        fontWeight: 600,
-                                        letterSpacing: 0.5,
-                                    }}
-                                >
+                                <div className="eyebrow">
                                     {t("match.ifThisHolds")}
                                 </div>
                                 <div style={{ fontSize: 14, marginTop: 2 }}>
@@ -296,24 +256,13 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                             <input type="hidden" name="matchDay" value={match.matchday} />
                             <input type="hidden" name="homeScore" value={h ?? ""} />
                             <input type="hidden" name="awayScore" value={a ?? ""} />
-                            <button
+                            <Button
                                 ref={submitRef}
                                 type="submit"
-                                disabled={pending || !scoreReady}
-                                className="uppercase"
-                                style={{
-                                    width: "100%",
-                                    padding: "14px",
-                                    background: !scoreReady ? "var(--line)" : pending ? "var(--busy-fill)" : "var(--red-fill)",
-                                    color: scoreReady ? "var(--on-fill)" : "var(--ink2)",
-                                    border: "none",
-                                    borderRadius: 6,
-                                    fontFamily: "inherit",
-                                    fontSize: 14,
-                                    fontWeight: 700,
-                                    letterSpacing: 0.4,
-                                    cursor: pending || !scoreReady ? "not-allowed" : "pointer",
-                                }}
+                                size="lg"
+                                disabled={!scoreReady}
+                                pending={pending}
+                                className="w-full"
                             >
                                 {pending
                                     ? t("action.saving")
@@ -322,7 +271,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                       : match.predictedScore?.isPredicted
                                       ? t("match.updatePickLong", { home: h, away: a })
                                       : t("match.lockInScore", { home: h, away: a })}
-                            </button>
+                            </Button>
                             <div
                                 role="status"
                                 style={{
@@ -343,7 +292,7 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                                 marginTop: 16,
                                 padding: "12px 14px",
                                 background: "var(--paper)",
-                                borderRadius: 6,
+                                borderRadius: "var(--r-md)",
                                 textAlign: "center",
                                 fontSize: 13,
                                 color: "var(--ink2)",
@@ -365,25 +314,8 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                 </div>
 
                 {/* Crowd */}
-                <div
-                    style={{
-                        marginTop: 16,
-                        background: "var(--card)",
-                        border: "1px solid var(--line)",
-                        padding: 20,
-                        borderRadius: 10,
-                    }}
-                >
-                    <h2
-                        className="uppercase"
-                        style={{
-                            fontSize: 12,
-                            fontWeight: 700,
-                            letterSpacing: 0.5,
-                            color: "var(--ink2)",
-                            marginBottom: 12,
-                        }}
-                    >
+                <div className="card p-4" style={{ marginTop: 16 }}>
+                    <h2 className="eyebrow" style={{ marginBottom: 12 }}>
                         {t("match.crowdPicks")}
                     </h2>
                     <CrowdBars buckets={crowd} />
@@ -431,7 +363,7 @@ function TeamHero({
                 style={{
                     background: "var(--plate)",
                     color: "var(--plate-ink)",
-                    borderRadius: 6,
+                    borderRadius: "var(--r-md)",
                     border: "1px solid var(--line)",
                 }}
             >
@@ -460,18 +392,8 @@ function TeamHero({
 function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResult[] }) {
     const t = useTranslations("match");
     return (
-        <div
-            style={{
-                background: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: 8,
-                padding: 16,
-            }}
-        >
-            <h3
-                className="uppercase"
-                style={{ fontSize: 12, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
-            >
+        <div className="card p-4">
+            <h3 className="eyebrow">
                 {t("lastFive", { team: team.name })}
             </h3>
             {form.length === 0 ? (
@@ -503,7 +425,7 @@ function FormTile({ team, form }: { team: Match["homeTeam"]; form: TeamFormResul
                                         display: "inline-flex",
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        borderRadius: 3,
+                                        borderRadius: "var(--r-sm)",
                                         fontSize: 12,
                                         fontWeight: 700,
                                         color:
@@ -535,18 +457,8 @@ function H2HTile({
     const t = useTranslations("match");
     const tCommon = useTranslations("common");
     return (
-        <div
-            style={{
-                background: "var(--card)",
-                border: "1px solid var(--line)",
-                borderRadius: 8,
-                padding: 16,
-            }}
-        >
-            <h3
-                className="uppercase"
-                style={{ fontSize: 12, color: "var(--ink2)", fontWeight: 700, letterSpacing: 0.5 }}
-            >
+        <div className="card p-4">
+            <h3 className="eyebrow">
                 {t("h2h")}
             </h3>
             {h2h.length === 0 ? (

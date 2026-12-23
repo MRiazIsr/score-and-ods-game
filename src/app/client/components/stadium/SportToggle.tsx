@@ -13,7 +13,7 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
     const t = useTranslations();
     const pill = (active: boolean, disabled: boolean): React.CSSProperties => ({
         padding: "5px 10px",
-        borderRadius: 3,
+        borderRadius: "var(--r-sm)",
         background: active ? "var(--card)" : "transparent",
         boxShadow: active ? "0 1px 2px rgba(0,0,0,.08)" : "none",
         fontSize: 12,
@@ -34,7 +34,7 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
                 gap: 4,
                 background: "var(--paper)",
                 padding: 3,
-                borderRadius: 4,
+                borderRadius: "var(--r-sm)",
             }}
         >
             <button
@@ -47,18 +47,7 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
             </button>
             <button type="button" style={pill(false, true)} disabled aria-disabled="true" title={t("common.comingSoon")}>
                 {t("sport.hockey")}
-                <span
-                    className="uppercase"
-                    style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        letterSpacing: 0.5,
-                        padding: "1px 4px",
-                        borderRadius: 2,
-                        background: "var(--line)",
-                        color: "var(--ink2)",
-                    }}
-                >
+                <span className="eyebrow" style={{ padding: "1px 4px", borderRadius: "var(--r-sm)", background: "var(--line)" }}>
                     {t("common.soon")}
                 </span>
             </button>

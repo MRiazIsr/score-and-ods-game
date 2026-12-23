@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Pause, Play } from "lucide-react";
+import { ButtonLink, buttonClass } from "@/app/client/components/ui/Button";
 
 export function HeroGallery() {
     const t = useTranslations();
@@ -59,7 +59,7 @@ export function HeroGallery() {
                         letterSpacing: 0.5,
                     }}
                 >
-                    <span style={{ width: 6, height: 6, borderRadius: 3, background: "var(--brand)" }} /> {f.eyebrow}
+                    <span style={{ width: 6, height: 6, borderRadius: 999, background: "var(--brand)" }} /> {f.eyebrow}
                 </div>
 
                 <h1
@@ -80,38 +80,14 @@ export function HeroGallery() {
 
                 <p
                     className="mx-auto text-ink2"
-                    style={{ fontSize: 17, lineHeight: 1.5, maxWidth: 640, marginTop: 22 }}
+                    style={{ fontSize: 18, lineHeight: 1.5, maxWidth: 640, marginTop: 22 }}
                 >
                     {f.copy}
                 </p>
 
                 <div className="flex flex-wrap gap-2.5 justify-center" style={{ marginTop: 28 }}>
-                    <Link
-                        href={f.ctaPrimary.href}
-                        style={{
-                            padding: "13px 22px",
-                            background: "var(--red-fill)",
-                            color: "var(--on-fill)",
-                            borderRadius: 6,
-                            fontSize: 14,
-                            fontWeight: 700,
-                            letterSpacing: 0.2,
-                        }}
-                    >
-                        {f.ctaPrimary.label} →
-                    </Link>
-                    <a
-                        href={f.ctaSecondary.href}
-                        style={{
-                            padding: "13px 22px",
-                            background: "transparent",
-                            color: "var(--ink)",
-                            border: "1.5px solid var(--ink)",
-                            borderRadius: 6,
-                            fontSize: 14,
-                            fontWeight: 700,
-                        }}
-                    >
+                    <ButtonLink href={f.ctaPrimary.href} size="lg">{f.ctaPrimary.label} →</ButtonLink>
+                    <a href={f.ctaSecondary.href} className={buttonClass({ variant: "outline", size: "lg" })}>
                         {f.ctaSecondary.label}
                     </a>
                 </div>
@@ -135,7 +111,7 @@ export function HeroGallery() {
                             style={{
                                 width: n === i ? 28 : 8,
                                 height: 8,
-                                borderRadius: 4,
+                                borderRadius: "var(--r-sm)",
                                 background: n === i ? "var(--brand-ink)" : "var(--line)",
                                 transition: "width 0.3s, background 0.2s",
                             }}

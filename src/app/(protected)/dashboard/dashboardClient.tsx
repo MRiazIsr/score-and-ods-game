@@ -11,6 +11,8 @@ import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { timeUntil } from "@/app/client/lib/timeUntil";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
+import { Button } from "@/app/client/components/ui/Button";
+import { EmptyState } from "@/app/client/components/ui/EmptyState";
 
 interface DashboardClientProps {
     feed: DashboardFeed;
@@ -103,7 +105,7 @@ export default function DashboardClient({ feed, stats, friendLeagues }: Dashboar
                     {upcoming.length === 0 && (
                         <section>
                             <SectionHead title={t("dashboard.upcoming")} chip={t("dashboard.nothingScheduled")} />
-                            <EmptyState message={t("dashboard.emptyUpcoming")} />
+                            <EmptyState text={t("dashboard.emptyUpcoming")} />
                         </section>
                     )}
                     {settled.length > 0 && (
@@ -154,7 +156,7 @@ function StatsPanel({ stats }: { stats: UserStats }) {
     return (
         <section>
             <SectionHead title={t("heading")} />
-            <dl style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden" }}>
+            <dl className="card overflow-hidden">
                 <div
                     className="flex items-center justify-between gap-3"
                     style={{ background: "var(--brand-fill)", color: "var(--on-fill)", padding: "14px 16px" }}
@@ -212,24 +214,15 @@ function NextPick({
                 }
             />
             {saved && onNext && (
-                <button
-                    type="button"
+                <Button
+                    variant="brand"
                     onClick={() => {
                         onNext();
                         ref.current?.focus(); // this button goes away
                     }}
-                    style={{
-                        padding: "12px 18px",
-                        background: "var(--brand-fill)",
-                        color: "var(--on-fill)",
-                        border: "none",
-                        borderRadius: 6,
-                        fontSize: 14,
-                        fontWeight: 700,
-                    }}
                 >
                     {t("next")}
-                </button>
+                </Button>
             )}
             {saved && !onNext && <AllDone />}
         </div>
@@ -239,7 +232,7 @@ function NextPick({
 function AllDone() {
     const t = useTranslations("dashboard.nextPick");
     return (
-        <div style={{ background: "var(--win-soft)", color: "var(--win-ink)", borderRadius: 8, padding: "14px 16px" }}>
+        <div style={{ background: "var(--win-soft)", color: "var(--win-ink)", borderRadius: "var(--r-lg)", padding: "14px 16px" }}>
             <div style={{ fontSize: 15, fontWeight: 700 }}>{t("allDone")}</div>
             <div style={{ fontSize: 14, marginTop: 2 }}>{t("allDoneText")}</div>
         </div>
@@ -256,13 +249,13 @@ function Welcome() {
     return (
         <section>
             <SectionHead title={t("nav.landing.scoring")} />
-            <div style={{ background: "var(--brand-fill)", color: "var(--on-fill)", borderRadius: 10, padding: 16 }}>
+            <div style={{ background: "var(--brand-fill)", color: "var(--on-fill)", borderRadius: "var(--r-lg)", padding: 16 }}>
             <p className="font-display" style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>
                 {t("dashboard.welcome.heading")}
             </p>
             <ul className="grid grid-cols-3 gap-2" style={{ marginTop: 14 }}>
                 {rules.map((r) => (
-                    <li key={r.pts} style={{ background: "var(--on-fill-12)", borderRadius: 6, padding: "10px 8px" }}>
+                    <li key={r.pts} style={{ background: "var(--on-fill-12)", borderRadius: "var(--r-md)", padding: "10px 8px" }}>
                         <div className="font-display" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1 }}>+{r.pts}</div>
                         <div style={{ fontSize: 13, lineHeight: 1.3, marginTop: 6 }}>{r.label}</div>
                     </li>
@@ -271,23 +264,5 @@ function Welcome() {
             <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 14 }}>{t("dashboard.welcome.text")}</p>
             </div>
         </section>
-    );
-}
-
-function EmptyState({ message }: { message: string }) {
-    return (
-        <div
-            style={{
-                background: "var(--card)",
-                border: "1px dashed var(--line)",
-                borderRadius: 8,
-                padding: "24px 20px",
-                textAlign: "center",
-                fontSize: 13,
-                color: "var(--ink2)",
-            }}
-        >
-            {message}
-        </div>
     );
 }

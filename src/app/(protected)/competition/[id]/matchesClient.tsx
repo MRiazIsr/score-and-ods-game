@@ -10,6 +10,9 @@ import { Chip } from "@/app/client/components/stadium/Chip";
 import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
 import { stageLabel } from "@/app/client/lib/stageLabel";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
+import { Button } from "@/app/client/components/ui/Button";
+import { EmptyState } from "@/app/client/components/ui/EmptyState";
+import { PageHead } from "@/app/client/components/ui/PageHead";
 
 interface Props {
     competition: Competition;
@@ -132,17 +135,17 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
 
     return (
         <div className="mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 sm:px-6 md:pt-8">
-            <div
-                className="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
-                style={{ marginBottom: 24 }}
-            >
-                <div className="flex items-center gap-4">
+            <div style={{ marginBottom: 24 }}>
+            <PageHead
+                eyebrow={t("competition.matchPredictionLabel", { code: competition.code || competition.type })}
+                title={competition.name}
+                media={
                     <div
                         className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px] flex-shrink-0"
                         style={{
                             background: "var(--plate-raised)",
                             border: "1px solid var(--line)",
-                            borderRadius: 12,
+                            borderRadius: "var(--r-lg)",
                         }}
                     >
                         <Image
@@ -153,61 +156,17 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                             className="object-contain w-auto h-9 sm:h-12"
                         />
                     </div>
-                    <div>
-                        <div
-                            className="uppercase"
-                            style={{
-                                fontSize: 12,
-                                fontWeight: 700,
-                                letterSpacing: 0.6,
-                                color: "var(--ink2)",
-                            }}
-                        >
-                            {t("competition.matchPredictionLabel", {
-                                code: competition.code || competition.type,
-                            })}
-                        </div>
-                        <h1
-                            className="font-display text-[24px] sm:text-[32px]"
-                            style={{
-                                fontWeight: 700,
-                                letterSpacing: -0.8,
-                                marginTop: 2,
-                            }}
-                        >
-                            {competition.name}
-                        </h1>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                    {headerChip && <Chip tone="brand">{headerChip}</Chip>}
-                    <Chip>{t("competition.lockInReminder")}</Chip>
-                    {selectedKey !== activeKey && matchTabs.some((tab) => tabKey(tab) === activeKey) && (
-                        <button
-                            type="button"
-                            onClick={onActiveBack}
-                            className="inline-flex items-center gap-1 font-sans uppercase"
-                            style={{
-                                padding: "2px 7px",
-                                borderRadius: 3,
-                                background: "transparent",
-                                border: "1px solid var(--brand-ink)",
-                                color: "var(--brand-ink)",
-                                fontSize: 12,
-                                fontWeight: 700,
-                                letterSpacing: 0.6,
-                                cursor: "pointer",
-                                fontFamily: "inherit",
-                                lineHeight: 1.4,
-                            }}
-                        >
-                            <span aria-hidden="true" style={{ fontSize: 12, lineHeight: 1 }}>
-                                ←
-                            </span>
-                            {t("competition.backToMD", { md: competition.activeMatchDay })}
-                        </button>
-                    )}
-                </div>
+                }
+            >
+                {headerChip && <Chip tone="brand">{headerChip}</Chip>}
+                <Chip>{t("competition.lockInReminder")}</Chip>
+                {selectedKey !== activeKey && matchTabs.some((tab) => tabKey(tab) === activeKey) && (
+                    <Button size="sm" variant="outline" onClick={onActiveBack}>
+                        <span aria-hidden>←</span>
+                        {t("competition.backToMD", { md: competition.activeMatchDay })}
+                    </Button>
+                )}
+            </PageHead>
             </div>
 
             <div style={{ marginBottom: 20 }}>
@@ -274,7 +233,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                                         background: bg,
                                         color,
                                         border: `1px solid ${borderColor}`,
-                                        borderRadius: 6,
+                                        borderRadius: "var(--r-md)",
                                         fontSize: 12,
                                         fontWeight: 700,
                                         letterSpacing: 0.4,
@@ -400,19 +359,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
             {pending ? (
                 <Spinner />
             ) : matches.length === 0 ? (
-                <div
-                    style={{
-                        background: "var(--card)",
-                        border: "1px dashed var(--line)",
-                        borderRadius: 8,
-                        padding: "24px 20px",
-                        textAlign: "center",
-                        fontSize: 13,
-                        color: "var(--ink2)",
-                    }}
-                >
-                    {t("competition.noFixtures")}
-                </div>
+                <EmptyState text={t("competition.noFixtures")} />
             ) : (
                 <div className="grid gap-3">
                     {matches.map((match) => (

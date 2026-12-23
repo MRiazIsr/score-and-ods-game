@@ -35,7 +35,7 @@ export default function ForgotPasswordForm() {
             {state?.success ? (
                 <p
                     role="status"
-                    style={{ padding: 16, background: "var(--brand-soft)", borderRadius: 6, fontSize: 14, lineHeight: 1.5 }}
+                    style={{ padding: 16, background: "var(--brand-soft)", borderRadius: "var(--r-md)", fontSize: 14, lineHeight: 1.5 }}
                 >
                     {state.message}
                 </p>

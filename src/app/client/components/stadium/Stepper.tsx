@@ -72,7 +72,7 @@ export function Stepper({
                     {value ?? (
                         <>
                             {/* a shape: fonts draw the dash below the middle of the line */}
-                            <span aria-hidden style={{ width: "0.45em", height: 6, borderRadius: 3, background: "currentColor" }} />
+                            <span aria-hidden style={{ width: "0.45em", height: 6, borderRadius: 999, background: "currentColor" }} />
                             <span className="sr-only">{t("notChosen")}</span>
                         </>
                     )}

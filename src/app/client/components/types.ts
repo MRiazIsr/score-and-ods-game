@@ -18,17 +18,3 @@ export interface InputProps {
     onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
     validation?: (value: string) => string;
 }
-
-export interface ButtonProps {
-    buttonText: string,
-    pending: boolean,
-}
-
-export interface CardProps {
-    title?: string,
-    description?: string,
-    children?: React.ReactNode
-    pointer?: true
-    variant?: 'form' | 'competition' | 'default'
-    width?: string
-}

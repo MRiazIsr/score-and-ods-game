@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { SectionHead } from "./SectionHead";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 
 export interface FriendLeague {
     id: string;
@@ -17,7 +18,7 @@ export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
     return (
         <section>
             <SectionHead title={t("sidebar.friendLeagues")} />
-            <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 16px 16px" }}>
+            <div className="card px-4 pb-4 pt-2">
             {leagues.length === 0 ? (
                 <p style={{ fontSize: 14, lineHeight: 1.5, color: "var(--ink2)", marginTop: 8 }}>
                     {t("sidebar.friendLeaguesText")}
@@ -43,23 +44,9 @@ export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
                     ))}
                 </ul>
             )}
-            <Link
-                href="/league/new"
-                className="flex items-center justify-center"
-                style={{
-                    marginTop: 12,
-                    minHeight: 44,
-                    padding: "10px 16px",
-                    fontSize: 14,
-                    fontWeight: 700,
-                    borderRadius: 6,
-                    background: leagues.length ? "transparent" : "var(--brand-fill)",
-                    color: leagues.length ? "var(--brand)" : "var(--on-fill)",
-                    border: `1.5px solid ${leagues.length ? "var(--line)" : "var(--brand-fill)"}`,
-                }}
-            >
+            <ButtonLink href="/league/new" variant={leagues.length ? "outline" : "brand"} className="mt-3 w-full">
                 {t("privateLeague.create")}
-            </Link>
+            </ButtonLink>
             </div>
         </section>
     );
