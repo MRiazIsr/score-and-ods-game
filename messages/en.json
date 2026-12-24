@@ -581,7 +581,7 @@
     "legal": {
         "terms": {
             "title": "Terms of use",
-            "updated": "Updated on December 23, 2026",
+            "updated": "Updated on December 24, 2026",
             "sections": [
                 {
                     "heading": "What this is",
@@ -595,7 +595,7 @@
                     "heading": "Your account",
                     "body": [
                         "One person, one account.",
-                        "All players see your username. It and the names of your leagues must not insult others or pretend to be another person.",
+                        "All players see your username. It, and the names and pictures of your leagues, must not insult others or pretend to be another person.",
                         "You are responsible for keeping your password safe."
                     ]
                 },
@@ -637,7 +637,7 @@
                     "body": [
                         "Your email, for sign-in and password recovery.",
                         "Your username, your tag (if you set one earlier), picks, virtual bets and points.",
-                        "Private leagues: name, creator, members and the date of joining.",
+                        "Private leagues: name, avatar and banner, creator, members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
                         "Telegram channel leagues: the Telegram id and name of everyone who predicts in one.",
                         "Your password only as a hash: we never see the password itself.",
                         "The id of your Google account, if you sign in with Google.",
@@ -648,7 +648,7 @@
                     "heading": "What other players see",
                     "body": [
                         "Your username, tag and points on the leaderboard, and your profit in the table of virtual bets.",
-                        "Members of a private league see each other in its table. Everyone with the invite link sees the name of the league, its creator’s username and the number of members.",
+                        "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members.",
                         "The Telegram name and points of those who play in a Telegram channel, in the table and posts of that channel.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
@@ -668,7 +668,7 @@
                         "Google, if you sign in with Google.",
                         "Resend sends the password recovery emails and receives your email for that.",
                         "Cloudflare carries the traffic of the site.",
-                        "Hetzner hosts the server with the database."
+                        "Hetzner hosts the server with the database and the pictures of private leagues."
                     ]
                 },
                 {
@@ -690,14 +690,19 @@
     "privateLeague": {
         "create": "Create a league",
         "newHeading": "New league",
-        "newText": "Name the league, pick a competition and send your friends the link. Points come from your usual predictions, so there is nothing to enter twice.",
+        "newText": "Name the league, pick the tournaments and send your friends the link. Points come from your usual predictions, so there is nothing to enter twice.",
         "name": "Name",
         "namePlaceholder": "For example, Friday Football",
         "nameHint": "Up to {max} characters. Everyone with the link sees the name.",
-        "competition": "Competition",
+        "tournaments": "Tournaments",
+        "allTournaments": "All tournaments",
+        "saveTournaments": "Save the tournaments",
+        "tournamentsSaved": "Tournaments saved.",
         "members": "{count, plural, one {# member} other {# members}}",
         "back": "← Leagues",
-        "scoringNote": "Only members of the league are in the table. All predictions for this competition count, even those made before joining.",
+        "scoringNote": "Only members of the league are in the table. All predictions count, even those made before joining.",
+        "sumNote": "This is the plain sum over the tournaments.",
+        "sumNoteNhl": "NHL has the most games, so it weighs the most.",
         "inviteHeading": "Invite your friends",
         "inviteText": "Anyone with this link can join. Every member can send it.",
         "inviteLink": "Invite link",
@@ -708,6 +713,16 @@
         "shareText": "Join the prediction league “{name}”",
         "manage": "Manage the league",
         "membership": "Membership",
+        "pictures": "Pictures",
+        "picturesHint": "JPG, PNG or WebP up to 5 MB, cut around the center. Everyone with the invite link can see them.",
+        "avatar": "Avatar",
+        "banner": "Banner",
+        "pictureUpload": "Upload",
+        "pictureReplace": "Replace",
+        "pictureRemove": "Remove",
+        "pictureSaving": "Saving…",
+        "pictureSaved": "Saved.",
+        "pictureRemoved": "Removed.",
         "cancel": "Cancel",
         "remove": "Remove",
         "removeName": "Remove {name}",
@@ -721,12 +736,15 @@
         "leaveQuestion": "Leave the league? You can come back with an invite link.",
         "errors": {
             "name": "Enter a name of 2 to 40 characters",
-            "competition": "Pick a competition",
+            "tournaments": "Pick at least one tournament",
             "tooMany": "You are already in 30 leagues. Leave one of them to join a new one.",
             "full": "This league already has 100 members, so it is full.",
             "notFound": "This link no longer works. Ask for a new one.",
             "notAllowed": "That did not work: the league has changed or you are not allowed to do this. Refresh the page.",
-            "failed": "That did not work. Please try again."
+            "failed": "That did not work. Please try again.",
+            "pictureSize": "The file is larger than 5 MB",
+            "pictureType": "This file does not work. Choose a JPG, PNG or WebP picture.",
+            "tooManyPictures": "Too many uploads. Try again in an hour."
         },
         "invite": {
             "eyebrow": "Invitation",

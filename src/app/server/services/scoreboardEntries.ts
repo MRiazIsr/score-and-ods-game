@@ -9,6 +9,12 @@ export interface ScoreboardRow {
     pointsAwarded: number | null;
 }
 
+const bestFirst = (a: ScoreBoardEntry, b: ScoreBoardEntry) =>
+    b.points - a.points ||
+    b.predictedCount - a.predictedCount ||
+    b.predictedDifference - a.predictedDifference ||
+    b.predictedOutcome - a.predictedOutcome;
+
 /** One table row per player, best first. Players without predictions are listed with zeros. */
 export function scoreboardEntries(
     rows: ScoreboardRow[],
@@ -30,11 +36,22 @@ export function scoreboardEntries(
         // Prefer cached points; fall back to live calc if null.
         entry.points += row.pointsAwarded ?? points;
     }
-    return [...entries.values()].sort(
-        (a, b) =>
-            b.points - a.points ||
-            b.predictedCount - a.predictedCount ||
-            b.predictedDifference - a.predictedDifference ||
-            b.predictedOutcome - a.predictedOutcome,
-    );
+    return [...entries.values()].sort(bestFirst);
+}
+
+/** One table out of several: each player once, with the sums. */
+export function sumEntries(boards: ScoreBoardEntry[][]): ScoreBoardEntry[] {
+    const sums = new Map<string, ScoreBoardEntry>();
+    for (const entry of boards.flat()) {
+        const sum = sums.get(entry.userId);
+        if (!sum) {
+            sums.set(entry.userId, { ...entry });
+            continue;
+        }
+        sum.points += entry.points;
+        sum.predictedCount += entry.predictedCount;
+        sum.predictedDifference += entry.predictedDifference;
+        sum.predictedOutcome += entry.predictedOutcome;
+    }
+    return [...sums.values()].sort(bestFirst);
 }

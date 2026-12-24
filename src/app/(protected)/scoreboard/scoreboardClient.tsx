@@ -52,7 +52,7 @@ export default function ScoreBoardClient({
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
-            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t("scoreboard.subheading")}>
+            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t("scoreboard.subheading")} league={competitions.find((c) => c.id === selectedCompetitionId)}>
                 <PeriodToggle value={timeFilter} onChange={setTimeFilter} />
                 <CompetitionDropdown
                     competitions={competitions}

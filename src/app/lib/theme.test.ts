@@ -29,7 +29,7 @@ const TEXT: [string, string[]][] = [
     ["--brand", ["--paper", "--card", "--brand-soft"]],
     ["--brand-ink", ["--paper", "--card"]],
     ["--headline-red", ["--paper"]],
-    ["--on-fill", ["--brand-fill", "--red-fill", "--dark-fill", "--busy-fill"]],
+    ["--on-fill", ["--brand-fill", "--red-fill", "--dark-fill", "--busy-fill", "--logo-fill", "--logo-football"]],
     ["--plate-ink", ["--plate", "--plate-raised"]],
     ["--chip-ink", ["--line-soft"]],
     ["--live-ink", ["--live-soft", "--live-wash"]],
@@ -38,7 +38,26 @@ const TEXT: [string, string[]][] = [
     ["--success", ["--card", "--paper"]],
 ];
 
-for (const [name, tokens] of [["light", light], ["dark", dark]] as const) {
+/** The league palettes are laid over the theme. */
+const LEAGUES = ["PL", "CL", "NHL"];
+const themes: [string, Record<string, string>][] = [
+    ["light", light],
+    ["dark", dark],
+    ...LEAGUES.flatMap((code): [string, Record<string, string>][] => {
+        const own = block(`:root:has([data-league="${code}"])`);
+        const ownDark = block(`:root[data-theme="dark"]:has([data-league="${code}"])`);
+        return [[`${code} light`, { ...light, ...own }], [`${code} dark`, { ...dark, ...own, ...ownDark }]];
+    }),
+];
+
+test("the dark palette of a league sets every color of its light one", () => {
+    for (const code of LEAGUES) {
+        const colors = Object.keys(block(`:root:has([data-league="${code}"])`)).filter((k) => !k.startsWith("--r-"));
+        expect(Object.keys(block(`:root[data-theme="dark"]:has([data-league="${code}"])`))).toEqual(expect.arrayContaining(colors));
+    }
+});
+
+for (const [name, tokens] of themes) {
     test(`text can be read in the ${name} theme`, () => {
         const weak = TEXT.flatMap(([fg, backgrounds]) =>
             backgrounds

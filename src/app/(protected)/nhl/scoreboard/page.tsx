@@ -5,18 +5,9 @@ import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { pageTitle } from "@/app/lib/pageTitle";
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
-import { userRepository } from "@/app/server/db/repositories/userRepository";
-import { mondayOf, nhlToday } from "@/app/server/services/nhlWeek";
-import { scoreboardEntries, type ScoreboardRow } from "@/app/server/services/scoreboardEntries";
+import { nhlEntries } from "@/app/server/services/leagueBoard";
 
 export const generateMetadata = pageTitle("nhl.tableTitle");
-
-async function rowsOf(season: number, thisWeek: boolean): Promise<ScoreboardRow[]> {
-    if (!thisWeek) return nhlRepository.scoreboardRows(season);
-    const monday = mondayOf(nhlToday());
-    const week = (await nhlRepository.weeks(season)).find((w) => w.start === monday);
-    return week ? nhlRepository.scoreboardRows(season, week.week) : []; // no games this week
-}
 
 export default async function NhlScoreboardPage({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
     const session = await requireUser();
@@ -24,7 +15,7 @@ export default async function NhlScoreboardPage({ searchParams }: { searchParams
     if (season === null) return <EmptyState text={t("nhl.noGames")} />;
 
     const thisWeek = period === "week";
-    const [rows, users] = await Promise.all([rowsOf(season, thisWeek), userRepository.findAllForLeaderboard(undefined, { siteOnly: true })]);
+    const entries = await nhlEntries(thisWeek ? "week" : "season");
 
     return (
         <section style={{ display: "grid", gap: 20 }}>
@@ -35,7 +26,7 @@ export default async function NhlScoreboardPage({ searchParams }: { searchParams
                     { href: "/nhl/scoreboard", label: t("time.season"), active: !thisWeek },
                 ]}
             />
-            <ScoreBoardTable data={{ entries: scoreboardEntries(rows, users) }} currentUserId={session.user.userId} />
+            <ScoreBoardTable data={{ entries }} currentUserId={session.user.userId} />
         </section>
     );
 }

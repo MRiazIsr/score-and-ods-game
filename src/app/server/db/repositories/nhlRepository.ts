@@ -103,11 +103,12 @@ export const nhlRepository = {
         return "saved";
     },
 
-    /** Predictions of finished games: of one week, or of the whole season. */
-    async scoreboardRows(season: number, week?: number): Promise<ScoreboardRow[]> {
+    /** Predictions of finished games. Without `season` covers every season, without `userIds` every player. */
+    async scoreboardRows({ season, week, userIds }: { season?: number; week?: number; userIds?: string[] }): Promise<ScoreboardRow[]> {
         const rows = await prisma.nhlPrediction.findMany({
             where: {
                 game: { season, week, status: "FINISHED", homeScoreReg: { not: null }, awayScoreReg: { not: null } },
+                userId: userIds && { in: userIds },
                 user: { isBanned: false, isDeleted: false, ...siteAccountWhere },
             },
             include: { game: { select: { homeScoreReg: true, awayScoreReg: true } } },

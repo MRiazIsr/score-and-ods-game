@@ -1,18 +1,28 @@
 import type { CSSProperties } from "react";
 
+/** The mark is the middle of a playing field: grass for football, ice with its red line for hockey. */
+const TONES = {
+    brand: { fill: "var(--logo-fill)", lines: "var(--on-fill)" },
+    football: { fill: "var(--logo-football)", lines: "var(--on-fill)" },
+    hockey: { fill: "#FFFFFF", lines: "var(--logo-fill)" },
+    ink: { fill: "var(--dark-fill)", lines: "var(--on-fill)" },
+};
+
 interface LogoProps {
     size?: number;
     label?: string;
-    tone?: "brand" | "ink";
+    /** `brand` is the original, for the pages before the sign-in. */
+    tone?: keyof typeof TONES;
 }
 
 export function AppLogo({ size = 28, label = "Pick The Score", tone = "brand" }: LogoProps) {
-    const fill = tone === "brand" ? "var(--red-fill)" : "var(--dark-fill)";
+    const { fill, lines } = TONES[tone];
     const markStyle: CSSProperties = {
         width: size,
         height: size,
         borderRadius: size / 2,
         background: fill,
+        boxShadow: tone === "hockey" ? `inset 0 0 0 1.5px ${lines}` : undefined, // ice on a white header
         position: "relative",
         overflow: "hidden",
         flexShrink: 0,
@@ -25,7 +35,7 @@ export function AppLogo({ size = 28, label = "Pick The Score", tone = "brand" }:
                         position: "absolute",
                         inset: size * 0.21,
                         borderRadius: size * 0.28,
-                        border: "1.5px solid var(--on-fill)",
+                        border: `1.5px solid ${lines}`,
                     }}
                 />
                 <span
@@ -35,7 +45,7 @@ export function AppLogo({ size = 28, label = "Pick The Score", tone = "brand" }:
                         top: 0,
                         bottom: 0,
                         width: 1.5,
-                        background: "var(--on-fill)",
+                        background: lines,
                         transform: "translateX(-50%)",
                     }}
                 />

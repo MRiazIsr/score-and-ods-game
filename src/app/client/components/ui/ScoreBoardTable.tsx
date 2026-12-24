@@ -1,18 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { initials } from "@/app/client/lib/initials";
 import type { ScoreBoardData, ScoreBoardEntry } from "@/app/server/modules/competitions/types";
 
 interface ScoreBoardTableProps {
     data: Pick<ScoreBoardData, "entries">;
     currentUserId?: string;
-}
-
-function avatarLabel(name: string) {
-    const parts = name.replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return "??";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 function displayName(entry: { tag: string | null; userName: string }): string {
@@ -82,7 +76,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         fontSize: 14,
                                     }}
                                 >
-                                    {avatarLabel(displayName(p))}
+                                    {initials(displayName(p))}
                                 </div>
                                 <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
                                     {displayName(p)}
@@ -179,7 +173,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                             fontFamily: "var(--font-display), Inter, sans-serif",
                                         }}
                                     >
-                                        {avatarLabel(displayName(entry))}
+                                        {initials(displayName(entry))}
                                     </span>
                                     <div>
                                         <div style={{ fontWeight: isMe ? 700 : 600 }}>
@@ -264,7 +258,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                                 fontFamily: "var(--font-display), Inter, sans-serif",
                                             }}
                                         >
-                                            {avatarLabel(displayName(entry))}
+                                            {initials(displayName(entry))}
                                         </span>
                                         <span style={{ fontSize: 14, fontWeight: isMe ? 700 : 600, color: isMe ? "var(--brand)" : "var(--ink)" }}>
                                             {displayName(entry)}

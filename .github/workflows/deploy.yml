@@ -98,6 +98,10 @@ jobs:
           # Not secrets; the username and the short name of the bot's mini app.
           TELEGRAM_BOT_USERNAME: ${{ vars.TELEGRAM_BOT_USERNAME }}
           TELEGRAM_APP_NAME: ${{ vars.TELEGRAM_APP_NAME }}
+          # Pictures of private leagues. Endpoint and region have defaults in docker-compose.yml.
+          STORAGE_ACCESS_KEY: ${{ secrets.HETZNER_OBJECT_STORAGE_ACCESS_KEY }}
+          STORAGE_SECRET_KEY: ${{ secrets.HETZNER_OBJECT_STORAGE_SECRET_KEY }}
+          STORAGE_BUCKET: ${{ vars.HETZNER_OBJECT_STORAGE_BUCKET_AVATARS }}
           # Not a secret; empty keeps the default from docker-compose.yml.
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           # Public origin, not a secret — prefer a repo variable, but fall back to a
@@ -119,6 +123,8 @@ jobs:
                RESEND_API_KEY='${RESEND_API_KEY}' MAIL_FROM='${MAIL_FROM}' \
                TELEGRAM_BOT_TOKEN='${TELEGRAM_BOT_TOKEN}' TELEGRAM_WEBHOOK_SECRET='${TELEGRAM_WEBHOOK_SECRET}' \
                TELEGRAM_BOT_USERNAME='${TELEGRAM_BOT_USERNAME}' TELEGRAM_APP_NAME='${TELEGRAM_APP_NAME}' \
+               STORAGE_ACCESS_KEY='${STORAGE_ACCESS_KEY}' STORAGE_SECRET_KEY='${STORAGE_SECRET_KEY}' \
+               STORAGE_BUCKET='${STORAGE_BUCKET}' \
                bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/pckthscr
@@ -141,7 +147,7 @@ jobs:
           mv .env.tmp .env
           chmod 600 .env
 
-          # 2b. Sync OAuth, odds, mail and Telegram runtime settings into .env (idempotent upsert).
+          # 2b. Sync OAuth, odds, mail, Telegram and storage runtime settings into .env (idempotent upsert).
           # Empty values are skipped so we never blank an existing entry by accident.
           for kv in \
             "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" \
@@ -154,7 +160,10 @@ jobs:
             "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}" \
             "TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET}" \
             "TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}" \
-            "TELEGRAM_APP_NAME=${TELEGRAM_APP_NAME}"; do
+            "TELEGRAM_APP_NAME=${TELEGRAM_APP_NAME}" \
+            "HETZNER_OBJECT_STORAGE_ACCESS_KEY=${STORAGE_ACCESS_KEY}" \
+            "HETZNER_OBJECT_STORAGE_SECRET_KEY=${STORAGE_SECRET_KEY}" \
+            "HETZNER_OBJECT_STORAGE_BUCKET_AVATARS=${STORAGE_BUCKET}"; do
               key="${kv%%=*}"
               value="${kv#*=}"
               [ -z "${value}" ] && continue

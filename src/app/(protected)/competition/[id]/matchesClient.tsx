@@ -1,7 +1,6 @@
 "use client";
 
 import { Competition, Match, MatchdayTab, tabKey } from "@/app/server/modules/competitions/types";
-import Image from "next/image";
 import { useState, useEffect, useCallback, useTransition, useRef, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { getCompetitionMatches } from "@/app/actions/matches";
@@ -143,24 +142,7 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
             <PageHead
                 eyebrow={t("competition.matchPredictionLabel", { code: competition.code || competition.type })}
                 title={competition.name}
-                media={
-                    <div
-                        className="flex items-center justify-center w-[52px] h-[52px] sm:w-[68px] sm:h-[68px] flex-shrink-0"
-                        style={{
-                            background: "var(--plate-raised)",
-                            border: "1px solid var(--line)",
-                            borderRadius: "var(--r-lg)",
-                        }}
-                    >
-                        <Image
-                            src={competition.emblem}
-                            alt=""
-                            width={48}
-                            height={48}
-                            className="object-contain w-auto h-9 sm:h-12"
-                        />
-                    </div>
-                }
+                league={competition}
             >
                 {headerChip && <Chip tone="brand">{headerChip}</Chip>}
                 <Chip>{t("competition.lockInReminder")}</Chip>

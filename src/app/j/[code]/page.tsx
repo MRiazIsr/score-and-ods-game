@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/app/actions/auth";
 import { withNext } from "@/app/lib/auth/nextPath";
-import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
+import { privateLeagueRepository, type LeagueInvite } from "@/app/server/db/repositories/privateLeagueRepository";
+import { TOURNAMENTS, tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { previewMetadata, tShare } from "@/app/server/services/matchShare";
 import InviteClient from "./InviteClient";
 
@@ -13,13 +14,16 @@ const findInvite = cache(async (code: string) =>
     /^[a-z0-9]{10}$/.test(code) ? privateLeagueRepository.findByInviteCode(code) : null,
 );
 
+const codesOf = (league: LeagueInvite) => tournamentCodes(league.tournaments.map((x) => x.code));
+
 /** Whoever has the link sees this, and so do the messengers that make a preview of it. */
 export async function generateMetadata({ params }: InviteParams): Promise<Metadata> {
     const league = await findInvite((await params).code);
     const robots = { index: false };
     if (!league) return { robots };
+    const tournaments = codesOf(league);
     const title = tShare("inviteTitle", { name: league.name });
-    const text = tShare("inviteText", { owner: league.owner.username, competition: league.competition.name });
+    const text = tShare("inviteText", { owner: league.owner.username, count: tournaments.length, tournaments: tournaments.map((code) => TOURNAMENTS[code].name).join(", ") });
     return { ...previewMetadata(title, text, "/og/default.png"), title, description: text, robots };
 }
 
@@ -41,7 +45,9 @@ export default async function InvitePage({ params }: InviteParams) {
             league={
                 league && {
                     name: league.name,
-                    competition: league.competition.name,
+                    tournaments: codesOf(league),
+                    avatar: league.avatarKey,
+                    banner: league.bannerKey,
                     owner: league.owner.username,
                     members: league._count.members,
                 }

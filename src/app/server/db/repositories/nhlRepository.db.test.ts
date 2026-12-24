@@ -149,7 +149,7 @@ describe.skipIf(!url)("nhlRepository", async () => {
         await save([game(1)]);
         for (const u of [email, google, telegram, both]) await nhl.savePrediction(u, 1, 3, 2, NOW);
         await save([game(1, overtime(4, 3))]);
-        expect((await nhl.scoreboardRows(SEASON)).map((r) => r.userId).sort()).toEqual([email, google, both].sort());
+        expect((await nhl.scoreboardRows({ season: SEASON })).map((r) => r.userId).sort()).toEqual([email, google, both].sort());
 
         // A football prediction is what would list an account without a chosen username.
         await db.user.update({ where: { id: telegram }, data: { usernameChosenAt: null } });
@@ -194,8 +194,10 @@ describe.skipIf(!url)("nhlRepository", async () => {
         for (const id of [1, 2, 3, 4]) for (const u of [user, banned, deleted]) await nhl.savePrediction(u, id, id, 0, NOW);
         await save([game(1, overtime(4, 3)), game(2, { week: 12, ...overtime(2, 1) }), game(4, { season: 20252026, ...overtime(2, 1) })]);
         const row = (home: number, reg: number) => ({ userId: user, predicted: { home, away: 0 }, actual: { home: reg, away: reg }, pointsAwarded: null });
-        expect(await nhl.scoreboardRows(SEASON)).toEqual(expect.arrayContaining([row(1, 3), row(2, 1)]));
-        expect(await nhl.scoreboardRows(SEASON)).toHaveLength(2);
-        expect(await nhl.scoreboardRows(SEASON, 13)).toEqual([row(1, 3)]);
+        expect(await nhl.scoreboardRows({ season: SEASON })).toEqual(expect.arrayContaining([row(1, 3), row(2, 1)]));
+        expect(await nhl.scoreboardRows({ season: SEASON })).toHaveLength(2);
+        expect(await nhl.scoreboardRows({ season: SEASON, week: 13 })).toEqual([row(1, 3)]);
+        expect(await nhl.scoreboardRows({})).toHaveLength(3); // every season
+        expect(await nhl.scoreboardRows({ userIds: [banned] })).toEqual([]);
     });
 });

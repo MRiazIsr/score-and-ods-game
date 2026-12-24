@@ -9,18 +9,29 @@ import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
-import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
+import { removePicture } from "@/app/server/services/pictureStorage";
+import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 export interface CreateLeagueState {
     message?: string;
     nameError?: string;
     name?: string;
+    /** What was ticked, so that an error does not lose it. */
+    tournaments?: TournamentCode[];
 }
 
 /** What a league button got back. A success either leaves the page or refreshes it. */
 export type LeagueActionState = { message: string } | null;
 
 const Id = z.guid();
+
+/** Any path empties the pages kept in the browser, so the preloaded lists of leagues are read again. */
+const refresh = () => revalidatePath("/league/[id]", "page");
+
+function toLeague(id: string): never {
+    refresh();
+    redirect(`/league/${id}`);
+}
 
 export async function createLeague(_: CreateLeagueState, formData: FormData): Promise<CreateLeagueState> {
     const t = await getTranslations("privateLeague.errors");
@@ -29,19 +40,19 @@ export async function createLeague(_: CreateLeagueState, formData: FormData): Pr
 
     const raw = formData.get("name")?.toString() ?? "";
     const name = cleanLeagueName(raw);
-    if (!name) return { nameError: t("name"), name: raw };
-    const competitionId = Number(formData.get("competition"));
-    if (!CompetitionsEntity.competitionsIdArray.includes(competitionId)) return { message: t("competition"), name: raw };
+    const tournaments = tournamentCodes(formData.getAll("tournaments"));
+    if (!name) return { nameError: t("name"), name: raw, tournaments };
+    if (tournaments.length === 0) return { message: t("tournaments"), name: raw, tournaments };
 
     let league: { id: string } | null;
     try {
-        league = await privateLeagueRepository.create(userId, name, competitionId);
+        league = await privateLeagueRepository.create(userId, name, tournaments);
     } catch (err) {
-        logError("actions/leagues.createLeague", err, { userId, competitionId });
-        return { message: t("failed"), name: raw };
+        logError("actions/leagues.createLeague", err, { userId });
+        return { message: t("failed"), name: raw, tournaments };
     }
-    if (!league) return { message: t("tooMany"), name: raw };
-    redirect(`/league/${league.id}`);
+    if (!league) return { message: t("tooMany"), name: raw, tournaments };
+    toLeague(league.id);
 }
 
 export async function joinLeague(code: string): Promise<LeagueActionState> {
@@ -57,7 +68,7 @@ export async function joinLeague(code: string): Promise<LeagueActionState> {
         return { message: t("failed") };
     }
     if (!result.ok) return { message: t(result.reason) };
-    redirect(`/league/${result.leagueId}`);
+    toLeague(result.leagueId);
 }
 
 /** Runs a change to a league. `change` returns false when the player may not do it. */
@@ -80,15 +91,26 @@ async function changeLeague(
     return null;
 }
 
-const refresh = () => revalidatePath("/league/[id]", "page");
-const toLeagues = () => redirect("/leagues");
+const toLeagues = () => {
+    refresh();
+    redirect("/leagues");
+};
 
 export async function leaveLeague(id: string): Promise<LeagueActionState> {
     return changeLeague("leaveLeague", [id], (me) => privateLeagueRepository.leave(id, me), toLeagues);
 }
 
 export async function deleteLeague(id: string): Promise<LeagueActionState> {
-    return changeLeague("deleteLeague", [id], (me) => privateLeagueRepository.delete(id, me), toLeagues);
+    return changeLeague(
+        "deleteLeague",
+        [id],
+        async (me) => {
+            const pictures = await privateLeagueRepository.delete(id, me);
+            await Promise.all((pictures ?? []).map(removePicture));
+            return pictures !== null;
+        },
+        toLeagues,
+    );
 }
 
 export async function removeLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
@@ -97,4 +119,10 @@ export async function removeLeagueMember(id: string, userId: string): Promise<Le
 
 export async function replaceLeagueInvite(id: string): Promise<LeagueActionState> {
     return changeLeague("replaceLeagueInvite", [id], (me) => privateLeagueRepository.replaceInvite(id, me), refresh);
+}
+
+export async function setLeagueTournaments(id: string, codes: string[]): Promise<LeagueActionState> {
+    const tournaments = tournamentCodes(Array.isArray(codes) ? codes : []);
+    if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
+    return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), refresh);
 }

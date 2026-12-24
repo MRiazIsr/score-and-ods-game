@@ -1,57 +1,92 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite } from "@/app/actions/leagues";
+import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, setLeagueTournaments } from "@/app/actions/leagues";
 import { InviteBox } from "@/app/client/components/leagues/InviteBox";
+import { isFocusLost } from "@/app/client/lib/focus";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
-import type { ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
-import { PageHead } from "@/app/client/components/ui/PageHead";
+import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
+import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
+import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
+import { Button } from "@/app/client/components/ui/Button";
+import { Segmented } from "@/app/client/components/ui/Segmented";
+import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface LeagueClientProps {
-    league: { id: string; name: string; competition: string; ownerId: string; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; members: { id: string; name: string }[] };
     inviteUrl: string;
-    board: ScoreBoardData;
+    entries: ScoreBoardEntry[];
+    /** The tournament of the table, or the sum of all. */
+    shown: TournamentCode | "all";
     period: ScoreBoardPeriod;
+    /** The storage for pictures is set up. */
+    canUpload: boolean;
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, board, period, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, shown, period, canUpload, me }: LeagueClientProps) {
     const t = useTranslations("privateLeague");
     const router = useRouter();
     const [loading, start] = useTransition();
-    const [shownPeriod, setShownPeriod] = useOptimistic(period);
+    const [view, setView] = useOptimistic({ period, shown });
     const isOwner = league.ownerId === me;
 
-    const changePeriod = (next: ScoreBoardPeriod) =>
+    const change = (part: Partial<typeof view>) =>
         start(() => {
-            setShownPeriod(next);
-            router.replace(next === "season" ? `/league/${league.id}` : `/league/${league.id}?period=${next}`, { scroll: false });
+            const next = { ...view, ...part };
+            setView(next);
+            const query = new URLSearchParams();
+            if (next.shown !== "all") query.set("tournament", next.shown);
+            if (next.period !== "season") query.set("period", next.period);
+            router.replace(`/league/${league.id}${query.size ? `?${query}` : ""}`, { scroll: false });
         });
 
     return (
-        <div className="mx-auto grid w-full max-w-[1080px] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
-            <PageHead
+        // One tournament puts the page into its colors, the sum of all is neutral.
+        <div
+            data-league={view.shown === "all" ? undefined : view.shown}
+            className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8"
+        >
+            <LeagueBand
+                heading="h1"
                 eyebrow={
                     <Link href="/leagues" className="tap text-ink2 hover:text-ink" style={{ fontSize: 13, fontWeight: 600 }}>
                         {t("back")}
                     </Link>
                 }
-                title={league.name}
-                text={`${league.competition} · ${t("members", { count: league.members.length })}`}
-            >
-                <PeriodToggle value={shownPeriod} onChange={changePeriod} />
-            </PageHead>
+                name={league.name}
+                text={t("members", { count: league.members.length })}
+                tournaments={league.tournaments}
+                avatar={league.avatar}
+                banner={league.banner}
+            />
+            <div className="flex flex-wrap items-center gap-3">
+                {league.tournaments.length > 1 && (
+                    <Segmented
+                        ariaLabel={t("tournaments")}
+                        value={view.shown}
+                        onChange={(id) => change({ shown: id })}
+                        options={[{ id: "all" as const, label: t("allTournaments") }, ...league.tournaments.map((code) => ({ id: code, label: TOURNAMENTS[code].name }))]}
+                    />
+                )}
+                <PeriodToggle value={view.period} onChange={(id) => change({ period: id })} />
+            </div>
 
             {league.members.length === 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
 
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
-                <ScoreBoardTable data={board} currentUserId={me} />
-                <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>{t("scoringNote")}</p>
+                <ScoreBoardTable data={{ entries }} currentUserId={me} />
+                <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
+                    {t("scoringNote")}
+                    {view.shown === "all" && ` ${t("sumNote")}`}
+                    {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
+                </p>
             </div>
 
             {league.members.length > 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
@@ -62,6 +97,8 @@ export default function LeagueClient({ league, inviteUrl, board, period, me }: L
                 </h2>
                 {isOwner ? (
                     <div className="grid gap-4" style={{ marginTop: 12 }}>
+                        {canUpload && <LeaguePictures leagueId={league.id} has={{ avatar: league.avatar !== null, banner: league.banner !== null }} />}
+                        <TournamentForm leagueId={league.id} tournaments={league.tournaments} />
                         {league.members.length > 1 && (
                             <ul>
                                 {league.members.filter((m) => m.id !== me).map((m, i) => (
@@ -109,5 +146,35 @@ export default function LeagueClient({ league, inviteUrl, board, period, me }: L
                 )}
             </section>
         </div>
+    );
+}
+
+function TournamentForm({ leagueId, tournaments }: { leagueId: string; tournaments: TournamentCode[] }) {
+    const t = useTranslations("privateLeague");
+    const [pending, start] = useTransition();
+    const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+    const saveRef = useRef<HTMLButtonElement>(null);
+    // The button is disabled while saving, which drops the focus.
+    useEffect(() => {
+        if (result && !pending && isFocusLost()) saveRef.current?.focus();
+    }, [result, pending]);
+    return (
+        <form
+            onChange={() => setResult(null)}
+            onSubmit={(e) => {
+                e.preventDefault(); // not a form action: React would untick the boxes after an error
+                const codes = new FormData(e.currentTarget).getAll("tournaments").map(String);
+                start(async () => {
+                    const error = await setLeagueTournaments(leagueId, codes);
+                    setResult(error ? { ok: false, text: error.message } : { ok: true, text: t("tournamentsSaved") });
+                });
+            }}
+        >
+            <TournamentPicker ticked={tournaments} />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button ref={saveRef} type="submit" size="sm" variant="brand" pending={pending}>{t("saveTournaments")}</Button>
+                <span role="status" style={{ fontSize: 13, color: result?.ok ? "var(--win-ink)" : "var(--loss-ink)" }}>{result?.text}</span>
+            </div>
+        </form>
     );
 }

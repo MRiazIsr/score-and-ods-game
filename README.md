@@ -42,7 +42,7 @@ See `.env.example` for the authoritative list. Summary:
 | `APP_ORIGIN` | Public origin, the only host OAuth redirects may go to |
 | `RESEND_API_KEY`, `MAIL_FROM` | Password recovery letters through Resend; without them "Forgot password?" is hidden |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth |
-| `HETZNER_OBJECT_STORAGE_*` | Reserved: nothing reads it yet, backups stay on the server's disk |
+| `HETZNER_OBJECT_STORAGE_*` | Private bucket for the banners and avatars of private leagues; without all of them uploading is hidden. Backups do not use it, they stay on the server's disk |
 | `BACKUP_AGE_PUBLIC_KEY` | age public key used to encrypt DB dumps |
 
 Google is optional locally: without its variables the button leads back to the sign-in page with a message.

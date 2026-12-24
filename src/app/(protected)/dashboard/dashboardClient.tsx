@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { DashboardFeed, UserStats } from "@/app/server/services/auth/DashboardService";
@@ -28,16 +27,14 @@ export default function DashboardClient({ feed, stats, friendLeagues, channels }
 
     // The queue is fixed on arrival, so the match just predicted stays in place (with its
     // confirmation) until the player moves on, although the refreshed feed drops it from the open ones.
-    const router = useRouter();
     const [queue] = useState(() => upcoming.filter((m) => isPredictionOpen(m) && !m.predictedScore?.isPredicted));
     const [savedIds, setSavedIds] = useState<number[]>([]);
     const [currentId, setCurrentId] = useState(queue[0]?.id);
     const onSaved = useCallback(
         (id: number) => {
             setSavedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
-            router.refresh();
         },
-        [router],
+        [],
     );
     const current = queue.find((m) => m.id === currentId);
     const left = queue.filter((m) => !savedIds.includes(m.id));
