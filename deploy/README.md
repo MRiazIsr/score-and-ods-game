@@ -38,6 +38,15 @@ Already done via SSH bootstrap:
 
 Subsequent deploys are fully automatic via GitHub Actions.
 
+## Pictures of private leagues (once)
+
+1. Hetzner Console → the project → Object Storage → Create Bucket: location **Nuremberg (nbg1)**, visibility **private**. The name must be unique across all of Hetzner. Object Storage is paid.
+2. The same project → Security → S3 Credentials → Generate credentials. The secret key is shown only once. The pair opens every bucket of the project, so a project of its own is the safest.
+3. GitHub → Settings → Secrets and variables → Actions: secrets `HETZNER_OBJECT_STORAGE_ACCESS_KEY` and `HETZNER_OBJECT_STORAGE_SECRET_KEY`, variable `HETZNER_OBJECT_STORAGE_BUCKET_AVATARS` with the name of the bucket.
+4. Run the deploy workflow again. "Pictures" appears in "Manage the league". For another location set `HETZNER_OBJECT_STORAGE_ENDPOINT` and `HETZNER_OBJECT_STORAGE_REGION` in `/opt/pckthscr/.env`.
+
+An offensive picture: `UPDATE private_leagues SET avatar_key = NULL, banner_key = NULL WHERE id = '...';` It can stay in caches for a day.
+
 ## Regular operations
 
 - **View app logs**: `docker compose -f /opt/pckthscr/docker-compose.yml logs -f app`

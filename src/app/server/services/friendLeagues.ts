@@ -11,6 +11,7 @@ export async function getFriendLeagues(userId: string): Promise<FriendLeague[]> 
             id: l.id,
             name: l.name,
             tournaments: tournamentCodes(l.tournaments.map((x) => x.code)),
+            avatar: l.avatarKey,
             members: l._count.members,
         }));
     } catch (err) {

@@ -12,22 +12,25 @@ import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
+import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { Button } from "@/app/client/components/ui/Button";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; ownerId: string; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
     /** The tournament of the table, or the sum of all. */
     shown: TournamentCode | "all";
     period: ScoreBoardPeriod;
+    /** The storage for pictures is set up. */
+    canUpload: boolean;
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, shown, period, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, shown, period, canUpload, me }: LeagueClientProps) {
     const t = useTranslations("privateLeague");
     const router = useRouter();
     const [loading, start] = useTransition();
@@ -60,6 +63,8 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
                 name={league.name}
                 text={t("members", { count: league.members.length })}
                 tournaments={league.tournaments}
+                avatar={league.avatar}
+                banner={league.banner}
             />
             <div className="flex flex-wrap items-center gap-3">
                 {league.tournaments.length > 1 && (
@@ -92,6 +97,7 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
                 </h2>
                 {isOwner ? (
                     <div className="grid gap-4" style={{ marginTop: 12 }}>
+                        {canUpload && <LeaguePictures leagueId={league.id} has={{ avatar: league.avatar !== null, banner: league.banner !== null }} />}
                         <TournamentForm leagueId={league.id} tournaments={league.tournaments} />
                         {league.members.length > 1 && (
                             <ul>

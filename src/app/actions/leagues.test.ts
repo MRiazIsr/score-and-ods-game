@@ -2,16 +2,19 @@ import { beforeEach, expect, mock, test } from "bun:test";
 
 let session: unknown;
 const create = mock(async (..._args: unknown[]) => ({ id: "l1" }));
+const removeLeague = mock(async (..._args: unknown[]): Promise<string[] | null> => ["a.webp", "b.webp"]);
+const removePicture = mock(async (_key: string) => {});
 const setTournaments = mock(async (..._args: unknown[]) => true);
 const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments } }));
+mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague } }));
+mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 mock.module("next/cache", () => ({ revalidatePath: () => {} }));
 mock.module("next/navigation", () => ({ redirect }));
-const { createLeague, setLeagueTournaments } = await import("./leagues");
+const { createLeague, deleteLeague, setLeagueTournaments } = await import("./leagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const submit = (...codes: string[]) => {
@@ -25,6 +28,7 @@ beforeEach(() => {
     session = { isLoggedIn: true, user: { userId: "u1" } };
     create.mockClear();
     setTournaments.mockClear();
+    removePicture.mockClear();
 });
 
 test("a new league gets the ticked tournaments", async () => {
@@ -58,4 +62,13 @@ test("changing to nothing, or by somebody else, is refused", async () => {
     expect(await setLeagueTournaments(ID, ["PL"])).toEqual({ message: "notAllowed" });
     session = { isLoggedIn: false };
     await expect(setLeagueTournaments(ID, ["PL"])).rejects.toThrow("redirect /login");
+});
+
+test("a deleted league takes its pictures along, a refused deletion does not", async () => {
+    await expect(deleteLeague(ID)).rejects.toThrow("redirect /leagues");
+    expect(removePicture.mock.calls.map(([key]) => key)).toEqual(["a.webp", "b.webp"]);
+    removePicture.mockClear();
+    removeLeague.mockImplementationOnce(async () => null);
+    expect(await deleteLeague(ID)).toEqual({ message: "notAllowed" });
+    expect(removePicture).not.toHaveBeenCalled();
 });

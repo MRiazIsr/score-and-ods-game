@@ -711,6 +711,16 @@
         "shareText": "Join the prediction league “{name}”",
         "manage": "Manage the league",
         "membership": "Membership",
+        "pictures": "Pictures",
+        "picturesHint": "JPG, PNG or WebP up to 5 MB, cut around the center. Everyone with the invite link can see them.",
+        "avatar": "Avatar",
+        "banner": "Banner",
+        "pictureUpload": "Upload",
+        "pictureReplace": "Replace",
+        "pictureRemove": "Remove",
+        "pictureSaving": "Saving…",
+        "pictureSaved": "Saved.",
+        "pictureRemoved": "Removed.",
         "cancel": "Cancel",
         "remove": "Remove",
         "removeName": "Remove {name}",
@@ -729,7 +739,10 @@
             "full": "This league already has 100 members, so it is full.",
             "notFound": "This link no longer works. Ask for a new one.",
             "notAllowed": "That did not work: the league has changed or you are not allowed to do this. Refresh the page.",
-            "failed": "That did not work. Please try again."
+            "failed": "That did not work. Please try again.",
+            "pictureSize": "The file is larger than 5 MB",
+            "pictureType": "This file does not work. Choose a JPG, PNG or WebP picture.",
+            "tooManyPictures": "Too many uploads. Try again in an hour."
         },
         "invite": {
             "eyebrow": "Invitation",

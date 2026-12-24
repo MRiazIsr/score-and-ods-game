@@ -7,6 +7,7 @@ import { publicUrl } from "@/app/lib/oauth/url";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
+import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
 import LeagueClient from "./LeagueClient";
 
@@ -41,12 +42,15 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 id: league.id,
                 name: league.name,
                 tournaments,
+                avatar: league.avatarKey,
+                banner: league.bannerKey,
                 ownerId: league.ownerId,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
             entries={entries}
             shown={shown}
+            canUpload={isPictureStorageConfigured()}
             period={period}
             me={me}
         />

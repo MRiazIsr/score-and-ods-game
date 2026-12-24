@@ -9,6 +9,7 @@ import { withNext } from "@/app/lib/auth/nextPath";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
+import { removePicture } from "@/app/server/services/pictureStorage";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 export interface CreateLeagueState {
@@ -96,7 +97,16 @@ export async function leaveLeague(id: string): Promise<LeagueActionState> {
 }
 
 export async function deleteLeague(id: string): Promise<LeagueActionState> {
-    return changeLeague("deleteLeague", [id], (me) => privateLeagueRepository.delete(id, me), toLeagues);
+    return changeLeague(
+        "deleteLeague",
+        [id],
+        async (me) => {
+            const pictures = await privateLeagueRepository.delete(id, me);
+            await Promise.all((pictures ?? []).map(removePicture));
+            return pictures !== null;
+        },
+        toLeagues,
+    );
 }
 
 export async function removeLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
