@@ -24,7 +24,8 @@
     --brand-fill: #1E3A8A;
     --red-fill: #9D0010;
     --dark-fill: #0B0F0A;
-    --logo-fill: #9D0010; /* ours: stays red on league pages */
+    --logo-fill: #9D0010; /* our own mark: the same red on every page */
+    --logo-football: #15803D; /* the same mark as the center circle of a pitch */
     --busy-fill: #4A5148;
 
     /* behind crests, which are drawn for a light background */
