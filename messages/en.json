@@ -654,7 +654,7 @@
                     "heading": "What we store",
                     "body": [
                         "Your email, for sign-in and password recovery.",
-                        "Your username, your tag (if you set one earlier), picks, virtual bets and points.",
+                        "Your username, your tag (if you set one earlier), picks, virtual bets and points, the tournaments and favourite teams chosen for your home page.",
                         "Private leagues: name, avatar and banner, creator, members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
                         "Your password only as a hash: we never see the password itself.",
                         "The id of your Google account, if you sign in with Google.",

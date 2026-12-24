@@ -23,11 +23,13 @@ export function useFeedPrefs(saved: FeedPrefs) {
     const [prefs, show] = useOptimistic(saved, applyChange);
     const [failed, setFailed] = useState(false);
     const [, startTransition] = useTransition();
-    const change = (c: Change) =>
+    const change = (c: Change) => {
+        setFailed(false); // here, not after a success: that could hide the failure of another quick tap
         startTransition(async () => {
             show(c);
             const { ok } = await send(c).catch(() => ({ ok: false })); // offline
-            setFailed(!ok);
+            if (!ok) setFailed(true);
         });
+    };
     return { prefs, change, failed };
 }
