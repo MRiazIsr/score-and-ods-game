@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ChannelGameMode } from "@prisma/client";
 import { useTranslations } from "next-intl";
 import { connectChannel, postChannelNow, selectChannelGames, setChannelMode, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
+import { banLeagueMember } from "@/app/actions/leagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { Button, buttonClass } from "@/app/client/components/ui/Button";
@@ -221,11 +222,12 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
     );
 }
 
-type Row = Pick<AdminPlayer, "userId" | "name" | "hidden"> & Partial<AdminPlayer>;
+type Row = Pick<AdminPlayer, "userId" | "name" | "hidden" | "site"> & Partial<AdminPlayer>;
 
 /** `max`: how many of the newest are asked for at most. */
-export function Players({ leagueId, first, newest, count, max }: { leagueId: string; first: Row[]; newest: Row[]; count: number; max: number }) {
+export function Players({ leagueId, ownerId, first, newest, count, max }: { leagueId: string; ownerId: string; first: Row[]; newest: Row[]; count: number; max: number }) {
     const t = useTranslations("channels.players");
+    const tLeague = useTranslations("privateLeague");
     const heading = useRef<HTMLParagraphElement>(null);
     const changed = useRef(false);
 
@@ -249,11 +251,26 @@ export function Players({ leagueId, first, newest, count, max }: { leagueId: str
                             <span className="flex flex-wrap items-center gap-2" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
                                 <bdi className="min-w-0">{p.name}</bdi>
                                 {p.hidden && <Chip>{t("hidden")}</Chip>}
+                                {p.site && <Chip>{t("site")}</Chip>}
                             </span>
                             {p.points !== undefined && <span className="block text-ink2" style={{ fontSize: 13 }}>{t("points", { count: p.points })}</span>}
                         </span>
                     </span>
-                    <HidePlayer leagueId={leagueId} player={p} onChange={() => { changed.current = true; }} />
+                    <div className="flex flex-wrap gap-2">
+                        {!p.site && <HidePlayer leagueId={leagueId} player={p} onChange={() => { changed.current = true; }} />}
+                        {p.userId !== ownerId && (
+                            <LeagueAction
+                                label={tLeague("ban")}
+                                ariaLabel={tLeague("banName", { name: p.name })}
+                                question={tLeague("banQuestion", { name: p.name })}
+                                confirm={tLeague("ban")}
+                                action={() => {
+                                    changed.current = true;
+                                    return banLeagueMember(leagueId, p.userId);
+                                }}
+                            />
+                        )}
+                    </div>
                 </li>
             ))}
         </ul>

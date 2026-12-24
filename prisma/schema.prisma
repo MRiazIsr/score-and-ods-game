@@ -381,6 +381,8 @@ model PrivateLeague {
   members     PrivateLeagueMember[]
   tournaments PrivateLeagueTournament[]
   bans        LeagueBan[]
+  /// Played in a Telegram channel: only the games posted there count.
+  channel     ChannelLeague?
 
   @@index([ownerId])
   @@map("private_leagues")
@@ -516,9 +518,10 @@ model NhlPrediction {
   @@map("nhl_predictions")
 }
 
-/// A leaderboard of the players of one Telegram channel over the NHL games posted there.
+/// The Telegram side of a private league with the same id: its players and the NHL games posted in the channel.
 model ChannelLeague {
-  id           String          @id @default(uuid()) @db.Uuid
+  id           String          @id @db.Uuid
+  /// Copies of the private league. The owner never changes, the name is always written in both.
   ownerId      String          @map("owner_id") @db.Uuid
   name         String          @db.VarChar(40)
   mode         ChannelGameMode
@@ -538,6 +541,7 @@ model ChannelLeague {
   resultsFrom  DateTime?       @map("results_from")
   createdAt    DateTime        @default(now()) @map("created_at")
 
+  league       PrivateLeague         @relation(fields: [id], references: [id], onDelete: Cascade)
   owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   connectCodes ChannelConnectCode[]
   games        ChannelLeagueGame[]

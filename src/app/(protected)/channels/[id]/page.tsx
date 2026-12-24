@@ -8,6 +8,7 @@ import { getSession } from "@/app/actions/auth";
 import { deleteChannelLeague, saveChannelSettings } from "@/app/actions/channelLeagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
@@ -179,6 +180,11 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 <SwitchMode leagueId={id} mode={mode} />
             </Section>
 
+            <Section title={t("site.heading")}>
+                <Note>{t("site.text")}</Note>
+                <ButtonLink href={`/league/${id}`} variant="outline" size="sm" className="mt-3">{t("site.open")}</ButtonLink>
+            </Section>
+
             {state !== "new" && (
                 <>
                     <Section title={t("next.heading")}>
@@ -228,7 +234,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         {players.first.length === 0 ? (
                             <Note>{t("players.none")}</Note>
                         ) : (
-                            <Players leagueId={id} {...players} count={playing} max={MAX_PLAYERS} />
+                            <Players leagueId={id} ownerId={league.ownerId} {...players} count={playing} max={MAX_PLAYERS} />
                         )}
                     </Section>
                 </>

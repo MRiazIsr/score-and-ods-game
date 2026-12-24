@@ -5,6 +5,7 @@ import { getSession } from "@/app/actions/auth";
 import { withNext } from "@/app/lib/auth/nextPath";
 import { privateLeagueRepository, type LeagueInvite } from "@/app/server/db/repositories/privateLeagueRepository";
 import { TOURNAMENTS, tournamentCodes } from "@/app/server/modules/leagues/tournaments";
+import { peopleIn } from "@/app/server/services/friendLeagues";
 import { previewMetadata, tShare } from "@/app/server/services/matchShare";
 import InviteClient from "./InviteClient";
 
@@ -49,7 +50,8 @@ export default async function InvitePage({ params }: InviteParams) {
                     avatar: league.avatarKey,
                     banner: league.bannerKey,
                     owner: league.owner.username,
-                    members: league._count.members,
+                    members: await peopleIn(league),
+                    channel: league.channel && { title: league.channel.chatTitle },
                 }
             }
         />
