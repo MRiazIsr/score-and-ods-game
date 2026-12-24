@@ -6,7 +6,7 @@ export type Face = Awaited<ReturnType<typeof privateLeagueRepository.face>>;
 export type League = Awaited<ReturnType<typeof openLeague>> & { face?: Face };
 export type Results = Awaited<ReturnType<typeof savePicks>>;
 /** `gone`: the server refused a pick because the game is not in the league any more. */
-export type Game = League["games"][number] & { gone?: boolean };
+export type Game = League["games"][number] & { gone?: boolean; tournament?: string };
 
 /** null: the field is empty. */
 export interface Score { home: number | null; away: number | null }

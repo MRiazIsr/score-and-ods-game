@@ -88,7 +88,7 @@ function Screen({ title, username, avatar, banner, promo }: LookPreviewProps) {
                 value="games"
                 onChange={() => {}}
             />
-            <TgGames telegram={{ initData: "", code: "", tab: "games" }} league={league} change={() => {}} />
+            <TgGames access={{ initData: "", code: "", tab: "games" }} league={league} change={() => {}} />
         </div>
     );
 }

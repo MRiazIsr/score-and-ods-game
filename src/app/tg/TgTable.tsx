@@ -6,28 +6,27 @@ import { Segmented } from "@/app/client/components/ui/Segmented";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import type { leagueTable } from "@/app/server/services/channelPlay";
 import { Problem } from "./Problem";
-import { useLeague } from "./useLeague";
-import type { Telegram } from "./useTelegram";
+import { type Access, useLeague } from "./useLeague";
 
 type Table = Awaited<ReturnType<typeof leagueTable>>;
 type Row = Table["rows"][number];
 
 const PERIODS = ["week", "season"] as const;
 
-export function TgTable({ telegram }: { telegram: Telegram }) {
+export function TgTable({ access }: { access: Access }) {
     const t = useTranslations("app.table");
     const [period, setPeriod] = useState<(typeof PERIODS)[number]>("season");
     return (
         <div className="grid gap-4">
             <Segmented ariaLabel={t("period")} options={PERIODS.map((id) => ({ id, label: t(id) }))} value={period} onChange={setPeriod} />
-            <Rows key={period} telegram={telegram} period={period} />
+            <Rows key={period} access={access} period={period} />
         </div>
     );
 }
 
-function Rows({ telegram, period }: { telegram: Telegram; period: string }) {
+function Rows({ access, period }: { access: Access; period: string }) {
     const t = useTranslations("app.table");
-    const { data, failure, load } = useLeague<Table>(telegram, `/table?period=${period}`);
+    const { data, failure, load } = useLeague<Table>(access, `/table?period=${period}`);
 
     const problem = failure && <Problem failure={failure} retry={load} />;
     if (!data) return problem ?? <Spinner />;
