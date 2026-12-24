@@ -14,12 +14,15 @@ import { PageHead } from "@/app/client/components/ui/PageHead";
 interface ScoreboardClientProps {
     competitions: Competition[];
     defaultCompetitionId: number;
+    /** The default competition for the season. */
+    initialData: ScoreBoardData;
     currentUserId?: string;
 }
 
 export default function ScoreBoardClient({
     competitions,
     defaultCompetitionId,
+    initialData,
     currentUserId,
 }: ScoreboardClientProps) {
     const t = useTranslations();
@@ -28,8 +31,11 @@ export default function ScoreBoardClient({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [timeFilter, setTimeFilter] = useState<ScoreBoardPeriod>("season");
+    const isInitial = selectedCompetitionId === defaultCompetitionId && timeFilter === "season";
+    const shown = isInitial ? initialData : scoreBoardData;
 
     useEffect(() => {
+        if (isInitial) return;
         let cancelled = false;
         async function loadScoreBoardData() {
             try {
@@ -48,7 +54,7 @@ export default function ScoreBoardClient({
         return () => {
             cancelled = true;
         };
-    }, [selectedCompetitionId, timeFilter, t]);
+    }, [isInitial, selectedCompetitionId, timeFilter, t]);
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
@@ -72,9 +78,9 @@ export default function ScoreBoardClient({
             </div>
 
             {/* content */}
-            {loading ? (
+            {!isInitial && loading ? (
                 <Spinner />
-            ) : error ? (
+            ) : !isInitial && error ? (
                 <div
                     role="alert"
                     style={{
@@ -88,8 +94,8 @@ export default function ScoreBoardClient({
                 >
                     {error}
                 </div>
-            ) : scoreBoardData ? (
-                <ScoreBoardTable data={scoreBoardData} currentUserId={currentUserId} />
+            ) : shown ? (
+                <ScoreBoardTable data={shown} currentUserId={currentUserId} />
             ) : null}
         </div>
     );

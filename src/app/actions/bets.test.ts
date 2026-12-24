@@ -4,6 +4,8 @@ let session: unknown;
 const placeSlips = mock(async (): Promise<unknown> => ({ ok: true }));
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
 mock.module("@/app/server/db/repositories/betRepository", () => ({ betRepository: { placeSlips }, ROUND_BUDGET: 1000, SEASON_BUDGET: 5000 }));
+const revalidatePath = mock(() => {});
+mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 const { placeBets } = await import("./bets");
 
@@ -19,11 +21,13 @@ const withSlip = (over: object) => ({ slips: [input.slips[0], { ...input.slips[1
 beforeEach(() => {
     session = { isLoggedIn: true, user: { userId: "u1" } };
     placeSlips.mockClear();
+    revalidatePath.mockClear();
 });
 
-test("valid slips are placed together for the signed-in player", async () => {
+test("valid slips are placed together for the signed-in player, and the preloaded page is dropped", async () => {
     expect(await placeBets(input)).toEqual({ success: true, message: "placed" });
     expect(placeSlips).toHaveBeenCalledWith("u1", input.roundId, input.slips);
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
 });
 
 test("a signed-out visitor cannot bet", async () => {
