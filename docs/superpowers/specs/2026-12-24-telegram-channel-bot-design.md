@@ -132,6 +132,7 @@ the page on the site offers to connect again. The same or another channel can be
 - Times and dates in the post are in the channel's time zone, which is named in the post. If the games fall on two dates, the title has both ("игры 26–27 декабря")
   and the games are grouped by date.
 - The page on the site shows which games the next post will have. So the admin sees at once if the chosen time is too close to the start of the games.
+- A game ticked after the time of the day's post is not posted by itself. "Post now" sends it.
 - "Post now" sends the games up to the next scheduled post. If there are none, it takes the first following day that has games, up to 7 days ahead,
   and the scheduled post of that day is then not sent again. With no games in 7 days the page says so.
 - Only a posted game belongs to the league. So points start with the first post, and nobody joins with an advantage.
@@ -185,6 +186,7 @@ the page on the site offers to connect again. The same or another channel can be
 - One results post for each games post. Its time is the first results time chosen by the admin that comes at least 2 hours after the start of the last game
   (the start as it was in the post, so a game moved by a month does not hold the results back).
   If a game is still being played then, the post waits until all are finished, cancelled or postponed, but at most 6 hours.
+  It also waits until the points of the finished games are awarded, within the same 6 hours.
   After that it is sent with whatever is finished. A game that ends later still counts in the next table.
 - Top 10 of the league, up to 3 best players of these games (only with points), and the number of players.
 - If nobody predicted, the post has only the scores.

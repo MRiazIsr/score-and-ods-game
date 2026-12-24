@@ -157,6 +157,8 @@ test("labels", …); // zoneLabel("Europe/Moscow","ru") "Москва"; utcOffse
 | `ChannelLeaguePlayer` | id (`leagueId`, `userId`), `name` 64, `hidden` bool, `joinedAt`; index `userId` |
 | `ChannelPost` | id (`leagueId`, `kind`, `day`), `kind` enum `ChannelPostKind { GAMES RESULTS }`, `messageId`?, `sentAt`?, `createdAt` |
 
+Changed during Task 6: `selected` became `selectedAt` (when the game was ticked, null = not ticked), `selectGames` takes `now` as its last parameter, `ChannelLeague` got `resultsFrom` (like `activeFrom`, for results), and `postNow` takes the day that the page showed. The reasons are in the design.
+
 Meaning: `chatId` null with a `chatTitle` = disconnected; without = never connected. `day` null = ticked, not posted. `postedStart` = start time when posted. A `ChannelPost` without `sentAt` = sent with an unknown result.
 `activeFrom` = scheduled posts start with the first slot whose `from` is not earlier; set on connecting and when a time or the zone changes.
 
