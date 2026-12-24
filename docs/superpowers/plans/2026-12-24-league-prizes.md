@@ -14,7 +14,7 @@
 
 - Days are those of the present tables: the NHL's own date (US Eastern) for NHL games, UTC for football. A league with the NHL ends its periods by the NHL's date.
 - A period is closed when it is over and all its games have a final state and points; a stuck game is waited for 48 hours.
-- A season is over when it has no planned game and the last one was more than 7 days ago; for football its end date must have passed too.
+- A season is over when its last game was more than 7 days ago and no game is planned later than that, a game without a result included; for football its end date must have passed too.
 - A place from the top needs more than zero points. The place from the bottom is counted among those who take part; no candy when that place has a prize from the top.
 - A shared place: equal points, exact scores, goal differences and outcomes. Written "100–200".
 - No prizes from Pick The Score, no entry fees, bets and coins never lead to prizes.
@@ -23,7 +23,7 @@
 ## Review Focus
 
 1. A league with football and the NHL: a week must not end at UTC midnight while the Sunday NHL games are being played.
-2. A postponed game must not hold a week for 48 hours, but it must hold the season.
+2. A postponed game must not hold a week for 48 hours; one that is never played must not hold the season for ever.
 3. A season that is stored but has no finished game is not over.
 4. Fewer players than the place from the bottom: no candy, no crash.
 5. A place from the top with zero points gives no award and no candy either.

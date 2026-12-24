@@ -73,12 +73,12 @@ export function periodCanClose(lastDay: string, games: { status: MatchStatus; sc
 }
 
 /**
- * The season of a tournament: no planned game, and the last one more than 7 days ago. For football its end date
- * must have passed too, because of the longer breaks: give it, or null when unknown. Leave it out for the NHL.
+ * The season of a tournament: it has a finished game, and every game that was not cancelled is more than 7 days old.
+ * So a postponed game that is never played does not hold it for ever. For football its end date must have passed too,
+ * because of the longer breaks: give it, or null when unknown. Leave it out for the NHL.
  */
 export function seasonIsOver(games: { status: MatchStatus; day: string }[], today: string, footballEndDate?: string | null): boolean {
     if (footballEndDate !== undefined && (footballEndDate === null || today <= footballEndDate)) return false;
-    if (games.some((g) => g.status !== "FINISHED" && g.status !== "CANCELED")) return false;
-    const last = games.filter((g) => g.status === "FINISHED").map((g) => g.day).sort().at(-1);
-    return last !== undefined && today > addDays(last, 7);
+    const weekAgo = addDays(today, -7);
+    return games.some((g) => g.status === "FINISHED") && games.every((g) => g.status === "CANCELED" || g.day < weekAgo);
 }

@@ -98,6 +98,7 @@ Everything else is a proposal of the builder, to be approved together with this 
 15. The season of a tournament is closed when it has no planned game and the last one was more than 7 days ago. The end of the NHL playoffs is not known in advance.
     For football the end date of the season must have passed too, because there are longer breaks in the Champions League. It is always the season the prizes were added for,
     also when the next one is already loaded.
+    A game without a result whose day is more than 7 days ago is no longer planned: a postponed game that is never played must not keep the season open.
 16. Closing stores the winners: name, place, prize. Later corrections of scores, names or prizes do not change them.
 17. Only players with at least one prediction that counts in the period take part. Hidden and banned players do not.
 18. Places are those of the league's table, with its rules for equal points. Players who are still equal are ordered by who joined earlier, as in the channel's table today.

@@ -119,9 +119,19 @@ describe("the season of a tournament", () => {
         expect(seasonIsOver([game("2027-06-10"), game("2027-06-12", "CANCELED")], "2027-06-18")).toBe(true);
     });
 
-    test("a planned or postponed game holds it", () => {
-        expect(seasonIsOver([game("2027-04-10"), game("2027-04-20", "TIMED")], "2027-06-18")).toBe(false);
-        expect(seasonIsOver([game("2027-04-10"), game("2027-01-05", "POSTPONED")], "2027-06-18")).toBe(false);
+    test("a game planned for today or later holds it", () => {
+        expect(seasonIsOver([game("2027-04-10"), game("2027-06-18", "TIMED")], "2027-06-18")).toBe(false);
+        expect(seasonIsOver([game("2027-04-10"), game("2027-06-30", "TIMED")], "2027-06-18")).toBe(false);
+    });
+
+    test("an unfinished game of the last 7 days holds it", () => {
+        expect(seasonIsOver([game("2027-04-10"), game("2027-06-17", "TIMED")], "2027-06-18")).toBe(false);
+        expect(seasonIsOver([game("2027-04-10"), game("2027-06-11", "POSTPONED")], "2027-06-18")).toBe(false);
+    });
+
+    test("a game that was never played does not hold it for ever", () => {
+        expect(seasonIsOver([game("2027-06-15"), game("2027-01-10", "POSTPONED")], "2027-09-01")).toBe(true);
+        expect(seasonIsOver([game("2027-04-10"), game("2027-06-10", "POSTPONED")], "2027-06-18")).toBe(true);
     });
 
     test("a season without a finished game is not over", () => {
