@@ -1,0 +1,182 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/app/client/components/ui/Button";
+import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput";
+import { EmptyState } from "@/app/client/components/ui/EmptyState";
+import { isFocusLost } from "@/app/client/lib/focus";
+import {
+    afterSave, changedPicks, type Game, isIncomplete, isOpen, type League, nextStart, type Results, type Score, shownScore, type Typed, withResults,
+} from "./picks";
+import { type Answer, type Failure, request } from "./useLeague";
+import type { Telegram } from "./useTelegram";
+
+const MAX_TIMEOUT_MS = 2 ** 31 - 1; // a longer one fires at once
+
+const dayFormat = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "numeric", month: "long" });
+const timeFormat = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+const isPast = (game: Game, now: number) =>
+    game.status === "FINISHED" || ((game.status === "CANCELED" || game.status === "POSTPONED") && Date.parse(game.startsAt) <= now);
+
+function byDay(games: Game[]): [string, Game[]][] {
+    const days = new Map<string, Game[]>();
+    for (const game of games) {
+        const day = dayFormat.format(new Date(game.startsAt));
+        days.set(day, [...(days.get(day) ?? []), game]);
+    }
+    return [...days];
+}
+
+interface TgGamesProps {
+    telegram: Telegram;
+    league: Answer<League>;
+    change: (update: (league: Answer<League>) => Answer<League>) => void;
+}
+
+export function TgGames({ telegram, league, change }: TgGamesProps) {
+    const t = useTranslations("app");
+    const { skew, joined } = league;
+    const games: Game[] = league.games;
+    const [now, setNow] = useState(() => Date.now() + skew);
+    const [typed, setTyped] = useState<Typed>({});
+    const [saving, setSaving] = useState(false);
+    const [outcome, setOutcome] = useState<{ saved: number; refused: number } | Failure | null>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const status = useRef<HTMLParagraphElement>(null);
+
+    // Closes a game when it starts. A phone stops timers in the background, hence the second event.
+    useEffect(() => {
+        const tick = () => setNow(Date.now() + skew);
+        const next = nextStart(games, now);
+        const timer = next === null ? undefined : setTimeout(tick, Math.min(next - Date.now() - skew, MAX_TIMEOUT_MS));
+        document.addEventListener("visibilitychange", tick);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener("visibilitychange", tick);
+        };
+    }, [games, now, skew]);
+
+    // The button is disabled while it saves, and after that when nothing is left to save.
+    useEffect(() => {
+        if (outcome && isFocusLost()) (button.current?.disabled ? status : button).current?.focus({ preventScroll: true });
+    }, [outcome]);
+
+    const changed = changedPicks(games, typed, now);
+    const anyOpen = games.some((g) => isOpen(g, now));
+    const failure = typeof outcome === "string" ? outcome : null;
+    const done = typeof outcome === "string" ? null : outcome;
+
+    const type = (id: number, score: Score) => {
+        setTyped((old) => ({ ...old, [id]: score }));
+        setOutcome(null);
+    };
+
+    const save = async () => {
+        setSaving(true);
+        const answer = await request<{ results: Results }>(telegram, "/picks", changed);
+        setSaving(false);
+        if (typeof answer === "string") return setOutcome(answer);
+        const { results } = answer;
+        const saved = results.filter((r) => r.result === "saved").length;
+        change((old) => ({ ...old, joined: old.joined || saved > 0, games: withResults(old.games, changed, results) }));
+        setTyped((old) => afterSave(old, changed, results));
+        setOutcome({ saved, refused: results.length - saved });
+    };
+
+    const days = (list: Game[], Heading: "h2" | "h3") => byDay(list).map(([day, dayGames]) => (
+        <section key={day}>
+            <Heading className="font-display mb-2 text-base font-bold">{day}</Heading>
+            <ul className="card divide-y divide-line">
+                {dayGames.map((game) => <GameRow key={game.id} game={game} typed={typed} now={now} onType={type} />)}
+            </ul>
+        </section>
+    ));
+    const past = games.filter((g) => isPast(g, now));
+
+    return (
+        <div className="grid gap-5">
+            {!anyOpen && <EmptyState text={t("games.none")} />}
+            {days(games.filter((g) => !isPast(g, now)), "h2")}
+            {past.length > 0 && (
+                <>
+                    <h2 className="font-display text-lg font-bold">{t("games.past")}</h2>
+                    {days(past, "h3")}
+                </>
+            )}
+            {(anyOpen || outcome) && (
+                <div
+                    className="sticky bottom-0 -mx-4 -mb-4 grid gap-2 border-t border-line bg-paper px-4 pt-3"
+                    style={{ paddingBottom: "calc(12px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)))", fontSize: 14, lineHeight: 1.4 }}
+                >
+                    <p role="alert" className="empty:hidden" style={{ color: "var(--loss-ink)" }}>{failure && t(`failure.${failure}`)}</p>
+                    <p ref={status} role="status" tabIndex={-1} className="empty:hidden" style={{ color: "var(--win-ink)" }}>
+                        {done && done.saved > 0 && t("games.done", { count: done.saved })}
+                        {done && done.refused > 0 && <span style={{ color: "var(--loss-ink)" }}> {t("games.refused", { count: done.refused })}</span>}
+                    </p>
+                    {!joined && <p className="text-ink2">{t("games.consent")}</p>}
+                    <Button ref={button} size="lg" className="w-full" disabled={changed.length === 0} pending={saving} onClick={save}>
+                        {saving ? t("games.saving")
+                            : changed.length === 0 ? t("games.save")
+                            : t("games.count", { action: failure === "network" ? t("retry") : t("games.save"), count: changed.length })}
+                    </Button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function GameRow({ game, typed, now, onType }: { game: Game; typed: Typed; now: number; onType: (id: number, score: Score) => void }) {
+    const t = useTranslations("app.games");
+    const note = useId();
+    const { id, home, away, status, regulation, final, pick, points } = game;
+    const open = isOpen(game, now);
+    const teams = `${home.name} – ${away.name}`;
+    const score = shownScore(game, typed);
+
+    const state = game.gone ? t("gone")
+        : status === "SCHEDULED" || status === "TIMED" ? t("started")
+        : regulation ? null
+        : t(`state.${status}`);
+
+    return (
+        <li className="group flex items-center justify-between gap-3 px-3 py-2.5">
+            <div className="min-w-0">
+                <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>{teams}</p>
+                <p id={note} className="text-ink2" style={{ fontSize: 13, lineHeight: 1.4 }}>
+                    {timeFormat.format(new Date(game.startsAt))}
+                    {!open ? state && ` · ${state}`
+                        // Not while the player is still in the row, between the two fields.
+                        : isIncomplete(game, typed) ? <span className="group-focus-within:hidden" style={{ color: "var(--loss-ink)" }}> · {t("incomplete")}</span>
+                        : pick && score.home === pick.home && score.away === pick.away && <span style={{ color: "var(--win-ink)" }}> · {t("saved")}</span>}
+                </p>
+            </div>
+            {open ? (
+                <div role="group" aria-label={teams} aria-describedby={note} className="flex-shrink-0 [&_input]:scroll-mb-28">
+                    <CompactScoreInput
+                        homeScore={score.home}
+                        awayScore={score.away}
+                        onHomeScoreChange={(value) => onType(id, { ...score, home: value })}
+                        onAwayScoreChange={(value) => onType(id, { ...score, away: value })}
+                        homeLabel={t("score", { team: home.name })}
+                        awayLabel={t("score", { team: away.name })}
+                    />
+                </div>
+            ) : (
+                <div className="flex-shrink-0 text-right text-ink2" style={{ fontSize: 13, lineHeight: 1.4 }}>
+                    {regulation && (
+                        <p>
+                            <span className="font-display text-ink" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>{regulation.home}:{regulation.away}</span>
+                            {final && ` ${t(final.by, { home: final.home, away: final.away })}`}
+                        </p>
+                    )}
+                    <p>
+                        {pick ? t("pick", { home: pick.home, away: pick.away }) : t("noPick")}
+                        {points !== null && (
+                            <> <b className="font-display ml-1" style={{ fontSize: 15, color: points > 0 ? "var(--brand)" : "var(--ink2)" }}>{points > 0 ? `+${points}` : points}</b></>
+                        )}
+                    </p>
+                </div>
+            )}
+        </li>
+    );
+}

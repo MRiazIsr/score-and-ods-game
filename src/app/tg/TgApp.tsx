@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/app/client/components/ui/Button";
+import { EmptyState } from "@/app/client/components/ui/EmptyState";
+import { Segmented } from "@/app/client/components/ui/Segmented";
+import { Spinner } from "@/app/client/components/ui/Spinner";
+import { isFocusLost } from "@/app/client/lib/focus";
+import type { League } from "./picks";
+import { Problem } from "./Problem";
+import { TgGames } from "./TgGames";
+import { TgTable } from "./TgTable";
+import { useLeague } from "./useLeague";
+import { type Telegram, useTelegram } from "./useTelegram";
+
+const TABS = ["games", "table", "rules"] as const;
+
+export function TgApp() {
+    const t = useTranslations("app");
+    const telegram = useTelegram();
+
+    return (
+        <main className="mx-auto max-w-xl p-4 [&_button]:min-h-11">
+            {telegram === "loading" ? <Spinner />
+                : telegram === "failed" ? <Problem failure="network" retry={() => location.reload()} />
+                : telegram.initData ? <LeagueView telegram={telegram} />
+                : <EmptyState text={t("outside")} />}
+        </main>
+    );
+}
+
+function LeagueView({ telegram }: { telegram: Telegram }) {
+    const t = useTranslations("app");
+    const { data: league, failure, load, change } = useLeague<League>(telegram, "");
+    const [tab, setTab] = useState<(typeof TABS)[number]>("games");
+    const heading = useRef<HTMLHeadingElement>(null);
+
+    // "Try again" is gone then, and the focus with it.
+    const loaded = !!league;
+    useEffect(() => {
+        if (loaded && isFocusLost()) heading.current?.focus();
+    }, [loaded, failure]);
+
+    const problem = failure && <Problem failure={failure} retry={load} />;
+    if (!league) return problem ?? <Spinner />;
+
+    const { title, username } = league.channel;
+    return (
+        <div className="grid gap-4">
+            <header className="flex items-center justify-between gap-3">
+                <h1
+                    ref={heading}
+                    tabIndex={-1}
+                    className="font-display line-clamp-2 min-w-0"
+                    style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}
+                >
+                    {title}
+                </h1>
+                {username && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-shrink-0"
+                        onClick={() => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${username}`)}
+                    >
+                        {t("subscribe")}
+                    </Button>
+                )}
+            </header>
+            {problem}
+            <Segmented ariaLabel={t("tab.label")} options={TABS.map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
+            {/* stays in the page: it holds the typed scores */}
+            <div hidden={tab !== "games"}>
+                <TgGames telegram={telegram} league={league} change={change} />
+            </div>
+            {tab === "table" && <TgTable telegram={telegram} />}
+            {tab === "rules" && <Rules />}
+        </div>
+    );
+}
+
+function Rules() {
+    const t = useTranslations("app.rules");
+    return (
+        <div className="card grid gap-5 p-4" style={{ fontSize: 15, lineHeight: 1.5 }}>
+            <section>
+                <h2 className="font-display mb-2 text-lg font-bold">{t("points")}</h2>
+                <ul className="grid gap-1">
+                    {(["exact", "difference", "outcome"] as const).map((rule, i) => (
+                        <li key={rule}><b className="font-display text-brand">+{3 - i}</b> {t(rule)}</li>
+                    ))}
+                </ul>
+            </section>
+            <section>
+                <h2 className="font-display mb-2 text-lg font-bold">{t("regulationTitle")}</h2>
+                <p>{t("regulation")}</p>
+            </section>
+            <section>
+                <h2 className="font-display mb-2 text-lg font-bold">{t("picksTitle")}</h2>
+                <p>{t("change")} {t("everywhere")}</p>
+            </section>
+        </div>
+    );
+}

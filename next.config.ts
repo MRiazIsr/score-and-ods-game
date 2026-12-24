@@ -3,6 +3,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+// Telegram Web opens the mini app in a frame. To be confirmed with a real bot.
+const TELEGRAM_WEB = "https://web.telegram.org https://webk.telegram.org https://weba.telegram.org";
+
 const nextConfig: NextConfig = {
     output: "standalone",
     poweredByHeader: false,
@@ -31,10 +34,17 @@ const nextConfig: NextConfig = {
             {
                 source: "/:path*",
                 headers: [
-                    { key: "X-Frame-Options", value: "DENY" },
                     { key: "X-Content-Type-Options", value: "nosniff" },
                     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
                 ],
+            },
+            {
+                source: "/((?!tg$).*)",
+                headers: [{ key: "X-Frame-Options", value: "DENY" }],
+            },
+            {
+                source: "/tg",
+                headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${TELEGRAM_WEB}` }],
             },
         ];
     },
