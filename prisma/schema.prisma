@@ -370,6 +370,8 @@ model PrivateLeague {
   bannerKey     String?  @map("banner_key") @db.VarChar(64)
   /// Last part of the invite link. Whoever knows it can join.
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
+  /// Listed for every signed-in player, who can join without the link. The table is for members only either way.
+  isPublic      Boolean  @default(false) @map("is_public")
   createdAt     DateTime @default(now()) @map("created_at")
 
   competition Competition?              @relation(fields: [competitionId], references: [id])
