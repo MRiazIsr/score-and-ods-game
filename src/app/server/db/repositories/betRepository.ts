@@ -1,11 +1,11 @@
 import { Prisma, type BetPick, type BetRound, type Match, type MatchStatus, type Team } from "@prisma/client";
+import { leaderboardRows, ROUND_BUDGET, sumBank, type Bank, type BetLeaderboardRow } from "@/app/server/services/betBank";
 import { matchOdds } from "@/app/server/services/betMarkets";
 import { settleSlip } from "@/app/server/services/betSettlement";
 import { prisma } from "../client";
 
-/** Everyone starts a season with it. Not stored: a change applies to the running seasons too. */
-export const SEASON_BUDGET = 5000;
-export const ROUND_BUDGET = 1000;
+export { ROUND_BUDGET, SEASON_BUDGET, type Bank, type BetLeaderboardRow } from "@/app/server/services/betBank";
+
 const HOUR = 3_600_000;
 const OPEN_AHEAD_MS = 72 * HOUR;
 /** Older odds may be far from the market, so betting closes until the next refresh. */
@@ -27,20 +27,6 @@ export interface SlipInput {
 
 export type PlaceResult = { ok: true } | { ok: false; reason: "invalid" | "closed" | "oddsChanged" | "insufficient" };
 
-export interface Bank {
-    bank: number;
-    inPlay: number;
-    profit: number;
-}
-
-export interface BetLeaderboardRow extends Bank {
-    userId: string;
-    username: string;
-    tag: string | null;
-    won: number;
-    settled: number;
-}
-
 type MatchWithTeams = Match & { homeTeam: Team; awayTeam: Team };
 type OpenRound = BetRound & { matches: MatchWithTeams[] };
 
@@ -61,16 +47,6 @@ const roundKey = (m: { stage: string | null; matchday: number | null }) => ({
     stage: m.stage ?? "",
     matchday: m.matchday ?? 0,
 });
-
-function sumBank(roundBudgets: number, slips: { stake: number; payout: number | null }[]): Bank {
-    let inPlay = 0;
-    let profit = 0;
-    for (const s of slips) {
-        if (s.payout === null) inPlay += s.stake;
-        else profit += s.payout - s.stake;
-    }
-    return { bank: SEASON_BUDGET + roundBudgets + profit - inPlay, inPlay, profit };
-}
 
 async function bankOf(tx: Prisma.TransactionClient, userId: string, seasonId: string): Promise<Bank> {
     const [grants, slips] = await Promise.all([
@@ -243,18 +219,6 @@ export const betRepository = {
                 },
             }),
         ]);
-        return users
-            .map((u) => {
-                const settled = u.betSlips.filter((s) => s.payout !== null);
-                return {
-                    userId: u.id,
-                    username: u.username,
-                    tag: u.tag,
-                    ...sumBank(grants._sum.budget ?? 0, u.betSlips),
-                    won: settled.filter((s) => s.payout! > s.stake).length,
-                    settled: settled.length,
-                };
-            })
-            .sort((a, b) => b.profit - a.profit || b.won - a.won || a.username.localeCompare(b.username));
+        return leaderboardRows(grants._sum.budget ?? 0, users.map(({ betSlips, ...user }) => ({ ...user, slips: betSlips })));
     },
 };
