@@ -31,9 +31,13 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         (await db.channelLeague.create({
             data: { ownerId: owner, code, name: code, mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
         })).id;
+    // One second apart: joins within one millisecond would be ordered by the random user id.
+    let joins = 0;
     const addPlayer = async (name: string, data: { isBanned?: boolean; isDeleted?: boolean } = {}, leagueId = league) => {
         const userId = await addUser(name, data);
         await tables.join(leagueId, userId, name);
+        const joinedAt = new Date(NOW.getTime() + ++joins * 1000);
+        await db.channelLeaguePlayer.update({ where: { leagueId_userId: { leagueId, userId } }, data: { joinedAt } });
         return userId;
     };
     const addGame = (id: number, of = SEASON, week = 13) =>
@@ -144,7 +148,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         const ann = await addPlayer("Ann");
         await addGame(1);
         await addGame(2, SEASON, 12);
-        await addGame(3, 20252026);
+        await addGame(3, 20252026, 12);
         await post(1);
         await post(2, "2026-12-17");
         await post(3, "2025-12-24");
