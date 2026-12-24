@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { LeagueActionState } from "@/app/actions/leagues";
 import { focusOnMount, isFocusLost } from "@/app/client/lib/focus";
@@ -10,13 +10,16 @@ interface LeagueActionProps {
     label: string;
     /** Accessible name when the label alone is unclear, e.g. in a list of players. */
     ariaLabel?: string;
+    variant?: "danger" | "brand";
     question: string;
+    /** Details under the question. */
+    children?: ReactNode;
     confirm: string;
     action: () => Promise<LeagueActionState>;
 }
 
 /** A button for something that cannot be undone: it asks once more in place. */
-export function LeagueAction({ label, ariaLabel, question, confirm, action }: LeagueActionProps) {
+export function LeagueAction({ label, ariaLabel, variant = "danger", question, children, confirm, action }: LeagueActionProps) {
     const t = useTranslations("privateLeague");
     const [asking, setAsking] = useState(false);
     const [error, setError] = useState<string>();
@@ -47,6 +50,7 @@ export function LeagueAction({ label, ariaLabel, question, confirm, action }: Le
                     }}
                 >
                     <p style={{ fontSize: 14, lineHeight: 1.45, marginBottom: 8 }}>{question}</p>
+                    {children}
                     <div className="flex flex-wrap gap-2">
                         <Button size="sm" onClick={run} pending={pending}>{confirm}</Button>
                         {/* The safe choice has the focus. */}
@@ -58,7 +62,7 @@ export function LeagueAction({ label, ariaLabel, question, confirm, action }: Le
             ) : (
                 <Button
                     size="sm"
-                    variant="danger"
+                    variant={variant}
                     ref={trigger}
                     aria-label={ariaLabel}
                     onClick={() => {

@@ -21,6 +21,7 @@ export interface LeagueSummary {
 interface LeaguesClientProps {
     leagues: LeagueSummary[];
     friendLeagues: FriendLeague[];
+    channels: boolean;
 }
 
 const TAB_KEYS = ["all", "cups"] as const;
@@ -41,7 +42,7 @@ function useFormatKickoff() {
     };
 }
 
-export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientProps) {
+export default function LeaguesClient({ leagues, friendLeagues, channels }: LeaguesClientProps) {
     const t = useTranslations();
     const [tab, setTab] = useState<Tab>("all");
     const [activeId, setActiveId] = useState<number | null>(leagues[0]?.competition.id ?? null);
@@ -142,7 +143,7 @@ export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientP
                     </div>
 
                     <div style={{ marginTop: 20 }}>
-                        <LeaguesSidebar leagues={friendLeagues} />
+                        <LeaguesSidebar leagues={friendLeagues} channels={channels} />
                     </div>
                 </div>
 

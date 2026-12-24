@@ -194,6 +194,19 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         }
     });
 
+    test("the games to tick are the open and the posted ones of the asked weeks", async () => {
+        await addGames(1, 2, 3, 4, 5);
+        await db.nhlGame.update({ where: { id: 3 }, data: { status: "POSTPONED" } });
+        await db.nhlGame.update({ where: { id: 5 }, data: { week: 15 } });
+        await leagues.selectGames(league, owner, [1, 2], NOW);
+        await db.channelLeagueGame.update({ where: { leagueId_gameId: { leagueId: league, gameId: 1 } }, data: { day: NOW } });
+        const shown = async (id: string, now: Date) =>
+            (await leagues.gamesToSelect(id, 20262027, [13, 14], now)).map((g) => [g.id, g.ticked, g.posted]);
+        expect(await shown(league, NOW)).toEqual([[1, true, true], [2, true, false], [4, false, false]]);
+        expect(await shown(league, later(601))).toEqual([[1, true, true]]);
+        expect(await shown(await addLeague(), NOW)).toEqual([[1, false, false], [2, false, false], [4, false, false]]);
+    });
+
     test("replacing ticks keeps posted games and the time of the ticks that stay", async () => {
         await addGames(1, 2, 3, 4);
         expect(await leagues.selectGames(league, owner, [1, 2, 2, 999], NOW)).toBe(true);

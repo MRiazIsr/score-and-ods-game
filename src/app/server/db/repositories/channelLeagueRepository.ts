@@ -3,7 +3,7 @@ import { ChannelGameMode, ChannelLeague, Prisma } from "@prisma/client";
 import { isUniqueViolation } from "@/app/lib/errors";
 import type { PostTimes } from "@/app/server/services/channelSchedule";
 import { prisma } from "../client";
-import type { NhlGameWithPick } from "./nhlRepository";
+import { isNhlGameOpen, type NhlGameWithPick } from "./nhlRepository";
 import { newCode } from "./privateLeagueRepository";
 
 export interface ChannelSettings extends PostTimes { name: string; mode: ChannelGameMode }
@@ -76,6 +76,18 @@ export const channelLeagueRepository = {
             },
         });
         return count === 1;
+    },
+
+    /** For the ticks: games of these weeks that can still be posted, and the posted ones, in order of start. */
+    async gamesToSelect(leagueId: string, season: number, weeks: number[], now: Date) {
+        const games = await prisma.nhlGame.findMany({
+            where: { season, week: { in: weeks } },
+            include: { homeTeam: true, awayTeam: true, channels: { where: { leagueId } } },
+            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+        });
+        return games
+            .map(({ channels: [row], ...game }) => ({ ...game, posted: !!row?.day, ticked: !!row?.selectedAt }))
+            .filter((g) => g.posted || isNhlGameOpen(g, now));
     },
 
     /** Replaces the ticks. Those that stay keep their time. Posted games are not touched. */

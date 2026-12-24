@@ -18,9 +18,10 @@ interface DashboardClientProps {
     feed: DashboardFeed;
     stats: UserStats;
     friendLeagues: FriendLeague[];
+    channels: boolean;
 }
 
-export default function DashboardClient({ feed, stats, friendLeagues }: DashboardClientProps) {
+export default function DashboardClient({ feed, stats, friendLeagues, channels }: DashboardClientProps) {
     const t = useTranslations();
     const { live, upcoming, settled, formByTeam } = feed;
     const formFor = (teamId: number) => formByTeam[teamId] ?? [];
@@ -82,7 +83,7 @@ export default function DashboardClient({ feed, stats, friendLeagues }: Dashboar
                     <div className={isNewcomer ? "max-lg:-order-1" : ""}>
                         {isNewcomer ? <Welcome /> : <StatsPanel stats={stats} />}
                     </div>
-                    <LeaguesSidebar leagues={friendLeagues} />
+                    <LeaguesSidebar leagues={friendLeagues} channels={channels} />
                 </div>
 
                 <div className={`grid gap-7 lg:col-start-1 ${showNextPick ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1"}`}>
