@@ -146,8 +146,8 @@ Responses are validated at the boundary (zod is already a dependency). A malform
 
 ## Screens
 
-New item "NHL" in the main navigation, as the fifth item on a phone too. The hockey button of the sport switch on the leagues
-page, now "soon", leads there. The section has three pages with a common switch:
+The way in is the sport switch on the leagues page, whose hockey button was "soon" before; the same switch on the NHL pages
+leads back (changed by the owner on 2026-12-24, instead of a fifth item in the main navigation). The section has three pages with a common switch:
 
 ```
  NHL       [ Games ]  [ Bets ]  [ Table ]

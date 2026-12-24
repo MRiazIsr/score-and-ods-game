@@ -538,6 +538,7 @@
         "decidedExtraTime": "доп. время"
     },
     "sport": {
+        "label": "Вид спорта",
         "football": "⚽ Футбол",
         "hockey": "🏒 Хоккей"
     },

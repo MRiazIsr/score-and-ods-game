@@ -524,6 +524,7 @@
         "decidedExtraTime": "a.e.t."
     },
     "sport": {
+        "label": "Sport",
         "football": "⚽ Football",
         "hockey": "🏒 Hockey"
     },

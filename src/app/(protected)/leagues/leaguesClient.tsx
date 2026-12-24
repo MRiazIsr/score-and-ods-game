@@ -61,7 +61,7 @@ export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientP
         <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
                 <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
-                    <SportToggle />
+                    <SportToggle active="football" />
                     <Link
                         href="/dashboard"
                         className="eyebrow hidden md:inline" style={{ textDecoration: "none" }}
