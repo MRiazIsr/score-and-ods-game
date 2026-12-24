@@ -1,4 +1,4 @@
-import type { MatchStatus, NhlGame, NhlPrediction, NhlTeam } from "@prisma/client";
+import type { MatchStatus, NhlGame, NhlPrediction, NhlTeam, Prisma } from "@prisma/client";
 import type { FeedKind } from "@/app/server/modules/feed/types";
 import type { NhlGameRow, NhlTeamRow, NhlWeek } from "@/app/server/modules/nhl/types";
 import { mondayOf } from "@/app/server/services/nhlWeek";
@@ -97,6 +97,16 @@ export const nhlRepository = {
             },
             include: { homeTeam: true, awayTeam: true, predictions: { where: { userId } } },
             orderBy: [{ startsAt: kind === "settled" ? "desc" : "asc" }, { id: "asc" }],
+            take: limit,
+        });
+    },
+
+    /** In order of start, with the prediction of this player only. */
+    async findWithPick(where: Prisma.NhlGameWhereInput, userId: string | null, limit?: number): Promise<NhlGameWithPick[]> {
+        return prisma.nhlGame.findMany({
+            where,
+            include: { homeTeam: true, awayTeam: true, predictions: userId ? { where: { userId } } : { take: 0 } },
+            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
             take: limit,
         });
     },

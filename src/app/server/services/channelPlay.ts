@@ -1,10 +1,11 @@
 import type { ChannelLeague, MatchStatus, User } from "@prisma/client";
+import type { Locale } from "@/i18n/request";
 import type { ScoreBoardEntry } from "@/app/server/modules/competitions/types";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import type { TelegramUser } from "@/app/server/telegram/initData";
 import { channelLeagueRepository } from "../db/repositories/channelLeagueRepository";
 import { channelTableRepository, type TablePart, type TableRow } from "../db/repositories/channelTableRepository";
-import { isNhlGameOpen, nhlRepository } from "../db/repositories/nhlRepository";
+import { isNhlGameOpen, type NhlGameWithPick, nhlRepository } from "../db/repositories/nhlRepository";
 import { type LeaguePart, prizeRepository } from "../db/repositories/prizeRepository";
 import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
@@ -21,26 +22,29 @@ type League = Pick<ChannelLeague, "id" | "name" | "chatTitle" | "chatUsername">;
 export interface PickInput { gameId: number; home: number; away: number }
 export type PickResult = "saved" | "closed" | "unknown";
 
-const PAST_MS = 7 * 24 * 3_600_000;
+export const PAST_MS = 7 * 24 * 3_600_000;
 const OVER: MatchStatus[] = ["FINISHED", "CANCELED", "POSTPONED"];
 const TABLE_LIMIT = 100;
 /** The mini app shows fewer: the first places, the one that gets the prize from the bottom, and the player's own. */
 const SHORT_TABLE = 20;
 
-/** Open games and those in play, then the last week's finished ones, newest first. */
-async function games(leagueId: string, userId: string | null, now: Date) {
+export function toLeagueGame(game: NhlGameWithPick, now: Date, lang: Locale = "ru") {
+    const view = toNhlGameView(game, now);
+    const named = (team: NhlGameWithPick["homeTeam"]) => ({ name: lang === "ru" ? teamName(team) : team.shortName, logo: team.logoUrl });
+    return { ...view, home: named(game.homeTeam), away: named(game.awayTeam) };
+}
+export type LeagueGame = ReturnType<typeof toLeagueGame>;
+
+/** `games` in order of start: the open ones and those in play first, then the finished ones, newest first. */
+export const overLast = <T extends { status: MatchStatus }>(games: T[]): T[] =>
+    [...games.filter((g) => !OVER.includes(g.status)), ...games.filter((g) => OVER.includes(g.status)).reverse()];
+
+/** All games that are not over, and those of the last week. */
+export async function postedGames(leagueId: string, userId: string | null, now: Date, lang?: Locale): Promise<LeagueGame[]> {
     const found = await channelLeagueRepository.postedGames(leagueId, userId, {
         OR: [{ status: { notIn: OVER } }, { startsAt: { gte: new Date(now.getTime() - PAST_MS) } }],
     });
-    const over = (g: (typeof found)[number]) => OVER.includes(g.status);
-    return [...found.filter((g) => !over(g)), ...found.filter(over).reverse()].map((game) => {
-        const view = toNhlGameView(game, now);
-        return {
-            ...view,
-            home: { name: teamName(game.homeTeam), logo: view.home.logo },
-            away: { name: teamName(game.awayTeam), logo: view.away.logo },
-        };
-    });
+    return overLast(found.map((game) => toLeagueGame(game, now, lang)));
 }
 
 export async function openLeague(league: League, user: TelegramUser, account: User | null, now: Date = new Date()) {
@@ -50,7 +54,7 @@ export async function openLeague(league: League, user: TelegramUser, account: Us
         channel: { title: league.chatTitle ?? league.name, username: league.chatUsername },
         joined,
         prizes: await prizeRepository.hasPeriods(league.id, nhlToday(now)) || await prizeRepository.hasAwards(league.id),
-        games: await games(league.id, account?.id ?? null, now),
+        games: await postedGames(league.id, account?.id ?? null, now),
     };
 }
 
