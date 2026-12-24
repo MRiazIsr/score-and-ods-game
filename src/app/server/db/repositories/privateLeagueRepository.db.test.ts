@@ -55,14 +55,14 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
 
     test("only the owner manages the league", async () => {
         await leagues.join(await code(), friend);
-        expect(await leagues.delete(league, friend)).toBe(false);
+        expect(await leagues.delete(league, friend)).toBeNull();
         expect(await leagues.replaceInvite(league, friend)).toBe(false);
         expect(await leagues.removeMember(league, friend, owner)).toBe(false);
         expect(await leagues.removeMember(league, owner, owner)).toBe(false);
         expect(await leagues.leave(league, owner)).toBe(false);
         expect(await members()).toEqual([owner, friend]);
         expect(await leagues.leave(league, friend)).toBe(true);
-        expect(await leagues.delete(league, owner)).toBe(true);
+        expect(await leagues.delete(league, owner)).toEqual([]);
         expect(await db.privateLeagueMember.count()).toBe(0);
     });
 
@@ -78,6 +78,25 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect(await leagues.setTournaments(league, owner, ["CL"])).toBe(true);
         expect(await codes()).toEqual(["CL"]);
         expect((await leagues.findAllForMember(friend))[0].tournaments.map((x) => x.code)).toEqual(["CL"]);
+    });
+
+    test("only the owner sets pictures, and the replaced ones come back to be removed", async () => {
+        await leagues.join(await code(), friend);
+        expect([await leagues.isOwner(league, owner), await leagues.isOwner(league, friend)]).toEqual([true, false]);
+        expect(await leagues.setPicture(league, friend, "avatar", "x.webp")).toBeNull();
+        expect(await leagues.setPicture(league, owner, "avatar", "a1.webp")).toEqual({ replaced: null });
+        expect(await leagues.setPicture(league, owner, "banner", "b1.webp")).toEqual({ replaced: null });
+        expect(await leagues.setPicture(league, owner, "avatar", "a2.webp")).toEqual({ replaced: "a1.webp" });
+        const seen = (await leagues.findAllForMember(friend))[0];
+        expect([seen.avatarKey, seen.bannerKey]).toEqual(["a2.webp", "b1.webp"]);
+        expect(await leagues.setPicture(league, owner, "avatar", null)).toEqual({ replaced: "a2.webp" });
+        expect(await leagues.delete(league, owner)).toEqual(["b1.webp"]);
+    });
+
+    test("of two uploads at once one is replaced, none is forgotten", async () => {
+        const results = await Promise.all(["1.webp", "2.webp", "3.webp"].map((key) => leagues.setPicture(league, owner, "avatar", key)));
+        const left = (await leagues.findForMember(league, owner))!.avatarKey;
+        expect([...results.map((r) => r!.replaced), left].sort()).toEqual(["1.webp", "2.webp", "3.webp", null]);
     });
 
     test("the previous release can still read a new league", async () => {

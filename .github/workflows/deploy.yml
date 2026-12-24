@@ -93,6 +93,10 @@ jobs:
           GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Pictures of private leagues. Endpoint and region have defaults in docker-compose.yml.
+          STORAGE_ACCESS_KEY: ${{ secrets.HETZNER_OBJECT_STORAGE_ACCESS_KEY }}
+          STORAGE_SECRET_KEY: ${{ secrets.HETZNER_OBJECT_STORAGE_SECRET_KEY }}
+          STORAGE_BUCKET: ${{ vars.HETZNER_OBJECT_STORAGE_BUCKET_AVATARS }}
           # Not a secret; empty keeps the default from docker-compose.yml.
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           # Public origin, not a secret — prefer a repo variable, but fall back to a
@@ -112,6 +116,8 @@ jobs:
                GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}' \
                APP_ORIGIN='${APP_ORIGIN}' ODDS_API_KEY='${ODDS_API_KEY}' \
                RESEND_API_KEY='${RESEND_API_KEY}' MAIL_FROM='${MAIL_FROM}' \
+               STORAGE_ACCESS_KEY='${STORAGE_ACCESS_KEY}' STORAGE_SECRET_KEY='${STORAGE_SECRET_KEY}' \
+               STORAGE_BUCKET='${STORAGE_BUCKET}' \
                bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/pckthscr
@@ -134,7 +140,7 @@ jobs:
           mv .env.tmp .env
           chmod 600 .env
 
-          # 2b. Sync OAuth, odds and mail runtime secrets into .env (idempotent upsert).
+          # 2b. Sync OAuth, odds, mail and storage runtime secrets into .env (idempotent upsert).
           # Empty values are skipped so we never blank an existing entry by accident.
           for kv in \
             "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" \
@@ -143,7 +149,10 @@ jobs:
             "APP_ORIGIN=${APP_ORIGIN}" \
             "ODDS_API_KEY=${ODDS_API_KEY}" \
             "RESEND_API_KEY=${RESEND_API_KEY}" \
-            "MAIL_FROM=${MAIL_FROM}"; do
+            "MAIL_FROM=${MAIL_FROM}" \
+            "HETZNER_OBJECT_STORAGE_ACCESS_KEY=${STORAGE_ACCESS_KEY}" \
+            "HETZNER_OBJECT_STORAGE_SECRET_KEY=${STORAGE_SECRET_KEY}" \
+            "HETZNER_OBJECT_STORAGE_BUCKET_AVATARS=${STORAGE_BUCKET}"; do
               key="${kv%%=*}"
               value="${kv#*=}"
               [ -z "${value}" ] && continue

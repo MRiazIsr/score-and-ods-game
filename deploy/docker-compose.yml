@@ -54,6 +54,13 @@ services:
       # Password recovery mails (Resend). Without the key "Forgot password?" is hidden.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: "${MAIL_FROM:-Pick The Score <no-reply@mail.pickthescore.app>}"
+      # Banners and avatars of private leagues (a private bucket). Without the bucket
+      # and both keys, uploading is hidden. The server is in Nuremberg, so the bucket is best there too.
+      HETZNER_OBJECT_STORAGE_ENDPOINT: ${HETZNER_OBJECT_STORAGE_ENDPOINT:-https://nbg1.your-objectstorage.com}
+      HETZNER_OBJECT_STORAGE_REGION: ${HETZNER_OBJECT_STORAGE_REGION:-nbg1}
+      HETZNER_OBJECT_STORAGE_BUCKET_AVATARS: ${HETZNER_OBJECT_STORAGE_BUCKET_AVATARS:-}
+      HETZNER_OBJECT_STORAGE_ACCESS_KEY: ${HETZNER_OBJECT_STORAGE_ACCESS_KEY:-}
+      HETZNER_OBJECT_STORAGE_SECRET_KEY: ${HETZNER_OBJECT_STORAGE_SECRET_KEY:-}
       # Public origin (scheme + host, no trailing path) used as the OAuth redirect
       # allowlist. MUST be the public origin (https://pickthescore.app), NOT the
       # container address — the app binds to 127.0.0.1:3000 and sits behind Caddy.

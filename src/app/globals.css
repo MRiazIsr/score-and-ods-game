@@ -271,6 +271,10 @@ html, body {
     .btn-outline { border-color: var(--field-line); color: var(--ink); }
     .btn-danger { border-color: var(--field-line); color: var(--brand-ink); }
     .btn:disabled { background: var(--line); border-color: transparent; color: var(--ink2); cursor: not-allowed; }
+    /* A label around a hidden file input. */
+    .file-button { position: relative; cursor: pointer; }
+    .file-button:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .file-button[aria-disabled="true"] { background: var(--busy-fill); cursor: default; }
     .btn[aria-busy="true"] { background: var(--busy-fill); color: var(--on-fill); }
     @media (max-width: 767px) { .btn-sm { min-height: 44px; } }
     @media (hover: hover) {

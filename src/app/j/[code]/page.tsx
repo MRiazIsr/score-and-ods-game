@@ -46,6 +46,8 @@ export default async function InvitePage({ params }: InviteParams) {
                 league && {
                     name: league.name,
                     tournaments: codesOf(league),
+                    avatar: league.avatarKey,
+                    banner: league.bannerKey,
                     owner: league.owner.username,
                     members: league._count.members,
                 }

@@ -12,6 +12,8 @@ export interface FriendLeague {
     id: string;
     name: string;
     tournaments: TournamentCode[];
+    /** Name of the picture in the storage. */
+    avatar: string | null;
     members: number;
 }
 
@@ -35,7 +37,7 @@ export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
                                 className="flex items-center justify-between gap-3 hover:text-ink2"
                                 style={{ padding: "10px 0" }}
                             >
-                                <LeagueAvatar name={l.name} className="h-10 w-10 text-[14px]" />
+                                <LeagueAvatar name={l.name} picture={l.avatar} className="h-10 w-10 text-[14px]" />
                                 <span style={{ flex: 1, minWidth: 0 }}>
                                     <span className="block" style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{l.name}</span>
                                     <span className="block text-ink2" style={{ fontSize: 13, marginTop: 2 }}>
