@@ -629,7 +629,7 @@
                     "heading": "What this is",
                     "body": [
                         "Pick The Score is a free game of predicting football and hockey scores.",
-                        "There is no real money, there are no payments and no prizes. Points have no value and cannot be exchanged.",
+                        "There is no real money and there are no payments. Pick The Score gives no prizes. Points have no value and cannot be exchanged.",
                         "The Bets section uses virtual coins only. They cannot be bought, withdrawn or exchanged."
                     ]
                 },
@@ -647,6 +647,15 @@
                         "You can make and change a pick until the match starts.",
                         "Points follow the score after regular time: 3 for the exact score, 2 for the goal difference, 1 for the outcome.",
                         "Football fixtures and results come from football-data.org, NHL ones and the odds of NHL games from the NHL, odds of football from The Odds API. They can be late or wrong. If a result is corrected, points and the virtual bank are recalculated."
+                    ]
+                },
+                {
+                    "heading": "Prizes of leagues",
+                    "body": [
+                        "The creator of a league may promise prizes to its players. Only the creator gives them and answers for them, also under the laws of their country.",
+                        "Taking money for taking part is forbidden: no entry fee, no stakes, no drawing of lots. Prizes go by the table only.",
+                        "Bets and virtual coins never lead to prizes.",
+                        "Telegram does not run these contests and has nothing to do with the prizes."
                     ]
                 },
                 {
@@ -682,6 +691,7 @@
                         "Your email, for sign-in and password recovery.",
                         "Your username, your tag (if you set one earlier), picks, virtual bets and points, the tournaments and favourite teams chosen for your home page.",
                         "Private leagues: name, avatar and banner, creator, access (private or public), members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
+                        "Prizes of leagues: the prizes and periods the creator wrote and “How to get the prize”. When a period with prizes ends, we store its winners: name, place, prize, and whether it was handed over.",
                         "Bans in leagues: who was banned, by whom, in which league and when. They are kept after the league is deleted.",
                         "Telegram channel leagues: the Telegram id and name of everyone who predicts in one.",
                         "Your password only as a hash: we never see the password itself.",
@@ -695,6 +705,7 @@
                         "Your username, tag and points on the leaderboard, and your profit in the table of virtual bets.",
                         "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members; for a public league every player sees them.",
                         "Only the creator of a league sees who is banned in it.",
+                        "The prizes of a league, who is on their places now and who has won them, for the players of that league. Whether a prize was handed over, only the creator sees.",
                         "The name and points of everyone who plays in the league of a Telegram channel, in its table: in the posts of the channel, in the mini app, and on the site for members of the league. For players from Telegram it is the Telegram name, for players from the site the tag or username.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
@@ -972,6 +983,62 @@
             "heading": "The league on the site",
             "text": "It is the same league with the same table. On the site you can invite friends to it, add pictures and make it public.",
             "open": "Open the league on the site"
+        }
+    },
+    "prizes": {
+        "heading": "Prizes",
+        "week": "This week · until {to}",
+        "dates": "{from} – {to}",
+        "season": "Season · {tournament}",
+        "place": "Place {from}",
+        "places": "Places {from}–{to}",
+        "fromBottom": "{n, plural, =1 {Last place} other {Place # from the bottom}}",
+        "candy": "Candy for a place from the bottom",
+        "now": "now: {names}",
+        "more": "and {count} more",
+        "nobody": "nobody yet",
+        "none": "There are no running prizes now.",
+        "who": "Prizes are given by the creator of the league, not by Pick The Score.",
+        "settings": {
+            "rules": "Taking money for taking part is forbidden, and bets and coins never lead to prizes. Only you answer for the prizes you promise.",
+            "kind": "Period of the prizes",
+            "WEEK": "Week",
+            "SEASON": "Season",
+            "DATES": "Own dates",
+            "repeat": "Repeat every week",
+            "tournament": "Tournament",
+            "from": "First day",
+            "to": "Last day",
+            "fixedDates": "The contest has begun on {from} and runs until {to}. These dates stay.",
+            "placeFrom": "Place from",
+            "placeTo": "to",
+            "text": "Prize",
+            "addPlace": "Add a place",
+            "removePlace": "Remove prize {n}",
+            "bottom": "Prize from the bottom (optional)",
+            "bottomPlace": "Place from the end",
+            "bottomHint": "1 is the last place, 2 the one before.",
+            "seen": "The players already see these prizes. A change counts for them at once; periods that have ended keep their prizes.",
+            "save": "Save the prizes",
+            "saved": "Prizes saved.",
+            "off": "Remove these prizes",
+            "offQuestion": "Remove these prizes? Nobody can win them any more. Periods that have ended keep theirs.",
+            "offConfirm": "Remove",
+            "noSeason": "Season prizes can be added while a season is running.",
+            "note": "How to get the prize",
+            "noteHint": "Up to {max} characters, for the winners. Addresses do not become links.",
+            "saveNote": "Save",
+            "noteSaved": "Saved."
+        },
+        "errors": {
+            "places": "Places go from 1 to 100, and no place may have two prizes",
+            "text": "Write every prize in 1 to 80 characters",
+            "empty": "Add at least one prize",
+            "tooMany": "At most 10 prizes for a period",
+            "dates": "Start today or later and end within a year",
+            "tournament": "Pick a tournament of the league",
+            "seasonOver": "This season is over, and the next one is not there yet",
+            "note": "Up to 200 characters"
         }
     }
 }

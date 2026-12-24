@@ -10,11 +10,12 @@ import { isFocusLost } from "@/app/client/lib/focus";
 import type { League } from "./picks";
 import { Problem } from "./Problem";
 import { TgGames } from "./TgGames";
+import { TgPrizes } from "./TgPrizes";
 import { TgTable } from "./TgTable";
 import { useLeague } from "./useLeague";
 import { type Telegram, useTelegram } from "./useTelegram";
 
-const TABS = ["games", "table", "rules"] as const;
+const TABS = ["games", "table", "prizes", "rules"] as const;
 
 export function TgApp() {
     const t = useTranslations("app");
@@ -70,12 +71,13 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
                 )}
             </header>
             {problem}
-            <Segmented ariaLabel={t("tab.label")} options={TABS.map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
+            <Segmented ariaLabel={t("tab.label")} options={TABS.filter((id) => id !== "prizes" || league.prizes).map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
             {/* stays in the page: it holds the typed scores */}
             <div hidden={tab !== "games"}>
                 <TgGames telegram={telegram} league={league} change={change} />
             </div>
             {tab === "table" && <TgTable telegram={telegram} />}
+            {tab === "prizes" && <TgPrizes telegram={telegram} />}
             {tab === "rules" && <Rules />}
         </div>
     );
