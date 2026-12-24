@@ -91,6 +91,46 @@ test("when every address of the host failed to connect, it is a refusal", async 
     expect(await send(failing(new TypeError("fetch failed", { cause: attempt("ETIMEDOUT", "connect") })))).toEqual({ kind: "unknown" });
 });
 
+test("a call that never left this machine is repeated, up to four attempts", async () => {
+    const lost = () => new TypeError("fetch failed", {
+        cause: Object.assign(new AggregateError([Object.assign(new Error(), { syscall: "connect" })]), { code: "ETIMEDOUT" }),
+    });
+    const failingFirst = (times: number) => botWith(() => {
+        if (requests.length <= times) throw lost();
+        return Response.json({ ok: true, result: { message_id: 7 } });
+    });
+    expect(await send(failingFirst(3))).toEqual({ kind: "sent", messageId: 7 });
+    expect(requests).toHaveLength(4);
+    requests = [];
+    await failingFirst(1).reply(5, "x");
+    expect(requests).toHaveLength(2);
+    expect(logged).not.toHaveBeenCalled();
+    requests = [];
+    expect(await send(failingFirst(4))).toEqual({ kind: "refused", gone: false, description: "ETIMEDOUT" });
+    expect(requests).toHaveLength(4);
+});
+
+test("a call that may have reached Telegram is never repeated", async () => {
+    const reset = new TypeError("fetch failed", { cause: Object.assign(new Error(), { code: "ECONNRESET" }) });
+    for (const bot of [failing(reset), failing(new DOMException("x", "TimeoutError")), refusal(500, "x"), refusal(429, "x")]) {
+        requests = [];
+        await send(bot);
+        expect(requests).toHaveLength(1);
+    }
+});
+
+test("after a slow failure there is no new attempt", async () => {
+    let now = 1_000_000;
+    const clock = spyOn(Date, "now").mockImplementation(() => now);
+    try {
+        const bot = botWith(() => { now += 5_000; throw Object.assign(new Error(), { code: "UND_ERR_CONNECT_TIMEOUT" }); });
+        expect(await send(bot)).toMatchObject({ kind: "refused" });
+        expect(requests).toHaveLength(1);
+    } finally {
+        clock.mockRestore();
+    }
+});
+
 test("a timeout, a broken connection, 5xx and an unreadable answer are unknown, and the reason is logged", async () => {
     const withCode = (code: string) => new TypeError(`fetch failed bot${TOKEN}`, { cause: Object.assign(new Error(), { code }) });
     const cases: [ReturnType<typeof createBotApi>, string][] = [
