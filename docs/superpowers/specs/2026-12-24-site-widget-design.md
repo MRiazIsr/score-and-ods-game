@@ -43,7 +43,8 @@ Everything else is a proposal of the builder, to be approved together with this 
 
 - Coming back with the same tag on another device. The browser is the player.
 - Signing in with an account or Telegram inside the widget, joining a widget player to an account.
-- Payment, an advertising banner, virtual bets, statistics for the owner.
+- The advertising banner of the mini app (PR 74): it stays in the mini app, the widget does not show it.
+- Payment, virtual bets, statistics for the owner.
 - A widget with a single match, own texts, own CSS, a choice of blocks.
 - A plain frame without the script, for website builders that forbid scripts.
 - Website builders that put foreign code into a frame of their own (Wix, Google Sites). Every frame around the widget must be a named website, and theirs is not.
@@ -68,17 +69,17 @@ Everything else is a proposal of the builder, to be approved together with this 
 
 ### Switching on
 
-"Manage the league" gets one more row, "Widget for a website", with a link to a page of its own, `/league/<id>/widget`, for the owner of the
-league only. So the league page does not grow. The page has:
+The league gets a tab "Website", `/league/<id>/widget`, for the owner only, beside the tab "Telegram" of PR 75, which has to be merged first.
+So the league page does not grow. The tab has:
 
 1. **Websites.** Up to 5 addresses. Any form is accepted (`site.com`, `https://www.site.com/news`); the host is kept. `site.com` and
    `www.site.com` count as one. Other subdomains are named separately. Only https. The first saved address switches the widget on.
 2. A warning above the button, before it is on: everybody on these websites will see the names and points of the players of this league.
 3. **Code.** One line with a "Copy" button, and a switch for the language of the widget, which changes the line:
    `<script src="https://pickthescore.app/widget.js" data-league="<id>" data-lang="ru" async></script>`
-4. **Look.** The present settings of the look. For the league of a channel a link to the channel's page, which already has them.
+4. **Look.** The present settings of the look. For the league of a channel a link to the tab "Telegram", which already has them.
 5. **Players from the website.** The newest 100 and the best 100, with the present "Ban" action. For the league of a channel they are in the
-   present list of players on the channel's page, and here is a link.
+   present list of players on the tab "Telegram", and here is a link.
 6. **Switch off**, with a question. It removes the addresses. The widget disappears from the websites. Players and points stay.
 
 The league of a channel shows only the games posted in the channel, as everywhere. The page says so while no channel is connected.
