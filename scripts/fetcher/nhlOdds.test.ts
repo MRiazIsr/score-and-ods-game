@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import type { NhlOdds } from "@/app/server/modules/nhl/types";
+import type { NhlOddsDay } from "@/app/server/modules/nhl/types";
 import { decimalOdds, parseNhlOdds, syncNhlOdds } from "./nhlOdds";
 
 let warn: ReturnType<typeof spyOn>;
@@ -21,7 +21,8 @@ const TAMPA = game(
     [odd("PUCK_LINE", -108, "-1.5"), odd("MONEY_LINE_3_WAY", -160), odd("OVER_UNDER", 110, "O6.5"), odd("MONEY_LINE_2_WAY", -278), odd("MONEY_LINE_3_WAY", 360, "Draw")],
     [odd("MONEY_LINE_3_WAY", 360, "Draw"), odd("PUCK_LINE", -112, "+1.5"), odd("OVER_UNDER", -130, "U6.5"), odd("MONEY_LINE_2_WAY", 225), odd("MONEY_LINE_3_WAY", 300)],
 );
-const read = (...games: unknown[]) => parseNhlOdds({ currentOddsDate: "2026-10-15", games });
+const answer = (...games: unknown[]) => ({ currentOddsDate: "2026-10-15", lastUpdatedUTC: "2026-10-15T19:30:38Z", games });
+const read = (...games: unknown[]) => parseNhlOdds(answer(...games)).odds;
 
 test.each([[130, "2.30"], [320, "4.20"], [-122, "1.82"], [-160, "1.63"], [100, "2.00"], [-100, "2.00"]])("%i → %s", (american, decimal) => {
     expect(decimalOdds(american)).toBe(decimal);
@@ -61,17 +62,34 @@ test("a broken game is skipped and logged", () => {
     expect(warn).toHaveBeenCalledTimes(2);
 });
 
+test("one unreadable entry does not cost the game its other prices", () => {
+    const { homeTeam, awayTeam } = TORONTO;
+    const strange = game(1, [{ description: "PUCK_LINE", value: null, qualifier: "-1.5" }, null, ...homeTeam.odds], awayTeam.odds);
+    expect(read(strange).get(1)?.home).toBe("2.30");
+    expect(warn).not.toHaveBeenCalled();
+});
+
+test("games that are not priced yet are no error", () => {
+    const unpriced = { gameId: 1, homeTeam: { abbrev: "H" }, awayTeam: { abbrev: "A" } };
+    expect(read(unpriced, { ...unpriced, gameId: 2 }).size).toBe(0);
+});
+
+test("the day and the time of the prices come along", () => {
+    expect(parseNhlOdds(answer())).toMatchObject({ date: "2026-10-15", updatedAt: new Date("2026-10-15T19:30:38Z") });
+    expect(parseNhlOdds({ currentOddsDate: "2026-12-23", games: [] }).updatedAt).toBeNull(); // as on a day without games
+});
+
 test("a broken envelope throws, a day without games does not", () => {
-    for (const data of [{}, "<html>", null]) expect(() => parseNhlOdds(data)).toThrow();
+    for (const data of [{}, "<html>", null, { games: [] }]) expect(() => parseNhlOdds(data)).toThrow();
     expect(read().size).toBe(0);
 });
 
 test("the odds of an answer are saved, also of an empty one", async () => {
     const now = new Date("2026-10-15T20:00:00Z");
-    const saveOdds = mock(async (odds: Map<number, NhlOdds>, _now?: Date) => odds.size);
-    await syncNhlOdds(async () => ({ games: [TORONTO, TAMPA] }), { saveOdds }, now);
-    await syncNhlOdds(async () => ({ games: [] }), { saveOdds }, now);
-    expect(saveOdds.mock.calls.map(([odds, at]) => [[...odds.keys()], at])).toEqual([[[2026020108, 2026020111], now], [[], now]]);
+    const saveOdds = mock(async (day: NhlOddsDay, _now?: Date) => day.odds.size);
+    await syncNhlOdds(async () => answer(TORONTO, TAMPA), { saveOdds }, now);
+    await syncNhlOdds(async () => answer(), { saveOdds }, now);
+    expect(saveOdds.mock.calls.map(([day, at]) => [[...day.odds.keys()], at])).toEqual([[[2026020108, 2026020111], now], [[], now]]);
 });
 
 test("a failed or broken answer keeps the odds that are stored", async () => {
@@ -83,6 +101,6 @@ test("a failed or broken answer keeps the odds that are stored", async () => {
 
 test("an answer where no game can be read keeps them too", async () => {
     const saveOdds = mock(async () => 0);
-    await expect(syncNhlOdds(async () => ({ games: [{ gameId: 1 }, { gameId: 2 }] }), { saveOdds })).rejects.toThrow("format");
+    await expect(syncNhlOdds(async () => answer({ gameId: 1 }, { gameId: 2 }), { saveOdds })).rejects.toThrow("format");
     expect(saveOdds).not.toHaveBeenCalled();
 });

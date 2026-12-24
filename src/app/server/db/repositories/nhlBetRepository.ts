@@ -1,13 +1,13 @@
 import type { MatchStatus, NhlBetPick, NhlBetRound, Prisma } from "@prisma/client";
 import type { PlaceResult } from "@/app/server/db/repositories/betRepository";
 import { nhlRepository, type NhlGameWithTeams } from "@/app/server/db/repositories/nhlRepository";
-import type { NhlOdds } from "@/app/server/modules/nhl/types";
+import type { NhlOddsDay } from "@/app/server/modules/nhl/types";
 import { leaderboardRows, ROUND_BUDGET, sumBank, type Bank, type BetLeaderboardRow } from "@/app/server/services/betBank";
 import { settle } from "@/app/server/services/betSettlement";
 import { nhlGameOdds, nhlOutcome } from "@/app/server/services/nhlBetMarkets";
 import { prisma } from "../client";
 
-/** Odds come every hour. Older ones may be far from the market, so betting closes until the next answer. */
+/** Odds are read every hour. Older ones may be far from the market, so betting closes until the next answer. */
 const ODDS_MAX_AGE_MS = 3 * 3_600_000;
 const OPEN_STATUSES: MatchStatus[] = ["SCHEDULED", "TIMED"];
 
@@ -49,18 +49,23 @@ async function bankOf(tx: Prisma.TransactionClient, userId: string, season: numb
 }
 
 export const nhlBetRepository = {
-    /** Stores the odds of games that have not started; the other ones to come lose theirs. Returns the number of games with odds. */
-    async saveOdds(odds: Map<number, NhlOdds>, now: Date = new Date()): Promise<number> {
+    /**
+     * Stores the odds of the games of that day that have not started; all others to come lose theirs. Returns the number of games with odds.
+     * The day matters: a game that was moved can still be listed on its old day, with old prices.
+     */
+    async saveOdds({ date, updatedAt, odds }: NhlOddsDay, now: Date = new Date()): Promise<number> {
+        const gameDate = new Date(date);
+        const oddsAt = updatedAt && updatedAt < now ? updatedAt : now;
         const [, ...saved] = await prisma.$transaction([
             prisma.nhlGame.updateMany({
-                where: { ...toCome(now), oddsAt: { not: null }, id: { notIn: [...odds.keys()] } },
+                where: { ...toCome(now), oddsAt: { not: null }, NOT: { gameDate, id: { in: [...odds.keys()] } } },
                 data: { oddsHome: null, oddsDraw: null, oddsAway: null, totalLine: null, oddsOver: null, oddsUnder: null, oddsAt: null },
             }),
             ...[...odds].map(([id, { home, draw, away, total }]) =>
                 prisma.nhlGame.updateMany({
-                    where: { ...toCome(now), id },
+                    where: { ...toCome(now), id, gameDate },
                     data: {
-                        oddsHome: home, oddsDraw: draw, oddsAway: away, oddsAt: now,
+                        oddsHome: home, oddsDraw: draw, oddsAway: away, oddsAt,
                         totalLine: total?.line ?? null, oddsOver: total?.over ?? null, oddsUnder: total?.under ?? null,
                     },
                 }),
@@ -80,13 +85,13 @@ export const nhlBetRepository = {
     },
 
     /**
-     * Settles slips, and settles again when a score was corrected or a game was cancelled or returned.
+     * Settles slips, and settles again when a score was corrected or a game was cancelled or returned. Of earlier seasons only the open ones.
      * shortcut: re-reads every slip of the season each hour, narrow it to recently changed games once that gets slow.
      */
     async settleSlips(now: Date = new Date()): Promise<number> {
         const season = await nhlRepository.currentSeason();
         if (season === null) return 0;
-        const slips = await prisma.nhlBetSlip.findMany({ where: { round: { season } }, include: { legs: { include: { game: true } } } });
+        const slips = await prisma.nhlBetSlip.findMany({ where: { OR: [{ round: { season } }, { payout: null }] }, include: { legs: { include: { game: true } } } });
         const updates = slips.flatMap((slip) => {
             const payout = settle(slip.stake, slip.legs.map(({ pick, line, odds, game }) => ({ odds, outcome: nhlOutcome(pick, line, game) })));
             if (payout === slip.payout) return [];

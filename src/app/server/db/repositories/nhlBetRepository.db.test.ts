@@ -29,10 +29,11 @@ describe.skipIf(!url)("nhlBetRepository", async () => {
     const addGame = (id: number, over: Record<string, unknown> = {}) =>
         db.nhlGame.create({
             data: {
-                id, season: SEASON, week: 13, gameType: 2, gameDate: NOW, startsAt: hours(8), status: "TIMED", homeTeamId: 1, awayTeamId: 2, syncedAt: NOW, ...over,
+                id, season: SEASON, week: 13, gameType: 2, gameDate: new Date("2026-12-26"), startsAt: hours(8), status: "TIMED", homeTeamId: 1, awayTeamId: 2, syncedAt: NOW, ...over,
             },
         });
-    const saveOdds = (games: Record<number, NhlOdds>, now = NOW) => bets.saveOdds(new Map(Object.entries(games).map(([id, o]) => [Number(id), o])), now);
+    const saveOdds = (games: Record<number, NhlOdds>, now = NOW, over: { date?: string; updatedAt?: Date | null } = {}) =>
+        bets.saveOdds({ date: "2026-12-26", updatedAt: null, odds: new Map(Object.entries(games).map(([id, o]) => [Number(id), o])), ...over }, now);
     /** Games with odds in an open week. */
     const open = async (...ids: number[]) => {
         for (const id of ids) await addGame(id);
@@ -78,6 +79,35 @@ describe.skipIf(!url)("nhlBetRepository", async () => {
         expect(String((await get(1)).oddsHome)).toBe("2.3");
         expect(await saveOdds({ 1: ODDS }, hours(1))).toBe(1);
         expect([(await get(2)).oddsHome, (await get(2)).oddsAt]).toEqual([null, null]);
+    });
+
+    test("odds of another day are not for the game, even when its number is in the answer", async () => {
+        await addGame(1, { week: 14, gameDate: new Date("2026-12-31"), startsAt: hours(120) }); // moved, but the answer still lists it for today
+        expect(await saveOdds({ 1: ODDS })).toBe(0);
+        expect(await bets.openWeeks(NOW)).toBe(0);
+        expect(await saveOdds({ 1: ODDS }, NOW, { date: "2026-12-31" })).toBe(1);
+        expect(await saveOdds({ 1: ODDS })).toBe(0); // and it loses what it had
+        expect((await db.nhlGame.findUniqueOrThrow({ where: { id: 1 } })).oddsAt).toBeNull();
+    });
+
+    test("prices are as old as the answer says, so a frozen answer closes betting", async () => {
+        await addGame(1);
+        await saveOdds({ 1: ODDS }, NOW, { updatedAt: hours(-2) });
+        await bets.openWeeks(NOW);
+        expect(await place(10, [home(1)])).toEqual({ ok: true });
+        await saveOdds({ 1: ODDS }, hours(2), { updatedAt: hours(-2) });
+        expect(await place(10, [home(1)], user, hours(2))).toEqual(rejected("closed"));
+        await saveOdds({ 1: ODDS }, NOW, { updatedAt: hours(5) }); // a clock that is ahead does not make them newer
+        expect((await db.nhlGame.findUniqueOrThrow({ where: { id: 1 } })).oddsAt).toEqual(NOW);
+    });
+
+    test("a slip of the last season still settles after the new schedule is loaded", async () => {
+        await open(1);
+        await place(100, [home(1)]);
+        await addGame(9, { season: 20272028, week: 1 });
+        await finish(1, 3, 2);
+        expect(await bets.settleSlips(NOW)).toBe(1);
+        expect(await payouts()).toEqual([230]);
     });
 
     test("a week opens once, with its first odds, and grants its budget", async () => {

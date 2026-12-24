@@ -2,13 +2,17 @@ import { Prisma } from "@prisma/client";
 import axios from "axios";
 import { z } from "zod";
 import { nhlBetRepository } from "@/app/server/db/repositories/nhlBetRepository";
-import type { NhlOdds } from "@/app/server/modules/nhl/types";
+import type { NhlOdds, NhlOddsDay } from "@/app/server/modules/nhl/types";
 
-const PageSchema = z.object({ games: z.array(z.unknown()) });
-const OddsSchema = z.object({ odds: z.array(z.object({ description: z.string(), value: z.number(), qualifier: z.string() })) });
-const GameSchema = z.object({ gameId: z.number().int().positive(), homeTeam: OddsSchema, awayTeam: OddsSchema });
+const PageSchema = z.object({ currentOddsDate: z.iso.date(), lastUpdatedUTC: z.iso.datetime().nullish(), games: z.array(z.unknown()) });
+const EntrySchema = z.object({ description: z.string(), value: z.number(), qualifier: z.string() });
+/** Entries are read one by one: a strange one in a market we do not use must not cost the game its prices. */
+const TeamSchema = z.object({ odds: z.array(z.unknown()).nullish() }).transform(({ odds }) =>
+    (odds ?? []).flatMap((entry) => EntrySchema.safeParse(entry).data ?? []),
+);
+const GameSchema = z.object({ gameId: z.number().int().positive(), homeTeam: TeamSchema, awayTeam: TeamSchema });
 
-type Odds = z.infer<typeof OddsSchema>["odds"];
+type Odds = z.infer<typeof TeamSchema>;
 
 /** American odds to decimal text: +130 is 2.30, -122 is 1.82. Null when the number is not an American price. */
 export function decimalOdds(american: number): string | null {
@@ -35,10 +39,10 @@ function total(home: Odds, away: Odds): NhlOdds["total"] {
     return over && under && over.line === under.line ? { line: over.line, over: over.value, under: under.value } : null;
 }
 
-/** Odds by game id. A game without all three 3-way prices is absent. Throws when the answer cannot be read at all. */
-export function parseNhlOdds(data: unknown): Map<number, NhlOdds> {
+/** A game without all three 3-way prices is absent. Throws when the answer cannot be read at all. */
+export function parseNhlOdds(data: unknown): NhlOddsDay {
     const result = new Map<number, NhlOdds>();
-    const { games } = PageSchema.parse(data);
+    const { currentOddsDate, lastUpdatedUTC, games } = PageSchema.parse(data);
     let broken = 0;
     for (const item of games) {
         const parsed = GameSchema.safeParse(item);
@@ -48,13 +52,13 @@ export function parseNhlOdds(data: unknown): Map<number, NhlOdds> {
             continue;
         }
         const { gameId, homeTeam, awayTeam } = parsed.data;
-        const home = price(homeTeam.odds, "MONEY_LINE_3_WAY", "");
-        const draw = price(homeTeam.odds, "MONEY_LINE_3_WAY", "Draw");
-        const away = price(awayTeam.odds, "MONEY_LINE_3_WAY", "");
-        if (home && draw && away) result.set(gameId, { home, draw, away, total: total(homeTeam.odds, awayTeam.odds) });
+        const home = price(homeTeam, "MONEY_LINE_3_WAY", "");
+        const draw = price(homeTeam, "MONEY_LINE_3_WAY", "Draw");
+        const away = price(awayTeam, "MONEY_LINE_3_WAY", "");
+        if (home && draw && away) result.set(gameId, { home, draw, away, total: total(homeTeam, awayTeam) });
     }
     if (broken > 0 && broken === games.length) throw new Error("the NHL odds have an unknown format");
-    return result;
+    return { date: currentOddsDate, updatedAt: lastUpdatedUTC ? new Date(lastUpdatedUTC) : null, odds: result };
 }
 
 export const getNhlOdds = async (): Promise<unknown> =>

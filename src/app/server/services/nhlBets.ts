@@ -47,8 +47,8 @@ export function toSlip(slip: DbSlip, weekLabel: WeekLabel): BoardSlip<NhlBetPick
     };
 }
 
-/** Everything on the bets page, or null before the first schedule is loaded. `label` names a week by its number and Monday. */
-export async function getNhlBets(userId: string, label: (week: number, start: string) => string): Promise<NhlBetsData | null> {
+/** Everything on the bets page, or null before the first schedule is loaded. `label` names a week by its number and Monday; a week whose games were all moved away has none. */
+export async function getNhlBets(userId: string, label: (week: number, start: string | null) => string): Promise<NhlBetsData | null> {
     const season = await nhlRepository.currentSeason();
     if (season === null) return null;
     const [weeks, bank, rounds, slips, leaderboard] = await Promise.all([
@@ -59,7 +59,7 @@ export async function getNhlBets(userId: string, label: (week: number, start: st
         nhlBetRepository.getLeaderboard(season),
     ]);
     const starts = new Map(weeks.map((w) => [w.week, w.start]));
-    const weekLabel: WeekLabel = (week) => label(week, starts.get(week) ?? "");
+    const weekLabel: WeekLabel = (week) => label(week, starts.get(week) ?? null);
     return {
         bank,
         maxPayout: MAX_PAYOUT,

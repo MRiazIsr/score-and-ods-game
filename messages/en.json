@@ -460,6 +460,7 @@
             "scoreboard": "Table"
         },
         "week": "Week {week} · {dates}",
+        "weekOnly": "Week {week}",
         "previousWeek": "Previous week",
         "nextWeek": "Next week",
         "played": "Played games: {count}",
@@ -480,6 +481,7 @@
             "SO": "shootout"
         },
         "bets": {
+            "heading": "Bets on the NHL",
             "intro": "The coins are virtual: {season} for the season and {round} more for every week with bets. Bets open on the day of the game.",
             "noOdds": "Odds appear on the day of the game. There are none right now.",
             "pick": {

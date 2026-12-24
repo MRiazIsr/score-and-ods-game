@@ -41,6 +41,7 @@ test("malformed bets never reach the database", async () => {
         expect(await place(10, { ...home, ...wrong })).toEqual({ success: false, message: "invalid" });
     }
     expect(await place(10)).toEqual({ success: false, message: "invalid" });
+    expect(await placeNhlBets({ roundId: "1", slips: [{ stake: 1, picks: [home] }] })).toEqual({ success: false, message: "invalid" });
     expect(await placeNhlBets(null as never)).toEqual({ success: false, message: "invalid" });
     expect(placeSlips).not.toHaveBeenCalled();
 });

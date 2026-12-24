@@ -46,3 +46,13 @@ export interface NhlOdds {
     /** Goals over / under a line such as "6.5", with overtime. Null when it is not offered. */
     total: { line: string; over: string; under: string } | null;
 }
+
+/** One answer of the NHL: the odds of one day. */
+export interface NhlOddsDay {
+    /** The NHL's own date, "YYYY-MM-DD". */
+    date: string;
+    /** When the prices were made, if the answer says it. */
+    updatedAt: Date | null;
+    /** By game id. */
+    odds: Map<number, NhlOdds>;
+}

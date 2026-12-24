@@ -3,7 +3,7 @@ import { z } from "zod";
 /** What a browser sends to place bets. `picks` is the enum of the sport. */
 export const placeBetsSchema = <P extends Record<string, string>>(picks: P) =>
     z.object({
-        roundId: z.string().uuid(),
+        roundId: z.guid(),
         slips: z
             .array(
                 z.object({
