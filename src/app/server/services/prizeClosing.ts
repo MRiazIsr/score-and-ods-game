@@ -36,7 +36,7 @@ async function closeNext(leagueId: string, league: PrizeLeague, now: Date): Prom
             const won = winners(await prizeRepository.ranking(leagueId, league, part), period.prizes);
             const awards = won.map((w): AwardData => ({
                 kind: period.kind, from, to, tournament: period.tournament,
-                userId: w.player.userId, name: w.player.name, place: w.place, fromBottom: w.fromBottom, prize: w.text,
+                userId: w.player.userId, name: w.player.name, place: w.place, fromBottom: w.fromBottom, prize: w.text, email: w.player.email,
             }));
             return { awards, change };
         }

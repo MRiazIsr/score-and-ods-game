@@ -37,8 +37,6 @@ interface ChannelSide {
     settings: boolean;
     /** From Telegram and from the site together. */
     players: number;
-    /** The own row when it is below the table. */
-    below: { place: number; points: number } | null;
     /** Posted games that can still be predicted. */
     games: NhlGameView[];
 }
@@ -47,6 +45,10 @@ interface LeagueClientProps {
     league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
+    /** The own row when it is below the table. */
+    below: { place: number; points: number } | null;
+    /** How many play, when some came through the widget. Null: the members are all. */
+    players: number | null;
     /** Of a league that is played in a Telegram channel. */
     channel: ChannelSide | null;
     /** Those who cannot come back. Only the owner gets them. */
@@ -66,7 +68,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, below, players, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -99,7 +101,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                     </Link>
                 }
                 name={league.name}
-                text={channel ? t("channel.playing", { count: channel.players }) : t("members", { count: league.members.length })}
+                text={channel || players !== null ? t("channel.playing", { count: channel?.players ?? players! }) : t("members", { count: league.members.length })}
                 tournaments={league.tournaments}
                 avatar={league.avatar}
                 banner={league.banner}
@@ -138,7 +140,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
                 <ScoreBoardTable data={{ entries }} currentUserId={me} marks={marks} />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
-                    {channel?.below && <strong className="block text-ink">{t("channel.below", channel.below)}</strong>}
+                    {below && <strong className="block text-ink">{t("channel.below", below)}</strong>}
                     {t(channel ? "channel.scoringNote" : "scoringNote")}
                     {view.shown === "all" && ` ${t("sumNote")}`}
                     {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}

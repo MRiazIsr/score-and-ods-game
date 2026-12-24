@@ -26,6 +26,20 @@ export function winners<T extends { points: number }>(table: T[], prizes: Prize[
     return won;
 }
 
+/**
+ * Those who can get a prize, in the same order. A player of the widget needs an email, and of several with one email only the best counts.
+ * Nobody is told that an email is already used: strangers could find out who plays, or block somebody's prizes.
+ */
+export function forPrizes<T extends { widget: boolean; email: string | null }>(ranking: T[]): T[] {
+    const seen = new Set<string>();
+    return ranking.filter(({ widget, email }) => {
+        if (!widget) return true;
+        if (!email || seen.has(email)) return false;
+        seen.add(email);
+        return true;
+    });
+}
+
 /** What decides the order of a table. Those equal in all of it share a place. */
 export interface Standing { points: number; exact: number; difference: number; outcome: number }
 

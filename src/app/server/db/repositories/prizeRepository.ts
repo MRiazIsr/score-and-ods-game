@@ -1,8 +1,8 @@
 import { Prisma, type MatchStatus, type PrizePeriodKind } from "@prisma/client";
 import { TOURNAMENTS, tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
-import type { Prize, Standing } from "@/app/server/services/leaguePrizes";
+import { forPrizes, type Prize, type Standing } from "@/app/server/services/leaguePrizes";
 import { prisma } from "../client";
-import { channelPlayers } from "./channelTableRepository";
+import { channelPlayers, type TableRow, widgetPlayers } from "./channelTableRepository";
 
 // Days are "YYYY-MM-DD", see services/leaguePrizes.ts.
 
@@ -22,7 +22,9 @@ export interface PeriodChange { create?: PeriodData[]; update?: { id: string; da
 export interface PrizeLeague { tournaments: TournamentCode[]; channel: boolean; note: string | null }
 /** What a ranking counts: the games of some days, in all tournaments of the league, or one season of one of them. */
 export type PrizePart = { from: string; to: string } | { tournament: TournamentCode; season: string };
-export interface Ranked extends Standing { userId: string; name: string }
+/** What one tournament gives to a table: a season, some days, or everything. */
+export type LeaguePart = { tournament: TournamentCode } & ({ season: string } | { from: string; to: string } | { all: true });
+export interface Ranked extends Standing { userId: string; name: string; widget: boolean; email: string | null }
 export interface AwardData {
     kind: PrizePeriodKind;
     from: string;
@@ -33,6 +35,8 @@ export interface AwardData {
     place: number;
     fromBottom: boolean;
     prize: string;
+    /** Of a player of the widget. For the owner of the league alone. */
+    email: string | null;
 }
 export type Award = AwardData & { id: string; handedAt: Date | null; createdAt: Date };
 
@@ -47,7 +51,7 @@ const columns = (data: Partial<PeriodData>) => ({
 
 const award = (row: Prisma.PrizeAwardGetPayload<object>): Award => ({
     id: row.id, kind: row.kind, from: day(row.from), to: day(row.to), tournament: row.tournament as TournamentCode | null,
-    userId: row.userId, name: row.name, place: row.place, fromBottom: row.fromBottom, prize: row.prize,
+    userId: row.userId, name: row.name, place: row.place, fromBottom: row.fromBottom, prize: row.prize, email: row.email,
     handedAt: row.handedAt, createdAt: row.createdAt,
 });
 
@@ -58,12 +62,12 @@ const visible = (leagueId: string): Prisma.PrizeAwardWhereInput => ({
 });
 
 /** For the games of a part, football's and the NHL's apart: the table of games, always "n", the condition, and their predictions, "pr". */
-function sources(leagueId: string, league: PrizeLeague, part: PrizePart) {
+function sources(leagueId: string, league: PrizeLeague, part: PrizePart | LeaguePart) {
     const codes = "tournament" in part ? [part.tournament] : league.tournaments;
     const found: { games: Prisma.Sql; where: Prisma.Sql; predictions: Prisma.Sql; on: Prisma.Sql }[] = [];
     if (codes.includes("NHL")) {
-        const when = "season" in part
-            ? Prisma.sql`n.season = ${Number(part.season)}`
+        const when = "all" in part ? Prisma.sql`true`
+            : "season" in part ? Prisma.sql`n.season = ${Number(part.season)}`
             : Prisma.sql`n.game_date BETWEEN ${part.from}::date AND ${part.to}::date`;
         // A channel league counts only the games posted in the channel.
         const posted = league.channel
@@ -73,8 +77,8 @@ function sources(leagueId: string, league: PrizeLeague, part: PrizePart) {
     }
     const competitions = codes.flatMap((code) => TOURNAMENTS[code].competitionId ?? []);
     if (competitions.length) {
-        const when = "season" in part
-            ? Prisma.sql`n.season_id = ${part.season}::uuid`
+        const when = "all" in part ? Prisma.sql`true`
+            : "season" in part ? Prisma.sql`n.season_id = ${part.season}::uuid`
             : Prisma.sql`n.utc_date >= ${part.from}::date AND n.utc_date < ${part.to}::date + 1`;
         found.push({
             games: Prisma.sql`matches n`,
@@ -87,11 +91,29 @@ function sources(leagueId: string, league: PrizeLeague, part: PrizePart) {
 }
 
 /** The predictions that count in this part, of anybody. */
-const predictions = (leagueId: string, league: PrizeLeague, part: PrizePart) =>
-    Prisma.join(sources(leagueId, league, part).map((s) => Prisma.sql`
+const predictions = (leagueId: string, league: PrizeLeague, parts: (PrizePart | LeaguePart)[]) =>
+    Prisma.join(parts.flatMap((part) => sources(leagueId, league, part)).map((s) => Prisma.sql`
         SELECT pr.user_id, pr.points_awarded, pr.points_rule
         FROM ${s.games} JOIN ${s.predictions} ON ${s.on}
         WHERE n.status::text NOT IN ('CANCELED', 'POSTPONED') AND ${s.where}`), " UNION ALL ");
+
+/** Everybody in the league, with the names of its table. A channel league has none with a leading "@" from the site. */
+const players = (leagueId: string, league: PrizeLeague) => league.channel
+    ? Prisma.sql`(SELECT c.user_id, c.name, c.joined_at FROM ${channelPlayers(leagueId)} c WHERE NOT c.hidden)`
+    : Prisma.sql`(
+        SELECT m.user_id, COALESCE(NULLIF(u.tag, ''), '@' || u.username) AS name, m.joined_at
+        FROM private_league_members m
+        JOIN users u ON u.id = m.user_id AND NOT u.is_banned AND NOT u.is_deleted
+        WHERE m.league_id = ${leagueId}::uuid
+        UNION ALL
+        SELECT w.user_id, w.name, w.joined_at FROM (${widgetPlayers(leagueId)}) w)`;
+
+const standing = Prisma.sql`
+    COALESCE(SUM(s.points_awarded), 0)::int AS points,
+    COUNT(*) FILTER (WHERE s.points_rule = 'exact')::int AS exact,
+    COUNT(*) FILTER (WHERE s.points_rule = 'goalDiff')::int AS difference,
+    COUNT(*) FILTER (WHERE s.points_rule = 'outcome')::int AS outcome`;
+const bestFirst = Prisma.sql`points DESC, exact DESC, difference DESC, outcome DESC, p.joined_at, p.user_id`;
 
 export const prizeRepository = {
     async league(leagueId: string): Promise<PrizeLeague | null> {
@@ -142,28 +164,32 @@ export const prizeRepository = {
     },
 
     /**
-     * Those who take part in this part, best first: the order of the league's table, and players equal in everything by the date of joining.
+     * Those who take part in this part and can get a prize, best first: the order of the league's table, and players equal in everything by the date of joining.
      * Hidden, banned and deleted players are not among them.
      */
     async ranking(leagueId: string, league: PrizeLeague, part: PrizePart): Promise<Ranked[]> {
-        // The names of the tables: a channel league has none with a leading "@" from the site.
-        const players = league.channel
-            ? Prisma.sql`(SELECT c.user_id, c.name, c.joined_at FROM ${channelPlayers(leagueId)} c WHERE NOT c.hidden)`
-            : Prisma.sql`(
-                SELECT m.user_id, COALESCE(NULLIF(u.tag, ''), '@' || u.username) AS name, m.joined_at
-                FROM private_league_members m
-                JOIN users u ON u.id = m.user_id AND NOT u.is_banned AND NOT u.is_deleted
-                WHERE m.league_id = ${leagueId}::uuid)`;
-        return prisma.$queryRaw`
-            SELECT p.user_id AS "userId", p.name,
-                COALESCE(SUM(s.points_awarded), 0)::int AS points,
-                COUNT(*) FILTER (WHERE s.points_rule = 'exact')::int AS exact,
-                COUNT(*) FILTER (WHERE s.points_rule = 'goalDiff')::int AS difference,
-                COUNT(*) FILTER (WHERE s.points_rule = 'outcome')::int AS outcome
-            FROM ${players} p
-            JOIN (${predictions(leagueId, league, part)}) s ON s.user_id = p.user_id
-            GROUP BY p.user_id, p.name, p.joined_at
-            ORDER BY points DESC, exact DESC, difference DESC, outcome DESC, p.joined_at, p.user_id`;
+        return forPrizes(await prisma.$queryRaw<Ranked[]>`
+            SELECT p.user_id AS "userId", p.name, u.widget_league_id IS NOT NULL AS widget, u.widget_email AS email, ${standing}
+            FROM ${players(leagueId, league)} p
+            JOIN users u ON u.id = p.user_id
+            JOIN (${predictions(leagueId, league, [part])}) s ON s.user_id = p.user_id
+            GROUP BY p.user_id, p.name, p.joined_at, u.id
+            ORDER BY ${bestFirst}`);
+    },
+
+    /** The table of a league that is not of a channel: everybody in it, also without a prediction. */
+    async leagueTable(leagueId: string, league: PrizeLeague, parts: LeaguePart[]): Promise<(TableRow & { widget: boolean })[]> {
+        const counted = parts.length
+            ? predictions(leagueId, league, parts)
+            : Prisma.sql`SELECT NULL::uuid AS user_id, NULL::int AS points_awarded, NULL::text AS points_rule WHERE false`;
+        const rows = await prisma.$queryRaw<Omit<TableRow & { widget: boolean }, "place">[]>`
+            SELECT p.user_id AS "userId", p.name, u.widget_league_id IS NOT NULL AS widget, ${standing}
+            FROM ${players(leagueId, league)} p
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN (${counted}) s ON s.user_id = p.user_id
+            GROUP BY p.user_id, p.name, p.joined_at, u.id
+            ORDER BY ${bestFirst}`;
+        return rows.map((row, i) => ({ ...row, place: i + 1 }));
     },
 
     /** The games of these days, for periodCanClose. */

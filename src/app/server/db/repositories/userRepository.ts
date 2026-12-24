@@ -104,6 +104,11 @@ export const userRepository = {
         await prisma.user.update({ where: { id }, data: { widgetEmail: email } });
     },
 
+    /** Also when all of them are banned. */
+    async hasWidgetPlayers(leagueId: string): Promise<boolean> {
+        return (await prisma.user.findFirst({ where: { widgetLeagueId: leagueId }, select: { id: true } })) !== null;
+    },
+
     /** The newest first, for the owner of the league. */
     async widgetPlayers(leagueId: string, limit: number): Promise<{ userId: string; name: string }[]> {
         const found = await prisma.user.findMany({
