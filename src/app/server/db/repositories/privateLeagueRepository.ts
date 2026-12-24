@@ -70,10 +70,15 @@ async function joinWhere(league: Prisma.Sql, userId: string): Promise<JoinResult
     });
 }
 
+const PICTURE_COLUMN = { avatar: "avatarKey", banner: "bannerKey", background: "backgroundKey" } as const;
+
+export interface SavedLook { background: string; accent: string; button: string | null }
+
 /** The league if it is the player's, locked, so that two changes at once cannot mix. */
 async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
-    const [own] = await tx.$queryRaw<{ avatar_key: string | null; banner_key: string | null }[]>`
-        SELECT "avatar_key", "banner_key" FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
+    const [own] = await tx.$queryRaw<{ avatarKey: string | null; bannerKey: string | null; backgroundKey: string | null }[]>`
+        SELECT "avatar_key" AS "avatarKey", "banner_key" AS "bannerKey", "background_key" AS "backgroundKey"
+        FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
     return own;
 }
 
@@ -147,7 +152,7 @@ export const privateLeagueRepository = {
             const own = await lockOwn(tx, id, ownerId);
             if (!own) return null;
             await tx.privateLeague.delete({ where: { id } });
-            return [own.avatar_key, own.banner_key].filter((key) => key !== null);
+            return Object.values(own).filter((key) => key !== null);
         });
     },
 
@@ -160,9 +165,47 @@ export const privateLeagueRepository = {
         return prisma.$transaction(async (tx) => {
             const own = await lockOwn(tx, id, ownerId);
             if (!own) return null;
-            await tx.privateLeague.update({ where: { id }, data: kind === "avatar" ? { avatarKey: key } : { bannerKey: key } });
-            return { replaced: kind === "avatar" ? own.avatar_key : own.banner_key };
+            const column = PICTURE_COLUMN[kind];
+            await tx.privateLeague.update({ where: { id }, data: { [column]: key } });
+            return { replaced: own[column] };
         });
+    },
+
+    /**
+     * The colors and pictures of the look, saved together. Null colors: the usual look, without a background picture.
+     * A picture that is not named stays. Returns the pictures it had, or null when the league is not the player's.
+     */
+    async setLook(id: string, ownerId: string, look: SavedLook | null, pictures: { background?: string | null; banner?: string } = {}):
+        Promise<{ replaced: string[] } | null> {
+        return prisma.$transaction(async (tx) => {
+            const own = await lockOwn(tx, id, ownerId);
+            if (!own) return null;
+            const backgroundKey = look ? pictures.background : null;
+            const bannerKey = pictures.banner;
+            await tx.privateLeague.update({
+                where: { id },
+                data: {
+                    lookBackground: look?.background ?? null,
+                    lookAccent: look?.accent ?? null,
+                    lookButton: look?.button ?? null,
+                    backgroundKey,
+                    bannerKey,
+                },
+            });
+            const replaced = [backgroundKey !== undefined && own.backgroundKey, bannerKey !== undefined && own.bannerKey];
+            return { replaced: replaced.filter((key): key is string => !!key) };
+        });
+    },
+
+    /** What the mini app and the settings show: names of the pictures, and the look or null. */
+    async face(id: string) {
+        const league = await prisma.privateLeague.findUnique({
+            where: { id },
+            select: { avatarKey: true, bannerKey: true, backgroundKey: true, lookBackground: true, lookAccent: true, lookButton: true },
+        });
+        if (!league) return null;
+        const { avatarKey: avatar, bannerKey: banner, backgroundKey: picture, lookBackground: background, lookAccent: accent, lookButton: button } = league;
+        return { avatar, banner, look: background && accent ? { background, accent, button, picture } : null };
     },
 
     async setPublic(id: string, ownerId: string, isPublic: boolean): Promise<boolean> {

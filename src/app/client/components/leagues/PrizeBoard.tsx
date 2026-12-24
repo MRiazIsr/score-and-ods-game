@@ -17,7 +17,7 @@ export function PrizeBoard({ periods }: { periods: PrizeView }) {
 
     return (
         <div className="grid gap-3">
-            {periods.length === 0 && <p className="text-ink2" style={{ fontSize: 14 }}>{t("none")}</p>}
+            {periods.length === 0 && <p className="tg-plate text-ink2" style={{ fontSize: 14 }}>{t("none")}</p>}
             {periods.map((period) => (
                 <section key={period.id} className="card p-4">
                     <h3 className="font-display" style={{ fontSize: 16, fontWeight: 700 }}>{title(period)}</h3>
@@ -49,7 +49,7 @@ export function PrizeBoard({ periods }: { periods: PrizeView }) {
                     </ul>
                 </section>
             ))}
-            <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5 }}>{t("who")}</p>
+            <p className="tg-plate text-ink2" style={{ fontSize: 13, lineHeight: 1.5 }}>{t("who")}</p>
         </div>
     );
 }

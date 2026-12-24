@@ -376,6 +376,11 @@ model PrivateLeague {
   /// Names of the pictures in the object storage.
   avatarKey     String?  @map("avatar_key") @db.VarChar(64)
   bannerKey     String?  @map("banner_key") @db.VarChar(64)
+  /// The look of the mini app, "#rrggbb". No background and accent: the usual look.
+  lookBackground String? @map("look_background") @db.VarChar(7)
+  lookAccent     String? @map("look_accent") @db.VarChar(7)
+  lookButton     String? @map("look_button") @db.VarChar(7)
+  backgroundKey  String? @map("background_key") @db.VarChar(64)
   /// Last part of the invite link. Whoever knows it can join.
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
   /// Listed for every signed-in player, who can join without the link. The table is for members only either way.
