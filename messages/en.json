@@ -857,7 +857,7 @@
             "step1": "Press “Connect a channel”. Our Telegram bot opens in a new tab.",
             "step2": "In the bot, press “Start”, then “Выбрать канал” (choose a channel). The bot gets the right to post messages.",
             "step3": "Come back here and press “Refresh”. After that the first post comes out on schedule.",
-            "step3Selected": "Come back here, press “Refresh” and tick the games. The bot posts only those.",
+            "step3Selected": "Come back here and press “Refresh”. The bot posts only the games you tick below.",
             "button": "Connect a channel",
             "refresh": "Refresh",
             "opened": "Choose the channel in the bot, then come back and press “Refresh”. The link works for 1 hour.",
@@ -867,7 +867,7 @@
             "heading": "Next post",
             "at": "{day} at {time} the bot will post {count, plural, one {# game} other {# games}} by itself:",
             "none": "There are no games in the next 7 days.",
-            "noneSelected": "No games are selected for the next 7 days. Tick them below.",
+            "noneSelected": "No games are selected for the next 7 days, so there will be no posts. Tick them in “Choice of games”.",
             "notScheduled": "No post is scheduled in the next 7 days.",
             "notByItself": "These games do not go out by themselves. Press “Post now”.",
             "disconnected": "Posts will start again when you reconnect the channel.",
@@ -891,7 +891,11 @@
             "postedDays": "Already posted: {count}",
             "save": "Save the choice",
             "saved": "The choice is saved.",
-            "none": "There are no games this week and next week."
+            "none": "There are no games this week and next week.",
+            "all": "The bot posts every NHL game. If you do not want all of them, tick the games yourself.",
+            "choose": "Choose the games myself",
+            "postAll": "Post all games",
+            "hintNew": "Tick the games for the posts and press “Save the choice”. The bot starts posting them when you connect a channel."
         },
         "posts": {
             "heading": "Last posts",

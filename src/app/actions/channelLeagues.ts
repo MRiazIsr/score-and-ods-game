@@ -84,6 +84,17 @@ export async function saveChannelSettings(id: string, _: ChannelSettingsState, f
     return { saved: true };
 }
 
+export async function setChannelMode(id: string, mode: ChannelGameMode): Promise<LeagueActionState> {
+    const result = await asPlayer("setChannelMode", [id], async (me) => {
+        if (!Settings.shape.mode.safeParse(mode).success) return false;
+        const league = await leagues.findForOwner(id, me);
+        return league && leagues.saveSettings(id, me, { ...league, mode }, new Date());
+    });
+    if (result !== true) return result;
+    refresh();
+    return null;
+}
+
 /** `gameIds`: all ticks. Those that are left out are removed. */
 export async function selectChannelGames(id: string, gameIds: number[]): Promise<LeagueActionState> {
     const result = await asPlayer("selectChannelGames", [id], async (me) =>

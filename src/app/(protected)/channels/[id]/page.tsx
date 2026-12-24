@@ -21,7 +21,7 @@ import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../ChannelSettingsForm";
 import { connectionOf } from "../connection";
-import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow } from "./ChannelLeagueClient";
+import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow, SwitchMode } from "./ChannelLeagueClient";
 
 type ChannelParams = { params: Promise<{ id: string }> };
 
@@ -85,7 +85,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         getTranslations("channels"),
         getLocale(),
         plannedPosts(league, now),
-        mode === "SELECTED" && state !== "new" ? gamesToSelect(id, now) : [],
+        mode === "SELECTED" ? gamesToSelect(id, now) : [],
         channelTableRepository.posts(id, LAST_POSTS),
         nhlRepository.currentSeason().then((season) => channelTableRepository.playersForAdmin(id, season ?? 0, MAX_PLAYERS)),
         channelTableRepository.playerCount(id),
@@ -165,6 +165,20 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 {state === "connected" && <div style={{ marginTop: 4 }}><Note>{t("connect.move")}</Note></div>}
             </Section>
 
+            <Section title={t("games.heading")}>
+                {mode === "ALL" ? (
+                    <Note>{t("games.all")}</Note>
+                ) : choiceDays.length ? (
+                    <>
+                        <div style={{ marginBottom: 14 }}><Note>{t(state === "new" ? "games.hintNew" : "games.hint")}</Note></div>
+                        <GameTicks leagueId={id} days={choiceDays} />
+                    </>
+                ) : (
+                    <Note>{t("games.none")}</Note>
+                )}
+                <SwitchMode leagueId={id} mode={mode} />
+            </Section>
+
             {state !== "new" && (
                 <>
                     <Section title={t("next.heading")}>
@@ -188,19 +202,6 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                             </div>
                         )}
                     </Section>
-
-                    {mode === "SELECTED" && (
-                        <Section title={t("games.heading")}>
-                            {choiceDays.length ? (
-                                <>
-                                    <div style={{ marginBottom: 14 }}><Note>{t("games.hint")}</Note></div>
-                                    <GameTicks leagueId={id} days={choiceDays} />
-                                </>
-                            ) : (
-                                <Note>{t("games.none")}</Note>
-                            )}
-                        </Section>
-                    )}
 
                     <Section title={t("posts.heading")}>
                         {posts.length === 0 && <Note>{t("posts.none")}</Note>}

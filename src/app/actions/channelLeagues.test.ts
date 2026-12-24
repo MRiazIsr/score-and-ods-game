@@ -17,7 +17,7 @@ const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const PLAYER = "7a2d2d2f-8a57-4a39-9a55-0d6d2c3c1a22";
 const valid = { name: "  Ice   night ", mode: "ALL", timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
 const settings = { ...valid, name: "Ice night" };
-const league = { id: ID, name: "Ice night" } as ChannelLeague;
+const league = { id: ID, ...settings } as ChannelLeague;
 
 const spies = {
     create: spyOn(leagues, "create"),
@@ -41,6 +41,7 @@ const form = (over: object = {}) => {
 const calls = {
     create: () => actions.createChannelLeague({}, form()),
     save: (id: string = ID) => actions.saveChannelSettings(id, {}, form()),
+    mode: (id: string = ID) => actions.setChannelMode(id, "SELECTED"),
     select: (id: string = ID) => actions.selectChannelGames(id, [2026020602]),
     connect: (id: string = ID) => actions.connectChannel(id),
     post: (id: string = ID) => actions.postChannelNow(id, "2026-12-26"),
@@ -141,6 +142,19 @@ describe("settings", () => {
     test("the owner saves", async () => {
         expect(await calls.save()).toEqual({ saved: true });
         expect(spies.save).toHaveBeenCalledWith(ID, `u${user}`, settings as never, expect.any(Date));
+    });
+});
+
+describe("the way games are chosen", () => {
+    test("changes alone, the other settings stay", async () => {
+        expect(await calls.mode()).toBeNull();
+        expect(spies.save).toHaveBeenCalledWith(ID, `u${user}`, expect.objectContaining({ ...settings, mode: "SELECTED" }), expect.any(Date));
+        expect(refreshed).toHaveBeenCalled();
+    });
+
+    test("an unknown one is refused", async () => {
+        expect(await actions.setChannelMode(ID, "SOME" as never)).toEqual({ message: "notAllowed" });
+        expectNoChange();
     });
 });
 
