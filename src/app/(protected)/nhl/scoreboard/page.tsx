@@ -24,7 +24,7 @@ export default async function NhlScoreboardPage({ searchParams }: { searchParams
     if (season === null) return <EmptyState text={t("nhl.noGames")} />;
 
     const thisWeek = period === "week";
-    const [rows, users] = await Promise.all([rowsOf(season, thisWeek), userRepository.findAllForLeaderboard()]);
+    const [rows, users] = await Promise.all([rowsOf(season, thisWeek), userRepository.findAllForLeaderboard(undefined, { siteOnly: true })]);
 
     return (
         <section style={{ display: "grid", gap: 20 }}>

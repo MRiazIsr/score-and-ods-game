@@ -2,8 +2,9 @@ import type { MatchStatus, NhlGame, NhlPrediction, NhlTeam } from "@prisma/clien
 import type { NhlGameRow, NhlTeamRow, NhlWeek } from "@/app/server/modules/nhl/types";
 import { mondayOf } from "@/app/server/services/nhlWeek";
 import type { ScoreboardRow } from "@/app/server/services/scoreboardEntries";
-import { scoredColumns } from "@/app/server/services/ScoringService";
+import { RULES_VERSION, scoredColumns } from "@/app/server/services/ScoringService";
 import { prisma } from "../client";
+import { siteAccountWhere } from "./userRepository";
 
 export type NhlGameWithPick = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam; predictions: NhlPrediction[] };
 
@@ -46,20 +47,28 @@ export const nhlRepository = {
 
     /**
      * Awards points for finished games, and again when a score was corrected. Returns the number of predictions written.
-     * shortcut: re-reads every scored prediction of the season each hour, filter in SQL once that gets slow.
+     * Everyone who predicted the same score gets the same points, so a game is written per score, not per player.
      */
     async scoreFinished(season: number, now: Date = new Date()): Promise<number> {
-        const predictions = await prisma.nhlPrediction.findMany({
-            where: { game: { season, status: "FINISHED" } },
-            include: { game: { select: { homeScoreReg: true, awayScoreReg: true } } },
-        });
-        const updates = predictions.flatMap((p) => {
-            const { homeScoreReg: home, awayScoreReg: away } = p.game;
-            const data = home !== null && away !== null && scoredColumns(p, { home, away }, now);
-            return data ? [prisma.nhlPrediction.update({ where: { id: p.id }, data })] : [];
-        });
-        if (updates.length > 0) await prisma.$transaction(updates);
-        return updates.length;
+        const groups = await prisma.$queryRaw<{ gameId: number; homeScore: number; awayScore: number; home: number; away: number }[]>`
+            SELECT DISTINCT p.game_id AS "gameId", p.home_score AS "homeScore", p.away_score AS "awayScore",
+                g.home_score_reg AS "home", g.away_score_reg AS "away"
+            FROM nhl_predictions p
+            JOIN nhl_games g ON g.id = p.game_id
+            WHERE g.season = ${season} AND g.status = 'FINISHED'
+                AND g.home_score_reg IS NOT NULL AND g.away_score_reg IS NOT NULL
+                AND (p.points_awarded IS NULL
+                    OR p.scored_actual_home IS DISTINCT FROM g.home_score_reg
+                    OR p.scored_actual_away IS DISTINCT FROM g.away_score_reg
+                    OR p.rules_version IS DISTINCT FROM ${RULES_VERSION})`;
+        const unscored = { pointsAwarded: null, scoredActualHome: null, scoredActualAway: null, rulesVersion: null };
+        const counts = await prisma.$transaction(groups.map(({ gameId, homeScore, awayScore, home, away }) =>
+            prisma.nhlPrediction.updateMany({
+                // by predicted score too: a pick changed since the read must not get these points
+                where: { gameId, homeScore, awayScore },
+                data: scoredColumns({ homeScore, awayScore, ...unscored }, { home, away }, now)!,
+            })));
+        return counts.reduce((sum, { count }) => sum + count, 0);
     },
 
     async weeks(season: number): Promise<NhlWeek[]> {
@@ -99,7 +108,7 @@ export const nhlRepository = {
         const rows = await prisma.nhlPrediction.findMany({
             where: {
                 game: { season, week, status: "FINISHED", homeScoreReg: { not: null }, awayScoreReg: { not: null } },
-                user: { isBanned: false, isDeleted: false },
+                user: { isBanned: false, isDeleted: false, ...siteAccountWhere },
             },
             include: { game: { select: { homeScoreReg: true, awayScoreReg: true } } },
         });

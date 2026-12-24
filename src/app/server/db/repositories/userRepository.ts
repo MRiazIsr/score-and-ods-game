@@ -5,6 +5,11 @@ import { prisma } from "../client";
 const activeUserWhere = { isDeleted: false };
 const visibleUserWhere = { isDeleted: false, isBanned: false };
 
+/** Not Telegram-only: players who came through a channel bot alone stay out of the site's own tables. */
+export const siteAccountWhere = {
+    OR: [{ telegramId: null }, { email: { not: null } }, { googleId: { not: null } }],
+} satisfies Prisma.UserWhereInput;
+
 const USERNAME_MAX_LEN = 64;
 /** What a player may choose; generated usernames can be longer. */
 const CHOSEN_USERNAME_MAX_LEN = 32;
@@ -126,12 +131,13 @@ export const userRepository = {
     },
 
     /** Accounts that stopped before choosing a username appear only once they have a pick. */
-    async findAllForLeaderboard(ids?: string[]): Promise<User[]> {
+    async findAllForLeaderboard(ids?: string[], opts?: { siteOnly?: boolean }): Promise<User[]> {
         return prisma.user.findMany({
             where: {
                 ...visibleUserWhere,
                 id: ids && { in: ids },
                 OR: [{ usernameChosenAt: { not: null } }, { predictions: { some: {} } }],
+                AND: opts?.siteOnly ? siteAccountWhere : undefined,
             },
             orderBy: { createdAt: "asc" },
         });
