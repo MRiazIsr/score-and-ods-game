@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, setLeagueTournaments } from "@/app/actions/leagues";
+import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeagueTournaments, type LeagueActionState } from "@/app/actions/leagues";
 import { InviteBox } from "@/app/client/components/leagues/InviteBox";
 import { isFocusLost } from "@/app/client/lib/focus";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
@@ -15,7 +15,9 @@ import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { Button } from "@/app/client/components/ui/Button";
+import { Input } from "@/app/client/components/ui/Input";
 import { Segmented } from "@/app/client/components/ui/Segmented";
+import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface LeagueClientProps {
@@ -97,8 +99,28 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
                 </h2>
                 {isOwner ? (
                     <div className="grid gap-4" style={{ marginTop: 12 }}>
+                        <SaveForm save={(form) => renameLeague(league.id, String(form.get("name")))} button={t("saveName")} saved={t("nameSaved")}>
+                            <Input
+                                key={league.name} // shows the name as it was saved
+                                id="league-name"
+                                name="name"
+                                type="text"
+                                label={t("name")}
+                                placeHolder={t("namePlaceholder")}
+                                hint={t("nameHint", { max: LEAGUE_NAME_MAX })}
+                                value={league.name}
+                                autoComplete="off"
+                                required
+                            />
+                        </SaveForm>
                         {canUpload && <LeaguePictures leagueId={league.id} has={{ avatar: league.avatar !== null, banner: league.banner !== null }} />}
-                        <TournamentForm leagueId={league.id} tournaments={league.tournaments} />
+                        <SaveForm
+                            save={(form) => setLeagueTournaments(league.id, form.getAll("tournaments").map(String))}
+                            button={t("saveTournaments")}
+                            saved={t("tournamentsSaved")}
+                        >
+                            <TournamentPicker ticked={league.tournaments} />
+                        </SaveForm>
                         {league.members.length > 1 && (
                             <ul>
                                 {league.members.filter((m) => m.id !== me).map((m, i) => (
@@ -149,8 +171,15 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
     );
 }
 
-function TournamentForm({ leagueId, tournaments }: { leagueId: string; tournaments: TournamentCode[] }) {
-    const t = useTranslations("privateLeague");
+interface SaveFormProps {
+    save: (form: FormData) => Promise<LeagueActionState>;
+    button: string;
+    saved: string;
+    children: ReactNode;
+}
+
+/** One setting of the league with its own button. */
+function SaveForm({ save, button, saved, children }: SaveFormProps) {
     const [pending, start] = useTransition();
     const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
     const saveRef = useRef<HTMLButtonElement>(null);
@@ -160,19 +189,20 @@ function TournamentForm({ leagueId, tournaments }: { leagueId: string; tournamen
     }, [result, pending]);
     return (
         <form
+            noValidate
             onChange={() => setResult(null)}
             onSubmit={(e) => {
-                e.preventDefault(); // not a form action: React would untick the boxes after an error
-                const codes = new FormData(e.currentTarget).getAll("tournaments").map(String);
+                e.preventDefault(); // not a form action: React would empty the form after an error
+                const form = new FormData(e.currentTarget);
                 start(async () => {
-                    const error = await setLeagueTournaments(leagueId, codes);
-                    setResult(error ? { ok: false, text: error.message } : { ok: true, text: t("tournamentsSaved") });
+                    const error = await save(form);
+                    setResult(error ? { ok: false, text: error.message } : { ok: true, text: saved });
                 });
             }}
         >
-            <TournamentPicker ticked={tournaments} />
+            {children}
             <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button ref={saveRef} type="submit" size="sm" variant="brand" pending={pending}>{t("saveTournaments")}</Button>
+                <Button ref={saveRef} type="submit" size="sm" variant="brand" pending={pending}>{button}</Button>
                 <span role="status" style={{ fontSize: 13, color: result?.ok ? "var(--win-ink)" : "var(--loss-ink)" }}>{result?.text}</span>
             </div>
         </form>

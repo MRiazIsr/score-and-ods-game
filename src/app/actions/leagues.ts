@@ -132,3 +132,9 @@ export async function setLeagueTournaments(id: string, codes: string[]): Promise
     if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
     return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), refresh);
 }
+
+export async function renameLeague(id: string, raw: string): Promise<LeagueActionState> {
+    const name = typeof raw === "string" ? cleanLeagueName(raw) : null;
+    if (!name) return { message: (await getTranslations("privateLeague.errors"))("name") };
+    return changeLeague("renameLeague", [id], (me) => privateLeagueRepository.rename(id, me, name), refresh);
+}

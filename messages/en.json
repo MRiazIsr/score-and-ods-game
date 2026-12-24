@@ -710,6 +710,8 @@
         "name": "Name",
         "namePlaceholder": "For example, Friday Football",
         "nameHint": "Up to {max} characters. Everyone with the link sees the name.",
+        "saveName": "Save the name",
+        "nameSaved": "Name saved.",
         "tournaments": "Tournaments",
         "allTournaments": "All tournaments",
         "saveTournaments": "Save the tournaments",
