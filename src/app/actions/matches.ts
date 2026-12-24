@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { Match, MatchdayTab } from "@/app/server/modules/competitions/types";
 import { CompetitionsService, type TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
@@ -71,6 +72,7 @@ export async function saveMatchScore(
             { home: homeScore, away: awayScore },
             session.user.userId,
         );
+        revalidatePath("/dashboard"); // the browser keeps preloaded pages, see the menu in header.tsx
         return { success: true, message: t("saved") };
     } catch (err) {
         logError("actions/matches.saveMatchScore", err, {
