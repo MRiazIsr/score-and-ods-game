@@ -18,6 +18,7 @@ CREATE TABLE "channel_leagues" (
     "chat_title" VARCHAR(255),
     "chat_username" VARCHAR(64),
     "active_from" TIMESTAMP(3),
+    "results_from" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "channel_leagues_pkey" PRIMARY KEY ("id")
@@ -28,6 +29,7 @@ CREATE TABLE "channel_connect_codes" (
     "code_hash" VARCHAR(64) NOT NULL,
     "league_id" UUID NOT NULL,
     "telegram_id" VARCHAR(32),
+    "claimed_at" TIMESTAMP(3),
     "expires_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "channel_connect_codes_pkey" PRIMARY KEY ("code_hash")
@@ -37,7 +39,7 @@ CREATE TABLE "channel_connect_codes" (
 CREATE TABLE "channel_league_games" (
     "league_id" UUID NOT NULL,
     "game_id" INTEGER NOT NULL,
-    "selected" BOOLEAN NOT NULL,
+    "selected_at" TIMESTAMP(3),
     "day" DATE,
     "posted_start" TIMESTAMP(3),
 
@@ -60,11 +62,12 @@ CREATE TABLE "channel_posts" (
     "league_id" UUID NOT NULL,
     "kind" "ChannelPostKind" NOT NULL,
     "day" DATE NOT NULL,
+    "part" INTEGER NOT NULL DEFAULT 0,
     "message_id" INTEGER,
     "sent_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "channel_posts_pkey" PRIMARY KEY ("league_id","kind","day")
+    CONSTRAINT "channel_posts_pkey" PRIMARY KEY ("league_id","kind","day","part")
 );
 
 -- CreateIndex
@@ -102,3 +105,4 @@ ALTER TABLE "channel_league_players" ADD CONSTRAINT "channel_league_players_user
 
 -- AddForeignKey
 ALTER TABLE "channel_posts" ADD CONSTRAINT "channel_posts_league_id_fkey" FOREIGN KEY ("league_id") REFERENCES "channel_leagues"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
