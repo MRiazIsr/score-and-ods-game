@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { getSession } from "@/app/actions/auth";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { publicUrl } from "@/app/lib/oauth/url";
@@ -11,6 +12,7 @@ import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage
 import { channelLeagueOnSite } from "@/app/server/services/channelPlay";
 import { telegramConfig } from "@/app/server/telegram/config";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
+import { prizeSettings, prizeView } from "@/app/server/services/prizes";
 import { connectionOf } from "../../channels/connection";
 import LeagueClient from "./LeagueClient";
 
@@ -38,11 +40,13 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
     const { channel } = league;
-    const [board, banned] = await Promise.all([
+    const [board, banned, prizes, settings] = await Promise.all([
         channel
             ? channelLeagueOnSite(league.id, me, period)
             : leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId)).then((entries) => ({ entries, below: null, players: 0, games: [] })),
         league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
+        prizeView(league.id, await getLocale()),
+        league.ownerId === me ? prizeSettings(league.id) : null,
     ]);
 
     return (
@@ -70,6 +74,8 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 games: board.games,
             }}
             banned={banned}
+            prizes={prizes}
+            prizeSettings={settings}
             shown={shown}
             canUpload={isPictureStorageConfigured()}
             period={period}

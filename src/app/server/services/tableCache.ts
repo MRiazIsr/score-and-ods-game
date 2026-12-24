@@ -14,29 +14,31 @@ export type TablePeriod = "week" | "season" | "all";
 
 /** The whole table, best first. `players` can be more than the rows: a week without games has none. */
 interface Table { rows: TableRow[]; players: number }
-interface Kept { until: number; table: Promise<Table> }
+interface Kept { until: number; value: Promise<unknown> }
 
 // On globalThis, because Next.js gives routes and server actions their own copies of a module.
 const shared = globalThis as unknown as { channelTables?: Map<string, Kept> };
 const tables = shared.channelTables ??= new Map();
 
-/** The table that `load` gives, or the one it gave up to 30 seconds ago. An error is not kept. */
-export function keptTable(leagueId: string, period: TablePeriod, now: Date, load: () => Promise<Table>): Promise<Table> {
-    const key = `${leagueId} ${period}`;
+/** What `load` gives, or what it gave up to 30 seconds ago. An error is not kept. */
+export function kept<T>(leagueId: string, what: TablePeriod | "prizes", now: Date, load: () => Promise<T>): Promise<T> {
+    const key = `${leagueId} ${what}`;
     const at = now.getTime();
     const found = tables.get(key);
-    if (found && found.until > at) return found.table;
+    if (found && found.until > at) return found.value as Promise<T>;
 
     for (const [old, { until }] of tables) if (until <= at) tables.delete(old);
-    const kept = { until: at + KEEP_MS, table: load() };
-    tables.set(key, kept);
-    kept.table.catch(() => {
-        if (tables.get(key) === kept) tables.delete(key);
+    const entry = { until: at + KEEP_MS, value: load() };
+    tables.set(key, entry);
+    entry.value.catch(() => {
+        if (tables.get(key) === entry) tables.delete(key);
     });
-    return kept.table;
+    return entry.value;
 }
+
+export const keptTable = (leagueId: string, period: TablePeriod, now: Date, load: () => Promise<Table>) => kept(leagueId, period, now, load);
 
 /** Call it after a change that must be seen at once. */
 export function forgetTables(leagueId: string): void {
-    for (const period of ["week", "season", "all"]) tables.delete(`${leagueId} ${period}`);
+    for (const what of ["week", "season", "all", "prizes"]) tables.delete(`${leagueId} ${what}`);
 }

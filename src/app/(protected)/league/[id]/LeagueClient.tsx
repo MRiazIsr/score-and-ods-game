@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { useOptimistic, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { banLeagueMember, deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeaguePublic, setLeagueTournaments, unbanLeagueMember, type LeagueActionState } from "@/app/actions/leagues";
+import { banLeagueMember, deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeaguePublic, setLeagueTournaments, unbanLeagueMember } from "@/app/actions/leagues";
 import { InviteBox } from "@/app/client/components/leagues/InviteBox";
-import { isFocusLost } from "@/app/client/lib/focus";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
+import { SaveForm } from "@/app/client/components/leagues/SaveForm";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
@@ -15,10 +15,13 @@ import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
 import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
-import { Button, buttonClass, ButtonLink } from "@/app/client/components/ui/Button";
+import { buttonClass, ButtonLink } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
+import type { PrizeSettings as PrizeSettingsData, PrizeView } from "@/app/server/services/prizes";
+import { PrizeBoard } from "@/app/client/components/leagues/PrizeBoard";
+import { PrizeSettings } from "./PrizeSettings";
 import type { Connection } from "../../channels/connection";
 import { NhlGameList } from "../../nhl/NhlGameList";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
@@ -46,6 +49,9 @@ interface LeagueClientProps {
     channel: ChannelSide | null;
     /** Those who cannot come back. Only the owner gets them. */
     banned: { userId: string; name: string }[];
+    /** The running prizes, and for the owner what can be changed. */
+    prizes: PrizeView;
+    prizeSettings: PrizeSettingsData | null;
     /** The tournament of the table, or the sum of all. */
     shown: TournamentCode | "all";
     period: ScoreBoardPeriod;
@@ -54,7 +60,8 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, channel, banned, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, channel, banned, prizes, prizeSettings, shown, period, canUpload, me }: LeagueClientProps) {
+    const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
     const router = useRouter();
@@ -132,6 +139,13 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                 </p>
             </div>
 
+            {prizes.length > 0 && (
+                <section aria-labelledby="prizes-heading" className="grid gap-3">
+                    <h2 id="prizes-heading" className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{tPrizes("heading")}</h2>
+                    <PrizeBoard periods={prizes} />
+                </section>
+            )}
+
             {channel && (
                 <section>
                     <h2 className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{t("channel.games")}</h2>
@@ -173,6 +187,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                         <SaveForm save={(form) => setLeaguePublic(league.id, form.has("public"))} button={t("savePublic")} saved={t("publicSaved")}>
                             <PublicPicker ticked={league.isPublic} />
                         </SaveForm>
+                        {prizeSettings && <PrizeSettings leagueId={league.id} settings={prizeSettings} />}
                         {league.memberCount > league.members.length && (
                             <p className="text-ink2" style={{ fontSize: 13 }}>{t("channel.newest", { shown: league.members.length, count: league.memberCount })}</p>
                         )}
@@ -255,43 +270,5 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                 )}
             </section>
         </div>
-    );
-}
-
-interface SaveFormProps {
-    save: (form: FormData) => Promise<LeagueActionState>;
-    button: string;
-    saved: string;
-    children: ReactNode;
-}
-
-/** One setting of the league with its own button. */
-function SaveForm({ save, button, saved, children }: SaveFormProps) {
-    const [pending, start] = useTransition();
-    const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-    const saveRef = useRef<HTMLButtonElement>(null);
-    // The button is disabled while saving, which drops the focus.
-    useEffect(() => {
-        if (result && !pending && isFocusLost()) saveRef.current?.focus();
-    }, [result, pending]);
-    return (
-        <form
-            noValidate
-            onChange={() => setResult(null)}
-            onSubmit={(e) => {
-                e.preventDefault(); // not a form action: React would empty the form after an error
-                const form = new FormData(e.currentTarget);
-                start(async () => {
-                    const error = await save(form);
-                    setResult(error ? { ok: false, text: error.message } : { ok: true, text: saved });
-                });
-            }}
-        >
-            {children}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button ref={saveRef} type="submit" size="sm" variant="brand" pending={pending}>{button}</Button>
-                <span role="status" style={{ fontSize: 13, color: result?.ok ? "var(--win-ink)" : "var(--loss-ink)" }}>{result?.text}</span>
-            </div>
-        </form>
     );
 }

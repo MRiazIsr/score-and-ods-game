@@ -55,6 +55,12 @@ enum NhlBetPick {
   UNDER
 }
 
+enum PrizePeriodKind {
+  WEEK
+  SEASON
+  DATES
+}
+
 enum StandingTableType {
   TOTAL
   HOME
@@ -379,12 +385,15 @@ model PrivateLeague {
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
   /// Listed for every signed-in player, who can join without the link. The table is for members only either way.
   isPublic      Boolean  @default(false) @map("is_public")
+  /// "How to get the prize", for the winners.
+  prizeNote     String?  @map("prize_note") @db.VarChar(200)
   createdAt     DateTime @default(now()) @map("created_at")
 
   competition Competition?              @relation(fields: [competitionId], references: [id])
   owner       User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members     PrivateLeagueMember[]
   tournaments PrivateLeagueTournament[]
+  prizePeriods PrizePeriod[]
   bans        LeagueBan[]
   /// Played in a Telegram channel: only the games posted there count.
   channel     ChannelLeague?
@@ -412,6 +421,28 @@ model LeagueBan {
   @@index([userId])
   @@index([bannedById])
   @@map("league_bans")
+}
+
+/// The prizes of a league for one period. Their winners will be kept apart, so a row goes when its period is closed.
+model PrizePeriod {
+  id         String          @id @default(uuid()) @db.Uuid
+  leagueId   String          @map("league_id") @db.Uuid
+  kind       PrizePeriodKind
+  /// WEEK: the Monday of the first week not closed yet. DATES: the first day. SEASON: the day the prizes were added.
+  from       DateTime        @map("from_day") @db.Date
+  /// The last day. NULL: a week that repeats, or a season, whose end is not known.
+  to         DateTime?       @map("to_day") @db.Date
+  /// Only of a season: PL, CL or NHL, and which season: the number of the NHL's or the id of the football one.
+  tournament String?         @db.VarChar(8)
+  season     String?         @db.VarChar(36)
+  /// [{ from, to, text } | { fromBottom, text }], see services/leaguePrizes.ts
+  prizes     Json
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@index([leagueId])
+  @@map("prize_periods")
 }
 
 model PrivateLeagueTournament {

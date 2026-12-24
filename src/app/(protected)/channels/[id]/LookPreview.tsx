@@ -62,6 +62,7 @@ function examples(now: number): Answer<League> {
     return {
         channel: { title: "", username: null },
         joined: false, // so that the button to save is active
+        prizes: false,
         skew: 0,
         games: [
             game(1, 1, "Бостон", "Айлендерс", [3, 2]),

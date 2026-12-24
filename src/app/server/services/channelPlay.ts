@@ -4,10 +4,13 @@ import type { TelegramUser } from "@/app/server/telegram/initData";
 import { channelLeagueRepository } from "../db/repositories/channelLeagueRepository";
 import { channelTableRepository, type TablePart, type TableRow } from "../db/repositories/channelTableRepository";
 import { isNhlGameOpen, nhlRepository } from "../db/repositories/nhlRepository";
+import { prizeRepository } from "../db/repositories/prizeRepository";
 import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
+import { placeRange } from "./leaguePrizes";
 import { toNhlGameView } from "./nhlGames";
 import { mondayOf, nhlToday } from "./nhlWeek";
+import { runningPrizes } from "./prizes";
 import { keptTable, type TablePeriod } from "./tableCache";
 
 // What the mini app does. `account` is that of the Telegram player, null before the first save.
@@ -19,6 +22,8 @@ export type PickResult = "saved" | "closed" | "unknown";
 const PAST_MS = 7 * 24 * 3_600_000;
 const OVER: MatchStatus[] = ["FINISHED", "CANCELED", "POSTPONED"];
 const TABLE_LIMIT = 100;
+/** The mini app shows fewer: the first places, the one that gets the prize from the bottom, and the player's own. */
+const SHORT_TABLE = 20;
 
 /** Open games and those in play, then the last week's finished ones, newest first. */
 async function games(leagueId: string, userId: string | null, now: Date) {
@@ -42,6 +47,7 @@ export async function openLeague(league: League, user: TelegramUser, account: Us
     return {
         channel: { title: league.chatTitle ?? league.name, username: league.chatUsername },
         joined,
+        prizes: await prizeRepository.hasPeriods(league.id, nhlToday(now)),
         games: await games(league.id, account?.id ?? null, now),
     };
 }
@@ -82,26 +88,37 @@ async function tablePart(period: TablePeriod, now: Date): Promise<TablePart | nu
     return week ? { season, week: week.week } : null;
 }
 
-/** One table for the mini app and the site: the top 100, and the player's own row when it is below them. Up to 30 seconds old. */
-async function topRows(leagueId: string, userId: string | undefined, period: TablePeriod, now: Date) {
-    const { rows, players } = await keptTable(leagueId, period, now, async () => {
+/** One table for the mini app and the site, up to 30 seconds old. */
+const fullTable = (leagueId: string, period: TablePeriod, now: Date) =>
+    keptTable(leagueId, period, now, async () => {
         const part = await tablePart(period, now);
         return {
             rows: part ? await channelTableRepository.table(leagueId, part) : [],
             players: await channelTableRepository.playerCount(leagueId),
         };
     });
+
+/** For the site: the top 100, and the player's own row when it is below them. */
+async function topRows(leagueId: string, userId: string | undefined, period: TablePeriod, now: Date) {
+    const { rows, players } = await fullTable(leagueId, period, now);
     const me = rows.find((r) => r.userId === userId);
     return { rows: rows.slice(0, TABLE_LIMIT), me: me && me.place > TABLE_LIMIT ? me : null, players };
 }
 
-/** For the mini app. */
+/** For the mini app. `below`: the rows under the first ones, in the order of their places. */
 export async function leagueTable(leagueId: string, account: User | null, period: TablePeriod, now: Date = new Date()) {
-    const { rows, me, players } = await topRows(leagueId, account?.id, period, now);
+    const [{ rows, players }, prizes] = await Promise.all([fullTable(leagueId, period, now), runningPrizes(leagueId, now)]);
+    // Prizes of own dates have no table of their own here.
+    const bottomId = prizes.find((p) => p.kind === period.toUpperCase())?.bottomUserId;
+    const mine = rows.findIndex((r) => r.userId === account?.id);
+    const bottom = rows.findIndex((r) => r.userId === bottomId);
     // The id stays here; `mine` is what the client gets instead.
     const publicRow = ({ userId, place, name, points, exact }: TableRow) =>
-        ({ place, name, points, exact, mine: userId === account?.id });
-    return { rows: rows.map(publicRow), me: me && publicRow(me), players };
+        ({ place: String(place), name, points, exact, mine: userId === account?.id });
+    const below = [...new Set([mine, bottom])].filter((i) => i >= SHORT_TABLE).sort((a, b) => a - b)
+        // A shared place is a range for the player only: the other rows keep the one number, prizes go by it.
+        .map((i) => i === mine && i !== bottom ? { ...publicRow(rows[i]), place: placeRange(rows, i) } : publicRow(rows[i]));
+    return { rows: rows.slice(0, SHORT_TABLE).map(publicRow), below, players };
 }
 
 /** For the page of the league on the site: the same table, and the posted games a member can still predict. */
