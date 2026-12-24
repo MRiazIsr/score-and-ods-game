@@ -10,7 +10,7 @@ import { useFeedPrefs } from "@/app/client/lib/feedPrefs";
 import type { FeedPrefs, FeedTeam } from "@/app/server/modules/feed/types";
 import { TOURNAMENT_CODES, TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
 
-const switchClass = "inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap px-3 md:min-h-[40px]";
+const switchClass = "flex min-h-[48px] items-center gap-2 px-3 text-left leading-tight md:min-h-[40px]";
 const switchStyle = (on: boolean) => ({
     background: on ? "var(--card)" : "transparent",
     border: `1.5px solid ${on ? "var(--brand)" : "var(--field-line)"}`,
@@ -34,23 +34,23 @@ export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTe
 
     const count = prefs.teams.football.length + prefs.teams.hockey.length;
     const found = teams
-        .filter((team) => plain(team.name).includes(plain(query.trim())))
+        .filter((team) => plain(`${team.name} ${team.fullName}`).includes(plain(query.trim())))
         .sort((a, b) => Number(first[b.sport].includes(b.id)) - Number(first[a.sport].includes(a.id)));
 
     return (
         <section style={{ marginBottom: 24 }}>
             <SectionHead title={t("heading")} />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 <div role="group" aria-label={t("tournaments")} className="contents">
                     {TOURNAMENT_CODES.map((code) => {
                         const on = !prefs.hidden.includes(code);
                         return (
                             <button key={code} type="button" aria-pressed={on} onClick={() => change({ tournament: code, shown: !on })} className={switchClass} style={switchStyle(on)}>
-                                <span className="flex items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF", borderRadius: "var(--r-sm)" }}>
+                                <span className="flex flex-shrink-0 items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF", borderRadius: "var(--r-sm)" }}>
                                     <Image src={TOURNAMENTS[code].emblem} alt="" width={24} height={24} style={{ width: 24, height: 24, objectFit: "contain", filter: on ? undefined : "grayscale(1)" }} />
                                 </span>
-                                {TOURNAMENTS[code].name}
-                                <Check aria-hidden className="h-4 w-4" style={{ color: "var(--brand)", visibility: on ? undefined : "hidden" }} />
+                                <span className="flex-1">{TOURNAMENTS[code].name}</span>
+                                <Check aria-hidden className="h-4 w-4 flex-shrink-0" style={{ color: "var(--brand)", visibility: on ? undefined : "hidden" }} />
                             </button>
                         );
                     })}
@@ -67,9 +67,9 @@ export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTe
                     className={switchClass}
                     style={switchStyle(count > 0)}
                 >
-                    <Star aria-hidden className="h-4 w-4" fill={count ? "currentColor" : "none"} style={{ color: "var(--brand)" }} />
-                    {count ? t("teamsCount", { count }) : t("teams")}
-                    <ChevronDown aria-hidden className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
+                    <Star aria-hidden className="h-4 w-4 flex-shrink-0" fill={count ? "currentColor" : "none"} style={{ color: "var(--brand)" }} />
+                    <span className="flex-1">{count ? t("teamsCount", { count }) : t("teams")}</span>
+                    <ChevronDown aria-hidden className={`h-4 w-4 flex-shrink-0 ${open ? "rotate-180" : ""}`} />
                 </button>
             </div>
             <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: failed ? 8 : 0 }}>{failed && t("failed")}</p>

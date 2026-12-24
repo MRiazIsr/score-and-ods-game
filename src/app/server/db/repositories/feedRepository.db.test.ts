@@ -31,7 +31,7 @@ describe.skipIf(!url)("feedRepository", async () => {
         user = (await db.user.create({ data: { username: "u1" } })).id;
         await db.team.createMany({
             data: [
-                { id: 1, name: "Chelsea FC", shortName: "Chelsea", crestUrl: "c.svg" },
+                { id: 1, name: "AFC Chelsea", shortName: "Chelsea", crestUrl: "c.svg" },
                 { id: 2, name: "Arsenal FC" },
                 { id: 3, name: "Bayern" },
                 { id: 4, name: "Relegated" },
@@ -95,11 +95,11 @@ describe.skipIf(!url)("feedRepository", async () => {
 
     test("teams of the current seasons by name, each once", async () => {
         expect(await feed.teams()).toEqual([
-            { id: 2, sport: "football", tournament: "PL", name: "Arsenal FC", crest: "" },
-            { id: 1, sport: "football", tournament: "PL", name: "Chelsea", crest: "c.svg" },
-            { id: 3, sport: "football", tournament: "CL", name: "Bayern", crest: "" },
-            { id: 6, sport: "hockey", tournament: "NHL", name: "Anaheim Ducks", crest: "a.svg" },
-            { id: 1, sport: "hockey", tournament: "NHL", name: "Boston Bruins", crest: "b.svg" },
+            { id: 2, sport: "football", tournament: "PL", name: "Arsenal FC", fullName: "Arsenal FC", crest: "" },
+            { id: 1, sport: "football", tournament: "PL", name: "Chelsea", fullName: "AFC Chelsea", crest: "c.svg" },
+            { id: 3, sport: "football", tournament: "CL", name: "Bayern", fullName: "Bayern", crest: "" },
+            { id: 6, sport: "hockey", tournament: "NHL", name: "Anaheim Ducks", fullName: "Anaheim Ducks", crest: "a.svg" },
+            { id: 1, sport: "hockey", tournament: "NHL", name: "Boston Bruins", fullName: "Boston Bruins", crest: "b.svg" },
         ]);
     });
 });

@@ -15,7 +15,10 @@ export interface FeedTeam {
     id: number;
     sport: Sport;
     tournament: TournamentCode;
+    /** The one that is shown, e.g. "Man United". */
     name: string;
+    /** For the search. */
+    fullName: string;
     crest: string;
 }
 

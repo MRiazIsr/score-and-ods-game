@@ -485,7 +485,7 @@
             "SUSPENDED": "Прерван",
             "CANCELED": "Отменён"
         },
-        "regulationOnly": "Основное время",
+        "regulationOnly": "Счёт без овертайма",
         "wl": "В {w} · П {l}",
         "by": {
             "OT": "овертайм",

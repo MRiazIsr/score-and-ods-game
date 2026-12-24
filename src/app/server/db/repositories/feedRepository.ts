@@ -50,15 +50,15 @@ export const feedRepository = {
                 const { competitionId } = TOURNAMENTS[code];
                 if (competitionId === null) {
                     const inSeason = { some: { season: (await nhlRepository.currentSeason()) ?? 0 } };
-                    const teams = await prisma.nhlTeam.findMany({ where: { OR: [{ homeGames: inSeason }, { awayGames: inSeason }] }, orderBy: { name: "asc" } });
-                    return teams.map((t): FeedTeam => ({ id: t.id, sport: "hockey", tournament: code, name: t.name, crest: t.logoUrl }));
+                    const teams = await prisma.nhlTeam.findMany({ where: { OR: [{ homeGames: inSeason }, { awayGames: inSeason }] } });
+                    return teams.map((t): FeedTeam => ({ id: t.id, sport: "hockey", tournament: code, name: t.name, fullName: t.name, crest: t.logoUrl }));
                 }
                 const inSeason = { some: { competitionId, season: { activeFor: { some: {} } } } };
-                const teams = await prisma.team.findMany({ where: { OR: [{ homeMatches: inSeason }, { awayMatches: inSeason }] }, orderBy: { name: "asc" } });
-                return teams.map((t): FeedTeam => ({ id: t.id, sport: "football", tournament: code, name: t.shortName || t.name, crest: t.crestUrl ?? "" }));
+                const teams = await prisma.team.findMany({ where: { OR: [{ homeMatches: inSeason }, { awayMatches: inSeason }] } });
+                return teams.map((t): FeedTeam => ({ id: t.id, sport: "football", tournament: code, name: t.shortName || t.name, fullName: t.name, crest: t.crestUrl ?? "" }));
             }),
         );
-        return lists.flat().filter((t) => {
+        return lists.flatMap((list) => list.sort((a, b) => a.name.localeCompare(b.name, "en"))).filter((t) => {
             if (t.sport === "hockey") return true;
             if (listed.has(t.id)) return false;
             listed.add(t.id);

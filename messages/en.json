@@ -471,7 +471,7 @@
             "SUSPENDED": "Suspended",
             "CANCELED": "Cancelled"
         },
-        "regulationOnly": "Regulation time",
+        "regulationOnly": "Score without overtime",
         "wl": "W {w} · L {l}",
         "by": {
             "OT": "overtime",
