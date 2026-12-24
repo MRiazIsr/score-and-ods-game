@@ -73,6 +73,7 @@ A bot posts games and results into channels. `channel-posts.timer` runs the post
 - **View the log**: `journalctl -u channel-posts.service -n 100 --no-pager`. A run writes `[channels] sent …, refused …, unknown …, failed …` only when a post was due or a league failed, and `[channels] off` while the feature is off. A run with a failed league ends with exit code 1; the error is in the lines above.
 - **Run the posts now**: `sudo systemctl start channel-posts.service`
 - **Stop the posts**: `sudo systemctl stop channel-posts.timer`. The next deploy starts it again. To keep the feature off, delete `TELEGRAM_BOT_TOKEN` on GitHub and in `/opt/pckthscr/.env`, then `docker compose up -d app`.
+- **A deploy can cost one post**: a post is written down first and sent after that. If the deploy stops the app exactly in between, the post is not sent and not tried again. The page of the league shows it as "не знаем, дошёл ли пост" ("we do not know if the post arrived"). This is rare, and a missed post is better than a duplicate.
 - **After a rollback to an image without the script** (`dist/channelPosts/index.js`): `sudo systemctl disable --now channel-posts.timer`. Otherwise every run fails. The next deploy with the script enables it again.
 
 ### Settings

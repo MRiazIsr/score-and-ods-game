@@ -110,7 +110,19 @@ Before starting `channel-posts.timer`, look at what was already posted. The data
    INSERT INTO channel_posts (league_id, kind, day) VALUES ('...', 'GAMES', '2026-12-24');
    ```
 
-   The bot will not post the results of a games post added this way: which games it had is lost.
+   This row alone does not stop the button "Опубликовать сейчас" ("Post now"): the database does not know which games the post had, and the button sends them again. The bot also posts no results for them. So mark the games of the post too, or tell the admin of the league not to use the button for these games:
+
+   ```sql
+   SELECT g.id, h.short_name AS home, a.short_name AS away, g.starts_at
+   FROM nhl_games g JOIN nhl_teams h ON h.id = g.home_team_id JOIN nhl_teams a ON a.id = g.away_team_id
+   WHERE g.starts_at > now() - interval '7 days' AND g.starts_at < now() + interval '9 days' ORDER BY g.starts_at;
+
+   INSERT INTO channel_league_games (league_id, game_id, day, posted_start)
+   SELECT '...', id, '2026-12-24', starts_at FROM nhl_games WHERE id IN (...)
+   ON CONFLICT (league_id, game_id) DO UPDATE SET day = EXCLUDED.day, posted_start = EXCLUDED.posted_start;
+   ```
+
+   With the games marked the bot posts their results, unless the `RESULTS` row is there too.
 3. Start the timer: `sudo systemctl start channel-posts.timer`
 
 ## Self-test cron (weekly)

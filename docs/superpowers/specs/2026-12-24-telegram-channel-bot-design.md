@@ -109,7 +109,10 @@ One channel has one league at a time. One player can have up to 3 channel league
 player is refused, and the bot explains why. The bot checks with Telegram that the person really is an admin of the channel.
 
 If the bot is removed from the channel or loses the right to post, the league becomes "disconnected": posts stop, nothing is lost, and
-the page on the site offers to connect again. The same or another channel can be connected.
+the page on the site offers to connect again. The same or another channel can be connected. This is also the way to change the channel:
+the page of a connected league says so, and so does the bot when a channel is taken.
+After a refused post the bot asks Telegram for its own right, and only a clear "no" makes the league "disconnected".
+The title and the username of the channel follow Telegram's answer to each sent post.
 
 ### 2. The bot posts the games
 
@@ -158,7 +161,8 @@ the page on the site offers to connect again. The same or another channel can be
 - Before the first save, the app says: "Your Telegram name will be shown in the channel's table". Saving is the consent.
 - The list has the posted games that are open, and below them the finished ones of the last 7 days with points.
 - A prediction can be changed until the game starts. The server checks the start time.
-- A player has one prediction per game. In two channels with the same game it counts in both.
+- A player has one prediction per game. In two channels with the same game it counts in both, once the player has saved in both:
+  in the second channel the existing predictions are filled in, and "Save" sends them.
 - Anyone who has the link can play, also a person who is not subscribed. A forwarded post then brings the admin new readers.
   "Subscribe" is shown only for a public channel, because a private one has no address.
 - Game times are in the time zone of the player's device.
@@ -192,13 +196,14 @@ the page on the site offers to connect again. The same or another channel can be
 - Top 10 of the league, up to 3 best players of these games (only with points), and the number of players.
 - If nobody predicted, the post has only the scores.
 - A score corrected later changes the table, not the old post.
+- "Вся таблица" opens the mini app on the table.
 
 ## Rules
 
 1. **Points:** 3 exact score, 2 goal difference, 1 outcome, by the regulation score. Same as the NHL section.
 2. **Table:** the sum of points over the posted games of the league. Ties are ordered as in the site's tables:
    exact scores, then goal differences, then outcomes. It covers the current NHL season; a new season starts from zero.
-   The mini app shows the week and the season: the top 100 and the player's own place.
+   The mini app shows the week and the season: the top 100 and the player's own place. Its table can be 30 seconds old; a hidden player is gone at once.
 3. **Player:** someone who saved at least one prediction in the league's mini app.
 4. **Name:** `@username`, otherwise first and last name. It is refreshed every time the player opens the mini app.
 5. **Hidden player:** the admin can hide a player from the table, for a rude name or cheating, and show them again. A hidden player can still predict.
@@ -211,7 +216,8 @@ the page on the site offers to connect again. The same or another channel can be
 ## What the admin sees on the site
 
 Name, state of the connection, the way games are chosen, the time zone and the times of the posts, the games to tick, the games of the next post, "Post now",
-the last posts with their state, the number of players and of predictions per post, the list of players with "Hide", and "Delete".
+the last posts with their state, the number of players and of predictions per post, the players with "Hide", and "Delete".
+The players: first the hidden ones and the top 100 of the season, because these names are public, then the 100 newest of the others.
 
 ## Data model
 
@@ -241,7 +247,8 @@ A Telegram player is a row in `users` with `telegram_id`, a generated username a
   A failure in one channel does not stop the others.
 - **Names** from Telegram are untrusted text: escaped in posts and pages, and cut to a sensible length.
 - **Limits** on requests are counted per Telegram player, not per address: many phones share one.
-- **Size to hold:** 5000 players in one league. Tables are computed in SQL.
+- **Size to hold:** 5000 players in one league. Tables are computed in SQL. The mini app keeps each table in memory for 30 seconds,
+  so many players opening it after a results post share one query. The posts read the database.
 - **Privacy page** gets a paragraph: we store the Telegram id and name of a player and show the name in the channel's table.
 
 ## First step: a throwaway check
