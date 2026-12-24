@@ -124,7 +124,8 @@ export default async function RootLayout({
             className={`${inter.variable} ${interLatinExt.variable} ${interCyrillic.variable} ${spaceGrotesk.variable} ${spaceGroteskLatinExt.variable} ${architectsDaughter.variable} ${displayCyrillic.variable} ${handCyrillic.variable} ${jetbrainsMono.variable} antialiased`}
         >
             <NextIntlClientProvider locale={locale} messages={messages}>
-                <div className="min-h-screen bg-paper text-ink">
+                {/* no background of its own: <body> has it, and the mini app can lay a picture behind */}
+                <div className="min-h-screen text-ink">
                     {children}
                 </div>
             </NextIntlClientProvider>

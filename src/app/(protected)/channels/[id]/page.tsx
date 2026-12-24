@@ -15,14 +15,17 @@ import { requireUser } from "@/app/lib/auth/requireUser";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
+import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { postNowEffect } from "@/app/server/services/channelPlan";
 import { plannedPosts } from "@/app/server/services/channelPosting";
 import { localDay, nextDay } from "@/app/server/services/channelSchedule";
+import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
 import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../ChannelSettingsForm";
 import { connectionOf } from "../connection";
 import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow, SwitchMode } from "./ChannelLeagueClient";
+import { LookSettings } from "./LookSettings";
 
 type ChannelParams = { params: Promise<{ id: string }> };
 
@@ -82,7 +85,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
     const { id, timeZone, mode } = league;
     const state = connectionOf(league);
     const channel = league.chatTitle ?? "";
-    const [t, locale, planned, choice, posts, players, playing] = await Promise.all([
+    const [t, locale, planned, choice, posts, players, playing, face] = await Promise.all([
         getTranslations("channels"),
         getLocale(),
         plannedPosts(league, now),
@@ -90,6 +93,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         channelTableRepository.posts(id, LAST_POSTS),
         nhlRepository.currentSeason().then((season) => channelTableRepository.playersForAdmin(id, season ?? 0, MAX_PLAYERS)),
         channelTableRepository.playerCount(id),
+        privateLeagueRepository.face(id),
     ]);
 
     // Everything is written here and not in the browser: it is in the channel's zone, the same for both.
@@ -238,6 +242,18 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         )}
                     </Section>
                 </>
+            )}
+
+            {face && (
+                <Section title={t("look.heading")}>
+                    <LookSettings
+                        leagueId={id}
+                        title={league.chatTitle ?? league.name}
+                        username={league.chatUsername}
+                        face={face}
+                        canUpload={isPictureStorageConfigured()}
+                    />
+                </Section>
             )}
 
             <Section title={t("settings")}>
