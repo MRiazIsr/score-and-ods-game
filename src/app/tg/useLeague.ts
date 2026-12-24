@@ -9,6 +9,7 @@ export type Failure = "reopen" | "blocked" | "notFound" | "tooMany" | "network";
 
 const FAILURES: Record<number, Failure> = { 401: "reopen", 403: "blocked", 404: "notFound", 429: "tooMany" };
 const TIMEOUT_MS = 20_000;
+const SAME_RETURN_MS = 1000;
 
 /** `skew`: the server's clock minus the clock of the device, which can be wrong by hours. */
 export type Answer<T> = T & { skew: number };
@@ -36,32 +37,50 @@ export async function request<T extends object>({ initData, code }: Telegram, pa
     }
 }
 
+/** Each call takes a turn, and gives a function that tells whether it is still the newest one. */
+export function takeTurns() {
+    let last = 0;
+    return () => {
+        const mine = ++last;
+        return () => mine === last;
+    };
+}
+
 /** Reads at once and on every return to the page. After a failure the last data stays. */
 export function useLeague<T extends object>(telegram: Telegram, path: string) {
     const [data, setData] = useState<Answer<T> | null>(null);
     const [failure, setFailure] = useState<Failure | null>(null);
-    const latest = useRef(0);
+    const [takeTurn] = useState(takeTurns);
+    const lastRead = useRef(0);
 
     const load = useCallback(async () => {
-        const mine = ++latest.current;
+        lastRead.current = Date.now();
+        const isNewest = takeTurn();
         const answer = await request<T>(telegram, path);
-        if (mine !== latest.current) return;
+        if (!isNewest()) return;
         if (typeof answer === "string") return setFailure(answer);
         setFailure(null);
         setData(answer);
-    }, [telegram, path]);
+    }, [telegram, path, takeTurn]);
 
     useEffect(() => {
+        const app = window.Telegram?.WebApp;
+        // Telegram can hide the app without hiding the page. When both events come, one read is enough.
         const read = () => {
-            if (!document.hidden) void load();
+            if (!document.hidden && Math.abs(Date.now() - lastRead.current) > SAME_RETURN_MS) void load();
         };
         read();
         document.addEventListener("visibilitychange", read);
-        return () => document.removeEventListener("visibilitychange", read);
+        app?.onEvent("activated", read);
+        return () => {
+            document.removeEventListener("visibilitychange", read);
+            app?.offEvent("activated", read);
+        };
     }, [load]);
 
     const change = (update: (data: Answer<T>) => Answer<T>) => {
-        latest.current++; // an answer still on its way is older than this change
+        takeTurn(); // an answer still on its way is older than this change
+        setFailure(null);
         setData((old) => old && update(old));
     };
 

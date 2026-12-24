@@ -95,7 +95,7 @@ There is no admin UI: admin/ban flags are toggled directly in Postgres (see `dep
 
 ## Security headers
 
-`next.config.ts` sets `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy` on all routes. The whole `.app` zone is HSTS-preloaded in browsers. No `Content-Security-Policy` is set yet — remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
+`next.config.ts` sets `X-Content-Type-Options` and `Referrer-Policy` on all routes, and `X-Frame-Options: DENY` on all routes except `/tg`, the Telegram mini app. `/tg` has `Content-Security-Policy: frame-ancestors` with the addresses of Telegram Web instead, because Telegram Web opens it in a frame. The whole `.app` zone is HSTS-preloaded in browsers. No other `Content-Security-Policy` is set yet — remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
 
 ## History
 

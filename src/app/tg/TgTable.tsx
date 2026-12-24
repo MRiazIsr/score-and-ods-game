@@ -33,14 +33,14 @@ function Rows({ telegram, period }: { telegram: Telegram; period: string }) {
     return (
         <>
             {problem}
-            {data.rows.length === 0 ? <EmptyState text={t("empty")} /> : (
+            {data.rows.length === 0 ? <EmptyState text={t(period === "week" ? "emptyWeek" : "empty")} /> : (
                 <>
                     <p className="text-ink2" style={{ fontSize: 14 }}>{t("players", { count: data.players })}</p>
                     {/* clip and not hidden, which would stop the sticky row */}
                     <div className="card overflow-clip">
                         <table className="w-full border-separate border-spacing-0" style={{ fontSize: 15 }}>
-                            <thead className="sr-only">
-                                <tr><th>{t("place")}</th><th>{t("player")}</th><th>{t("points")}</th></tr>
+                            <thead>
+                                <tr>{(["place", "player", "points"] as const).map((key) => <th key={key} className="p-0"><span className="sr-only">{t(key)}</span></th>)}</tr>
                             </thead>
                             <tbody className="[&>tr:first-child>td]:border-t-0">{data.rows.map((row) => <PlayerRow key={row.place} row={row} />)}</tbody>
                             {data.me && (

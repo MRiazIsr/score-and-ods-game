@@ -25,6 +25,12 @@ export function isIncomplete(game: Game, typed: Typed): boolean {
     return home === null || away === null ? home !== away || !!game.pick : false;
 }
 
+export const countIncomplete = (games: Game[], typed: Typed, now: number) =>
+    games.filter((g) => isOpen(g, now) && isIncomplete(g, typed)).length;
+
+/** CompactScoreInput lets a pasted "2.5" through. */
+export const isWhole = ({ home, away }: Score) => [home, away].every((n) => n === null || Number.isInteger(n));
+
 export function changedPicks(games: Game[], typed: Typed, now: number): PickInput[] {
     return games.flatMap((game) => {
         const { home, away } = shownScore(game, typed);

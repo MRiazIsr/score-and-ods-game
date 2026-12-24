@@ -5,7 +5,7 @@ import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput"
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { isFocusLost } from "@/app/client/lib/focus";
 import {
-    afterSave, changedPicks, type Game, isIncomplete, isOpen, type League, nextStart, type Results, type Score, shownScore, type Typed, withResults,
+    afterSave, changedPicks, countIncomplete, type Game, isIncomplete, isOpen, isWhole, type League, nextStart, type Results, type Score, shownScore, type Typed, withResults,
 } from "./picks";
 import { type Answer, type Failure, request } from "./useLeague";
 import type { Telegram } from "./useTelegram";
@@ -62,11 +62,20 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
     }, [outcome]);
 
     const changed = changedPicks(games, typed, now);
+    const incomplete = countIncomplete(games, typed, now);
     const anyOpen = games.some((g) => isOpen(g, now));
     const failure = typeof outcome === "string" ? outcome : null;
     const done = typeof outcome === "string" ? null : outcome;
 
+    const unsaved = changed.length + incomplete > 0;
+    useEffect(() => {
+        const app = window.Telegram?.WebApp;
+        if (unsaved) app?.enableClosingConfirmation?.();
+        else app?.disableClosingConfirmation?.();
+    }, [unsaved]);
+
     const type = (id: number, score: Score) => {
+        if (!isWhole(score)) return;
         setTyped((old) => ({ ...old, [id]: score }));
         setOutcome(null);
     };
@@ -92,9 +101,11 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
         </section>
     ));
     const past = games.filter((g) => isPast(g, now));
+    const incompleteText = incomplete > 0 && t("games.incompleteCount", { count: incomplete });
 
     return (
         <div className="grid gap-5">
+            {games.length > 0 && <p className="text-ink2" style={{ fontSize: 13 }}>{t("games.zone")}</p>}
             {!anyOpen && <EmptyState text={t("games.none")} />}
             {days(games.filter((g) => !isPast(g, now)), "h2")}
             {past.length > 0 && (
@@ -112,7 +123,10 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
                     <p ref={status} role="status" tabIndex={-1} className="empty:hidden" style={{ color: "var(--win-ink)" }}>
                         {done && done.saved > 0 && t("games.done", { count: done.saved })}
                         {done && done.refused > 0 && <span style={{ color: "var(--loss-ink)" }}> {t("games.refused", { count: done.refused })}</span>}
+                        {done && incompleteText && <span className="block" style={{ color: "var(--loss-ink)" }}>{incompleteText}</span>}
                     </p>
+                    {/* Outside the status while typing: it would be read out after every first number. */}
+                    {!done && incompleteText && <p style={{ color: "var(--loss-ink)" }}>{incompleteText}</p>}
                     {!joined && <p className="text-ink2">{t("games.consent")}</p>}
                     <Button ref={button} size="lg" className="w-full" disabled={changed.length === 0} pending={saving} onClick={save}>
                         {saving ? t("games.saving")

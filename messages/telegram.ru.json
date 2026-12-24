@@ -69,7 +69,9 @@
             "saving": "Сохраняем…",
             "count": "{action}: {count, plural, one {# прогноз} few {# прогноза} many {# прогнозов} other {# прогноза}}",
             "done": "Сохранено: {count, plural, one {# прогноз} few {# прогноза} many {# прогнозов} other {# прогноза}}.",
-            "refused": "Не принято: {count, plural, one {# прогноз} few {# прогноза} many {# прогнозов} other {# прогноза}}. Причина написана у игры."
+            "refused": "Не принято: {count, plural, one {# прогноз} few {# прогноза} many {# прогнозов} other {# прогноза}}. Причина написана у игры.",
+            "zone": "Время твоего устройства.",
+            "incompleteCount": "Не заполнено до конца: {count, plural, one {# прогноз} few {# прогноза} many {# прогнозов} other {# прогноза}}"
         },
         "table": {
             "period": "Период",
@@ -80,7 +82,8 @@
             "place": "Место",
             "player": "Игрок",
             "points": "Очки",
-            "you": "ты"
+            "you": "ты",
+            "emptyWeek": "На этой неделе очков ещё нет."
         },
         "rules": {
             "points": "Очки",

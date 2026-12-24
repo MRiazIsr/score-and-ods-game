@@ -10,7 +10,12 @@ interface WebApp {
     colorScheme: Theme;
     ready(): void;
     expand(): void;
-    onEvent(event: "themeChanged", callback: () => void): void;
+    /** "activated" comes since Bot API 8.0. */
+    onEvent(event: "themeChanged" | "activated", callback: () => void): void;
+    offEvent(event: "activated", callback: () => void): void;
+    /** Since Bot API 6.2. */
+    enableClosingConfirmation?(): void;
+    disableClosingConfirmation?(): void;
     openTelegramLink(url: string): void;
 }
 

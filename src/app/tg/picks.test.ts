@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { afterSave, changedPicks, type Game, isIncomplete, isOpen, nextStart, withResults } from "./picks";
+import { afterSave, changedPicks, countIncomplete, type Game, isIncomplete, isOpen, isWhole, nextStart, withResults } from "./picks";
 
 const NOW = Date.parse("2026-12-27T20:00:00Z");
 const game = (id: number, over: Partial<Game> = {}): Game => ({
@@ -68,6 +68,32 @@ describe("isIncomplete", () => {
         expect(isIncomplete(game(1), { 1: { home: null, away: null } })).toBe(false);
         expect(isIncomplete(game(1), { 1: { home: 0, away: 0 } })).toBe(false);
         expect(isIncomplete(game(1, { pick: { home: 1, away: 1 } }), {})).toBe(false);
+    });
+});
+
+describe("countIncomplete", () => {
+    test("only open games", () => {
+        const games = [
+            game(1),
+            game(2, { pick: { home: 1, away: 1 } }), // wiped
+            game(3), // complete
+            game(4, { startsAt: "2026-12-27T19:59:00Z" }),
+            game(5, { gone: true }),
+            game(6), // untouched
+        ];
+        const half = { home: 1, away: null };
+        const typed = { 1: half, 2: { home: null, away: null }, 3: { home: 1, away: 0 }, 4: half, 5: half };
+        expect(countIncomplete(games, typed, NOW)).toBe(2);
+        expect(countIncomplete(games, {}, NOW)).toBe(0);
+    });
+});
+
+describe("isWhole", () => {
+    test("whole numbers and empty fields", () => {
+        expect(isWhole({ home: 0, away: 99 })).toBe(true);
+        expect(isWhole({ home: null, away: 3 })).toBe(true);
+        expect(isWhole({ home: 2.5, away: 3 })).toBe(false);
+        expect(isWhole({ home: null, away: 0.1 })).toBe(false);
     });
 });
 

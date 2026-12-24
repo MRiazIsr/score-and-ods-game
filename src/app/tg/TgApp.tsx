@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/app/client/components/ui/Button";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
@@ -36,11 +36,12 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
     const [tab, setTab] = useState<(typeof TABS)[number]>("games");
     const heading = useRef<HTMLHeadingElement>(null);
 
-    // "Try again" is gone then, and the focus with it.
-    const loaded = !!league;
-    useEffect(() => {
-        if (loaded && isFocusLost()) heading.current?.focus();
-    }, [loaded, failure]);
+    const focusHeading = useCallback(() => {
+        if (isFocusLost()) heading.current?.focus({ preventScroll: true });
+    }, []);
+    useEffect(focusHeading, [tab, focusHeading]);
+    // When an error goes, "Try again" goes with it, and the focus too.
+    useEffect(() => failure ? focusHeading : undefined, [failure, focusHeading]);
 
     const problem = failure && <Problem failure={failure} retry={load} />;
     if (!league) return problem ?? <Spinner />;
