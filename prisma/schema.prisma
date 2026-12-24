@@ -56,7 +56,7 @@ model User {
   passwordHash       String?   @map("password_hash")
   tag                String?   @db.VarChar(64)
   googleId           String?   @unique @map("google_id") @db.VarChar(64)
-  /// Unused since the login redesign; kept so an account can be restored by hand.
+  /// Not a way to sign in to the site: the player of a Telegram channel league.
   telegramId         String?   @unique @map("telegram_id") @db.VarChar(32)
   profileImage       String?   @map("profile_image")
   isAdmin            Boolean   @default(false) @map("is_admin")

@@ -253,9 +253,9 @@ describe.skipIf(!url)("channelPosting", async () => {
     });
 
     test("a league is read again just before its turn", async () => {
-        await addLeague();
-        const second = await addLeague({ code: "second", chatId: -1002 });
-        await addLeague({ code: "third", chatId: -1003, ownerId: (await db.user.create({ data: { username: "other" } })).id });
+        await addLeague({ createdAt: msk("24 10:00") }); // the leagues take turns in order of creation
+        const second = await addLeague({ code: "second", chatId: -1002, createdAt: msk("24 10:01") });
+        await addLeague({ code: "third", chatId: -1003, createdAt: msk("24 10:02"), ownerId: (await db.user.create({ data: { username: "other" } })).id });
         await addGame(1, msk("25 03:00"));
         const slow: BotApi = {
             ...bot,
