@@ -10,6 +10,8 @@ export interface InputProps {
     required?: boolean;
     label?: string;
     hint?: string;
+    /** Shows the hint also next to an error. */
+    keepHint?: boolean;
     error?: string[] | string;
     success?: string;
     validating?: boolean;

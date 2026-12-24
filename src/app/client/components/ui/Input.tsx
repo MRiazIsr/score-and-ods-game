@@ -15,6 +15,7 @@ export function Input({
     onBlur,
     error,
     hint,
+    keepHint,
     success,
     validating,
     required = false,
@@ -24,6 +25,8 @@ export function Input({
     const t = useTranslations("form");
     const inputId = id || `${name}-input`;
     const errorText = Array.isArray(error) ? error[0] : error;
+
+    const showHint = !!hint && !validating && !success && (!errorText || keepHint);
 
     const borderColor = errorText
         ? "var(--brand-ink)"
@@ -69,7 +72,7 @@ export function Input({
                     onFocus={() => setFocused(true)}
                     aria-invalid={!!errorText}
                     aria-describedby={
-                        errorText ? `${inputId}-error` : hint && !validating && !success ? `${inputId}-hint` : undefined
+                        [errorText && `${inputId}-error`, showHint && `${inputId}-hint`].filter(Boolean).join(" ") || undefined
                     }
                     style={{
                         width: "100%",
@@ -99,7 +102,7 @@ export function Input({
                         {success}
                     </p>
                 )}
-                {!validating && !errorText && !success && hint && (
+                {showHint && (
                     <p
                         id={`${inputId}-hint`}
                         style={{ marginTop: 6, fontSize: 13, color: "var(--ink2)", lineHeight: 1.4 }}

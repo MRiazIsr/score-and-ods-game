@@ -109,7 +109,11 @@ export async function postChannelNow(id: string, day: string): Promise<{ ok: boo
         if (!z.iso.date().safeParse(day).success) return null;
         if (tooOften("post", me)) return { message: errors("tooOften") };
         const league = await leagues.findForOwner(id, me);
-        return league && postNow(league, day, createBotApi(telegramConfig()!.token));
+        return league && postNow(league, day, createBotApi(telegramConfig()!.token)).catch((err) => {
+            // It may have failed after the post was sent.
+            logError("actions/channelLeagues.postChannelNow", err, { userId: me, leagueId: id });
+            return "unknown" as const;
+        });
     });
     if (typeof outcome !== "string") return { ok: false, message: outcome.message };
     refresh();

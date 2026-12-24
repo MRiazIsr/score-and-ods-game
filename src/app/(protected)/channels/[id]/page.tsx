@@ -15,8 +15,8 @@ import { requireUser } from "@/app/lib/auth/requireUser";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
+import { postNowEffect } from "@/app/server/services/channelPlan";
 import { plannedPosts } from "@/app/server/services/channelPosting";
-import { currentSlot } from "@/app/server/services/channelSchedule";
 import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../ChannelSettingsForm";
@@ -115,6 +115,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         return [...days.values()];
     };
 
+    const { replacesScheduled, notScheduled } = postNowEffect(planned, timeZone);
     const choiceDays = byDay(choice.map((g) => ({ ...g, home: g.homeTeam, away: g.awayTeam })));
 
     const nextPost = () => {
@@ -148,7 +149,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 <ConnectChannel leagueId={id} state={state} text={t(`connect.${state}`, { channel })}>
                     {state === "new" ? (
                         <ol className="list-decimal pl-5" style={{ fontSize: 14, lineHeight: 1.6, marginTop: 8 }}>
-                            {(["step1", "step2", "step3"] as const).map((step) => <li key={step}>{t(`connect.${step}`)}</li>)}
+                            {(["step1", "step2", mode === "SELECTED" ? "step3Selected" : "step3"] as const).map((step) => <li key={step}>{t(`connect.${step}`)}</li>)}
                         </ol>
                     ) : (
                         <div style={{ marginTop: 4 }}><Note>{t("connect.again")}</Note></div>
@@ -160,12 +161,18 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 <>
                     <Section title={t("next.heading")}>
                         {nextPost()}
+                        {notScheduled.length > 0 && (
+                            <div style={{ marginTop: 14 }}>
+                                <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>{t("next.notByItself")}</p>
+                                <GameList days={byDay(notScheduled)} />
+                            </div>
+                        )}
                         <PostNow
                             leagueId={id}
                             day={planned.now?.day ?? null}
                             question={t("next.question", { count: planned.now?.games.length ?? 0, channel })}
                         >
-                            {planned.now && planned.now.day !== currentSlot(now, league).day && <Note>{t("next.otherDay", { day: postDay.format(new Date(planned.now.day)) })}</Note>}
+                            {planned.now && replacesScheduled && <Note>{t("next.otherDay", { day: postDay.format(new Date(planned.now.day)) })}</Note>}
                             {planned.now && <GameList days={byDay(planned.now.games)} />}
                         </PostNow>
                     </Section>
@@ -190,17 +197,14 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                                 const ofDay = posts.filter((p) => p.day === day);
                                 return (
                                     <li key={day}>
-                                        <p className="flex flex-wrap justify-between gap-x-3" style={{ fontSize: 14 }}>
-                                            <span style={{ fontWeight: 700 }}>{postDay.format(new Date(day))}</span>
-                                            <span className="text-ink2">{t("posts.predictions", { count: ofDay[0].predictions })}</span>
-                                        </p>
                                         <ul style={{ fontSize: 14, lineHeight: 1.6 }}>
                                             {ofDay.map((p, i) => (
                                                 <li key={i} style={{ color: p.sentAt ? "var(--ink2)" : "var(--loss-ink)" }}>
-                                                    {t(`posts.${p.kind}`)}: {p.sentAt ? t("posts.sent", { time: dayAndTime.format(p.sentAt) }) : t("posts.unknown")}
+                                                    <span style={{ fontWeight: 700 }}>{t(`posts.${p.kind}`, { day: postDay.format(new Date(day)) })}</span>: {p.sentAt ? t("posts.sent", { time: dayAndTime.format(p.sentAt) }) : t("posts.unknown")}
                                                 </li>
                                             ))}
                                         </ul>
+                                        <p className="text-ink2" style={{ fontSize: 14 }}>{t("posts.predictions", { count: ofDay[0].predictions })}</p>
                                     </li>
                                 );
                             })}

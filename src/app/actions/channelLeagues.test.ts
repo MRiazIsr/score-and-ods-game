@@ -4,7 +4,8 @@ import type { ChannelLeague } from "@prisma/client";
 let session: unknown;
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
-mock.module("next/cache", () => ({ revalidatePath: () => {} }));
+const refreshed = mock(() => {});
+mock.module("next/cache", () => ({ revalidatePath: refreshed }));
 // Spies and not module mocks: the database tests in the same run need the real ones.
 const { channelLeagueRepository: leagues } = await import("@/app/server/db/repositories/channelLeagueRepository");
 const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
@@ -56,6 +57,7 @@ beforeEach(() => {
     // Another player each time: the limits are counted per player.
     session = { isLoggedIn: true, user: { userId: `u${++user}` } };
     Object.values(spies).forEach((spy) => spy.mockReset());
+    refreshed.mockClear();
     logged.mockReset().mockImplementation(() => {});
     spies.create.mockResolvedValue({ id: ID });
     spies.find.mockResolvedValue(league);
@@ -177,6 +179,13 @@ describe("post now", () => {
     test.each(["", "26.12.2026", "2026-13-01"])("the day %p is refused", async (day) => {
         expect(await actions.postChannelNow(ID, day)).toEqual({ ok: false, message: "notAllowed" });
         expectNoChange();
+    });
+
+    test("a failure on the way may come after the post was sent, so the outcome is unknown", async () => {
+        spies.post.mockRejectedValue(new Error("db is down"));
+        expect(await calls.post()).toEqual({ ok: false, message: "unknown" });
+        expect(refreshed).toHaveBeenCalled();
+        expect(logged).toHaveBeenCalled();
     });
 
     test("10 times a minute", async () => {

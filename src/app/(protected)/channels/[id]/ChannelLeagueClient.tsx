@@ -124,6 +124,7 @@ export function PostNow({ leagueId, day, question, children }: { leagueId: strin
 
 export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGames[] }) {
     const t = useTranslations("channels.games");
+    const tErrors = useTranslations("channels.errors");
     const games = days.flatMap((d) => d.games);
     const [ticked, setTicked] = useState(() => new Set(games.filter((g) => g.ticked).map((g) => g.id)));
     const [pending, start] = useTransition();
@@ -137,7 +138,8 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
     };
     const save = () => start(async () => {
         // Only what is on the page: a game that has started meanwhile is not there any more.
-        const answer = await selectChannelGames(leagueId, games.filter((g) => !g.posted && ticked.has(g.id)).map((g) => g.id));
+        const answer = await selectChannelGames(leagueId, games.filter((g) => !g.posted && ticked.has(g.id)).map((g) => g.id))
+            .catch(() => ({ message: tErrors("failed") }));
         setResult({ error: answer?.message });
     });
 
@@ -196,6 +198,7 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
 
 export function HidePlayer({ leagueId, player }: { leagueId: string; player: { userId: string; name: string; hidden: boolean } }) {
     const t = useTranslations("channels.players");
+    const tErrors = useTranslations("channels.errors");
     const [error, setError] = useState<string>();
     const change = player.hidden ? "show" : "hide";
     return (
@@ -204,7 +207,10 @@ export function HidePlayer({ leagueId, player }: { leagueId: string; player: { u
                 size="sm"
                 variant="outline"
                 aria-label={t(`${change}Name`, { name: player.name })}
-                run={async () => setError((await setChannelPlayerHidden(leagueId, player.userId, !player.hidden))?.message)}
+                run={async () => {
+                    const answer = await setChannelPlayerHidden(leagueId, player.userId, !player.hidden).catch(() => ({ message: tErrors("failed") }));
+                    setError(answer?.message);
+                }}
             >
                 {t(change)}
             </ActionButton>

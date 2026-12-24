@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useCallback, useMemo, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { ChannelSettingsState } from "@/app/actions/channelLeagues";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
@@ -30,6 +31,9 @@ function zoneOptions(extra: string[], nameOf: (id: string) => string, locale: st
         .sort((a, b) => b.noon - a.noon || a.label.localeCompare(b.label, locale));
 }
 
+/** The browser can know a zone by another id than the server. */
+const zoneNameOf = (id: string, { names, locale }: { names: Record<string, string>; locale: string }) => names[id] ?? zoneName(id, locale);
+
 interface ChannelSettingsFormProps {
     action: (state: ChannelSettingsState, form: FormData) => Promise<ChannelSettingsState>;
     /** Without them it is a new league. */
@@ -42,7 +46,14 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
     const t = useTranslations("channels");
     const locale = useLocale();
     const hydrated = useHydrated();
-    const [state, submit, pending] = useActionState(action, {});
+    const [state, submit, pending] = useActionState<ChannelSettingsState, FormData>(
+        (last, form) => action(last, form).catch((err) => {
+            unstable_rethrow(err); // the redirect to a new league
+            return { message: t("errors.failed") };
+        }),
+        {},
+    );
+    const [edited, setEdited] = useState(false);
     const initial = settings ?? NEW;
     const [chosenZone, setZone] = useState(settings?.timeZone);
     const [gamesTime, setGamesTime] = useState(initial.gamesTime);
@@ -51,10 +62,11 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
 
     const own = hydrated ? browserZone() : null;
     const zone = chosenZone ?? own ?? DEFAULT_ZONE;
-    const stored = settings?.timeZone;
-    // The browser can know a zone by another id than the server.
-    const nameOf = useCallback((id: string) => names[id] ?? zoneName(id, locale), [names, locale]);
-    const zones = useMemo(() => own && zoneOptions(stored ? [stored, own] : [own], nameOf, locale, now), [own, stored, nameOf, locale, now]);
+    // Kept from the first render: every action brings equal but new names, and the list is slow to build.
+    const [list, setList] = useState({ locale, names, stored: settings?.timeZone });
+    if (list.locale !== locale) setList({ ...list, locale, names });
+    const nameOf = useCallback((id: string) => zoneNameOf(id, list), [list]);
+    const zones = useMemo(() => own && zoneOptions(list.stored ? [list.stored, own] : [own], nameOf, list.locale, now), [own, nameOf, list, now]);
 
     /** The same moment on the admin's own clock. */
     const ownTime = (time: string) => {
@@ -69,14 +81,15 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
     return (
         <form
             noValidate
+            onChange={() => setEdited(true)}
             // Not `action`: React would reset the fields after an answer with an error.
             onSubmit={(e) => {
                 e.preventDefault();
                 const form = new FormData(e.currentTarget);
+                setEdited(false);
                 startTransition(() => submit(form));
             }}
         >
-            <ErrorNotification error={state.message ?? state.errors?.mode} trigger={state} />
             <Input
                 id="channel-name"
                 name="name"
@@ -155,6 +168,7 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                     value={initial.gamesTime}
                     onChange={(e) => setGamesTime(e.target.value)}
                     hint={ownTime(gamesTime)}
+                    keepHint
                     error={state.errors?.gamesTime}
                     required
                 />
@@ -167,12 +181,15 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                     value={initial.resultsTime}
                     onChange={(e) => setResultsTime(e.target.value)}
                     hint={ownTime(resultsTime)}
+                    keepHint
                     error={state.errors?.resultsTime}
                     required
                 />
             </div>
+            {/* By the button: at the top of the form it is out of sight on a phone. */}
+            <ErrorNotification error={state.message ?? state.errors?.mode} trigger={state} />
             <SubmitButton buttonText={t(settings ? "form.save" : "create")} pending={pending} />
-            <p role="status" style={{ fontSize: 13, color: "var(--success)", marginTop: 8 }}>{!pending && state.saved ? t("form.saved") : null}</p>
+            <p role="status" style={{ fontSize: 13, color: "var(--success)", marginTop: 8 }}>{!pending && !edited && state.saved ? t("form.saved") : null}</p>
         </form>
     );
 }
