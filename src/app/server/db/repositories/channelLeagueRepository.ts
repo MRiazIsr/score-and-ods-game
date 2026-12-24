@@ -39,8 +39,9 @@ export const channelLeagueRepository = {
         return prisma.channelLeague.findFirst({ where: { id, ownerId } });
     },
 
+    /** For the mini app. Like `connected`: the league of a banned or deleted owner is gone. */
     async findByCode(code: string): Promise<ChannelLeague | null> {
-        return prisma.channelLeague.findUnique({ where: { code } });
+        return prisma.channelLeague.findFirst({ where: { code, owner: { isBanned: false, isDeleted: false } } });
     },
 
     /** Posted games of the league in order of start, with the picks of this player only. */

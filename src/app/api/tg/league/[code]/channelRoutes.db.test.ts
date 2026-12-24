@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { createHmac } from "crypto";
 import { PrismaClient } from "@prisma/client";
 
@@ -17,6 +17,7 @@ describe.skipIf(!url)("mini app routes", async () => {
     const league = await import("./route");
     const picks = await import("./picks/route");
     const table = await import("./table/route");
+    const { userRepository } = await import("@/app/server/db/repositories/userRepository");
 
     const CODE = "abcdefghij";
     const initData = (id: number, at = Date.now()) => {
@@ -91,6 +92,46 @@ describe.skipIf(!url)("mini app routes", async () => {
             expect(await answer(await league.GET(request(null), params()))).toEqual([404, { error: "notFound" }]);
         } finally {
             Object.assign(process.env, env);
+        }
+    });
+
+    test("400 for a huge body, which is not read to its end", async () => {
+        const chunk = new TextEncoder().encode(" ".repeat(4096));
+        let sent = 0;
+        let cancelled = false;
+        const body = new ReadableStream<Uint8Array>({
+            pull(controller) {
+                if (++sent > 25_600) controller.close(); // 100 MB
+                else controller.enqueue(chunk);
+            },
+            cancel() {
+                cancelled = true;
+            },
+        });
+        const huge = request(8, { method: "PUT", body });
+        expect(huge.headers.get("content-length")).toBeNull();
+        expect(await answer(await picks.PUT(huge, params()))).toEqual([400, { error: "invalid" }]);
+        expect(cancelled).toBe(true);
+        expect(sent).toBeLessThan(10);
+    });
+
+    test("404: the owner of the league is banned or deleted", async () => {
+        for (const data of [{ isBanned: true }, { isDeleted: true }]) {
+            await db.user.update({ where: { username: "owner" }, data });
+            expect(await answer(await league.GET(request(9), params()))).toEqual([404, { error: "notFound" }]);
+            await db.user.update({ where: { username: "owner" }, data: { isBanned: false, isDeleted: false } });
+        }
+    });
+
+    test("500 without details", async () => {
+        const broken = spyOn(userRepository, "findByTelegramId").mockRejectedValue(new Error("secret detail"));
+        const logged = spyOn(console, "error").mockImplementation(() => {});
+        try {
+            expect(await answer(await league.GET(request(10), params()))).toEqual([500, { error: "failed" }]);
+            expect(logged).toHaveBeenCalled();
+        } finally {
+            broken.mockRestore();
+            logged.mockRestore();
         }
     });
 

@@ -36,7 +36,7 @@ async function games(leagueId: string, userId: string | null, now: Date): Promis
 
 export async function openLeague(league: League, user: TelegramUser, account: User | null, now: Date = new Date()) {
     const joined = !!account && await channelTableRepository.isPlayer(league.id, account.id);
-    if (joined) await channelTableRepository.join(league.id, account.id, playerName(user));
+    if (joined) await channelTableRepository.rename(league.id, account.id, playerName(user));
     return {
         channel: { title: league.chatTitle ?? league.name, username: league.chatUsername },
         joined,
@@ -44,7 +44,7 @@ export async function openLeague(league: League, user: TelegramUser, account: Us
     };
 }
 
-export async function savePicks(league: League, user: TelegramUser, account: User | null, picks: PickInput[], now: Date = new Date()):
+export async function savePicks(league: League, user: TelegramUser, account: User | null, picks: PickInput[], now?: Date):
     Promise<{ gameId: number; result: PickResult }[]> {
     const posted = await channelLeagueRepository.postedGames(league.id, null, { id: { in: picks.map((p) => p.gameId) } });
     const known = new Map(posted.map((g) => [g.id, g]));
@@ -59,10 +59,14 @@ export async function savePicks(league: League, user: TelegramUser, account: Use
     // A neutral seed: no Telegram name may appear on the site.
     const { id } = account ?? await userRepository.createWithTelegram(String(user.id), "tg");
     const results: { gameId: number; result: PickResult }[] = [];
-    for (const { gameId, home, away, result } of checked) {
-        results.push({ gameId, result: result ?? await nhlRepository.savePrediction(id, gameId, home, away, now) });
+    try {
+        for (const { gameId, home, away, result } of checked) {
+            results.push({ gameId, result: result ?? await nhlRepository.savePrediction(id, gameId, home, away, now) });
+        }
+    } finally {
+        // Also after a failure: a saved pick must count in the table.
+        if (results.some((r) => r.result === "saved")) await channelTableRepository.join(league.id, id, playerName(user));
     }
-    await channelTableRepository.join(league.id, id, playerName(user));
     return results;
 }
 
@@ -75,12 +79,13 @@ async function tablePart(period: "week" | "season", now: Date): Promise<TablePar
     return week ? { season, week: week.week } : null;
 }
 
-const publicRow = ({ place, name, points, exact }: TableRow) => ({ place, name, points, exact });
-
 export async function leagueTable(leagueId: string, account: User | null, period: "week" | "season", now: Date = new Date()) {
     const part = await tablePart(period, now);
     const { rows, me } = part
         ? await channelTableRepository.table(leagueId, part, TABLE_LIMIT, account?.id)
         : { rows: [], me: null };
+    // The id stays here; `mine` is what the client gets instead.
+    const publicRow = ({ userId, place, name, points, exact }: TableRow) =>
+        ({ place, name, points, exact, mine: userId === account?.id });
     return { rows: rows.map(publicRow), me: me && publicRow(me), players: await channelTableRepository.playerCount(leagueId) };
 }

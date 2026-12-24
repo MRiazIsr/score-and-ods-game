@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { type MatchStatus, PrismaClient } from "@prisma/client";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -11,6 +11,7 @@ describe.skipIf(!url)("channelPlay", async () => {
     const db = new PrismaClient({ datasourceUrl: url });
     const { openLeague, savePicks, leagueTable } = await import("./channelPlay");
     const { userRepository } = await import("../db/repositories/userRepository");
+    const { nhlRepository } = await import("../db/repositories/nhlRepository");
 
     const NOW = new Date("2026-12-24T12:00:00Z"); // Thursday
     const HOUR = 3_600_000;
@@ -111,12 +112,78 @@ describe.skipIf(!url)("channelPlay", async () => {
         expect(await db.channelLeaguePlayer.count()).toBe(0);
     });
 
-    test("a banned or deleted account is blocked", async () => {
-        // Refused by the routes, which find the account here whatever its state.
+    test("banned and deleted accounts are found by their Telegram id, so the routes can refuse them", async () => {
         for (const data of [{ isBanned: true }, { isDeleted: true }]) {
             await db.user.create({ data: { username: "x", telegramId: String(tg.id), ...data } });
             expect(await account()).toMatchObject(data);
             await db.user.deleteMany({ where: { username: "x" } });
+        }
+    });
+
+    test("opening writes nothing when the name is the same", async () => {
+        await addGame(1, HOUR);
+        await save(1);
+        const version = () => db.$queryRaw`SELECT xmin::text FROM channel_league_players`;
+        const before = await version();
+        await open();
+        expect(await version()).toEqual(before);
+    });
+
+    test("a player sees only the own picks, a stranger sees none", async () => {
+        await addGame(1, HOUR);
+        const other = { id: 8, first_name: "Petr" };
+        await save(1);
+        await savePicks(league, other, null, [{ gameId: 1, home: 5, away: 4 }], NOW);
+        const otherAccount = await userRepository.findByTelegramId("8");
+        expect((await open()).games[0].pick).toEqual({ home: 2, away: 1 });
+        expect((await openLeague(league, other, otherAccount, NOW)).games[0].pick).toEqual({ home: 5, away: 4 });
+        expect((await openLeague(league, { id: 9, first_name: "New" }, null, NOW)).games[0].pick).toBeNull();
+    });
+
+    test("a game posted only in another league is 'unknown' and not listed", async () => {
+        await addGame(1, HOUR, { posted: false });
+        const ownerId = (await db.user.findUniqueOrThrow({ where: { username: "owner" } })).id;
+        const other = await db.channelLeague.create({
+            data: { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
+        });
+        await db.channelLeagueGame.create({ data: { leagueId: other.id, gameId: 1, day: NOW } });
+        expect((await open()).games).toEqual([]);
+        expect(await save(1)).toEqual([{ gameId: 1, result: "unknown" }]);
+        expect(await counts()).toEqual([0, 0, 0]);
+    });
+
+    test("a failure in the middle of a batch still joins the player of the saved picks", async () => {
+        await addGame(1, HOUR);
+        await addGame(2, HOUR);
+        const original = nhlRepository.savePrediction;
+        const spy = spyOn(nhlRepository, "savePrediction").mockImplementation(async (...args) => {
+            if (args[1] === 2) throw new Error("boom");
+            return original(...args);
+        });
+        try {
+            await expect(save(1, 2)).rejects.toThrow("boom");
+        } finally {
+            spy.mockRestore();
+        }
+        expect(await counts()).toEqual([1, 1, 1]);
+    });
+
+    test("without `now` the clock is read for each pick", async () => {
+        await addGame(1, HOUR);
+        await addGame(2, 2 * HOUR);
+        const original = nhlRepository.savePrediction;
+        const spy = spyOn(nhlRepository, "savePrediction").mockImplementation(async (...args) => {
+            const result = await original(...args);
+            setSystemTime(new Date(NOW.getTime() + 3 * HOUR)); // the second game starts meanwhile
+            return result;
+        });
+        setSystemTime(NOW);
+        try {
+            const picks = [1, 2].map((gameId) => ({ gameId, home: 2, away: 1 }));
+            expect(await savePicks(league, tg, null, picks)).toEqual([{ gameId: 1, result: "saved" }, { gameId: 2, result: "closed" }]);
+        } finally {
+            setSystemTime();
+            spy.mockRestore();
         }
     });
 
@@ -143,6 +210,23 @@ describe.skipIf(!url)("channelPlay", async () => {
         expect(await counts()).toEqual([1, 1, 1]);
     });
 
+    test("table: the own row is marked, also below the top 100", async () => {
+        await addGame(1, -DAY, { status: "FINISHED" });
+        const ids = Array.from({ length: 101 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+        await db.user.createMany({ data: ids.map((id, i) => ({ id, username: `p${i}` })) });
+        await db.channelLeaguePlayer.createMany({
+            data: ids.map((userId, i) => ({ leagueId: league.id, userId, name: `p${i}`, joinedAt: new Date(NOW.getTime() + i * 1000) })),
+        });
+        const of = async (i: number) =>
+            leagueTable(league.id, await db.user.findUniqueOrThrow({ where: { id: ids[i] } }), "season", NOW);
+        const inside = await of(1);
+        expect(inside.rows.filter((r) => r.mine).map((r) => r.name)).toEqual(["p1"]);
+        expect(inside.me).toBeNull();
+        const outside = await of(100);
+        expect(outside.rows.some((r) => r.mine)).toBe(false);
+        expect(outside.me).toEqual({ place: 101, name: "p100", points: 0, exact: 0, mine: true });
+    });
+
     test("table: this week or the season, without user ids", async () => {
         await addGame(1, -DAY, { status: "FINISHED" });
         await addGame(2, -8 * DAY, { status: "FINISHED", week: 12 });
@@ -151,9 +235,9 @@ describe.skipIf(!url)("channelPlay", async () => {
         await db.nhlPrediction.createMany({
             data: [1, 2].map((gameId) => ({ userId: user.id, gameId, homeScore: 1, awayScore: 0, pointsAwarded: 3, pointsRule: "exact" })),
         });
-        const row = (points: number) => ({ place: 1, name: "@ivan", points, exact: points / 3 });
+        const row = (points: number, mine = true) => ({ place: 1, name: "@ivan", points, exact: points / 3, mine });
         expect(await leagueTable(league.id, user, "week", NOW)).toEqual({ rows: [row(3)], me: null, players: 1 });
-        expect(await leagueTable(league.id, null, "season", NOW)).toEqual({ rows: [row(6)], me: null, players: 1 });
+        expect(await leagueTable(league.id, null, "season", NOW)).toEqual({ rows: [row(6, false)], me: null, players: 1 });
         // No games in that week.
         expect(await leagueTable(league.id, user, "week", new Date(NOW.getTime() + 30 * DAY)))
             .toEqual({ rows: [], me: null, players: 1 });

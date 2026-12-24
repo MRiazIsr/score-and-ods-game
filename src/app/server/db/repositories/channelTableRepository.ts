@@ -20,6 +20,11 @@ export const channelTableRepository = {
         });
     },
 
+    /** Writes only when the name differs. */
+    async rename(leagueId: string, userId: string, name: string): Promise<void> {
+        await prisma.channelLeaguePlayer.updateMany({ where: { leagueId, userId, name: { not: name } }, data: { name } });
+    },
+
     async isPlayer(leagueId: string, userId: string): Promise<boolean> {
         return (await prisma.channelLeaguePlayer.count({ where: { leagueId, userId } })) === 1;
     },
