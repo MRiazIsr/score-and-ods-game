@@ -1,4 +1,8 @@
+import type { MatchStatus } from "@prisma/client";
+import { mondayOf, nhlToday } from "./nhlWeek";
+
 // The rules of the prizes of a league, see docs/superpowers/specs/2026-12-24-league-prizes-design.md
+// Days are "YYYY-MM-DD": the NHL's own date (US Eastern) for the NHL, UTC for football.
 
 export type Prize = { text: string } & ({ from: number; to: number } | { fromBottom: number });
 
@@ -38,4 +42,43 @@ export function placeRange(table: Standing[], index: number): string {
     while (equal(first - 1)) first--;
     while (equal(last + 1)) last++;
     return first === last ? `${first + 1}` : `${first + 1}–${last + 1}`;
+}
+
+const DAY_MS = 24 * 3_600_000;
+const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** Today for the periods of a league. With the NHL a week ends by the NHL's date, after the Sunday games. */
+export function leagueDay(now: Date, nhl: boolean): string {
+    return nhl ? nhlToday(now) : now.toISOString().slice(0, 10);
+}
+
+export function weekOf(day: string): { from: string; to: string } {
+    const from = mondayOf(day);
+    return { from, to: addDays(from, 6) };
+}
+
+/** A week or own dates. From this moment their prizes are fixed. */
+export function periodIsOver(lastDay: string, now: Date, nhl: boolean): boolean {
+    return leagueDay(now, nhl) > lastDay;
+}
+
+/**
+ * Whether the winners can be fixed. `scored`: no prediction of the game waits for points.
+ * A postponed game does not hold the period: it counts in the one it is moved to.
+ */
+export function periodCanClose(lastDay: string, games: { status: MatchStatus; scored: boolean }[], now: Date, nhl: boolean): boolean {
+    if (!periodIsOver(lastDay, now, nhl)) return false;
+    const stuckLongEnough = periodIsOver(lastDay, new Date(now.getTime() - 2 * DAY_MS), nhl);
+    return stuckLongEnough || games.every((g) => g.status === "CANCELED" || g.status === "POSTPONED" || (g.status === "FINISHED" && g.scored));
+}
+
+/**
+ * The season of a tournament: no planned game, and the last one more than 7 days ago. For football its end date
+ * must have passed too, because of the longer breaks: give it, or null when unknown. Leave it out for the NHL.
+ */
+export function seasonIsOver(games: { status: MatchStatus; day: string }[], today: string, footballEndDate?: string | null): boolean {
+    if (footballEndDate !== undefined && (footballEndDate === null || today <= footballEndDate)) return false;
+    if (games.some((g) => g.status !== "FINISHED" && g.status !== "CANCELED")) return false;
+    const last = games.filter((g) => g.status === "FINISHED").map((g) => g.day).sort().at(-1);
+    return last !== undefined && today > addDays(last, 7);
 }
