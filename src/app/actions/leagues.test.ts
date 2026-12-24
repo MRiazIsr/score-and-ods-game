@@ -8,17 +8,20 @@ const rename = mock(async (..._args: unknown[]) => true);
 const setTournaments = mock(async (..._args: unknown[]) => true);
 const setPublic = mock(async (..._args: unknown[]) => true);
 const joinPublic = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
+const join = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
+const ban = mock(async (..._args: unknown[]) => true);
+const unban = mock(async (..._args: unknown[]) => true);
 const revalidatePath = mock(() => {});
 const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, joinPublic } }));
+mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, joinPublic, join, ban, unban } }));
 mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next/navigation", () => ({ redirect }));
-const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeaguePublic, joinPublicLeague } = await import("./leagues");
+const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeaguePublic, joinPublicLeague, joinLeague, banLeagueMember, unbanLeagueMember } = await import("./leagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const submit = (...codes: string[]) => {
@@ -35,6 +38,8 @@ beforeEach(() => {
     rename.mockClear();
     setPublic.mockClear();
     joinPublic.mockClear();
+    ban.mockClear();
+    unban.mockClear();
     revalidatePath.mockClear();
     removePicture.mockClear();
 });
@@ -130,4 +135,26 @@ test("a player joins a public league, and a closed one says no without a word ab
     session = { isLoggedIn: false };
     await expect(joinPublicLeague(ID)).rejects.toThrow("redirect /login");
     expect(joinPublic).not.toHaveBeenCalled();
+});
+
+test.each([["ban", banLeagueMember, ban], ["unban", unbanLeagueMember, unban]] as const)("%s: for the owner only, and the page is read again", async (_name, action, change) => {
+    const PLAYER = "7a2d2d2f-8a57-4a39-9a55-0d6d2c3c1a22";
+    expect(await action(ID, PLAYER)).toBeNull();
+    expect(change).toHaveBeenCalledWith(ID, "u1", PLAYER);
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
+    change.mockImplementationOnce(async () => false);
+    expect(await action(ID, PLAYER)).toEqual({ message: "notAllowed" });
+    change.mockClear();
+    expect(await action(ID, "x")).toEqual({ message: "notAllowed" });
+    session = { isLoggedIn: false };
+    await expect(action(ID, PLAYER)).rejects.toThrow("redirect /login");
+    expect(change).not.toHaveBeenCalled();
+});
+
+test("a banned player is told so, by the link and by the button", async () => {
+    const banned = async () => ({ ok: false, reason: "banned" });
+    join.mockImplementationOnce(banned);
+    expect(await joinLeague("abcdefghjk")).toEqual({ message: "banned" });
+    joinPublic.mockImplementationOnce(banned);
+    expect(await joinPublicLeague(ID)).toEqual({ message: "banned" });
 });

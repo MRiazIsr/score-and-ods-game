@@ -4,7 +4,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNo
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeaguePublic, setLeagueTournaments, type LeagueActionState } from "@/app/actions/leagues";
+import { banLeagueMember, deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeaguePublic, setLeagueTournaments, unbanLeagueMember, type LeagueActionState } from "@/app/actions/leagues";
 import { InviteBox } from "@/app/client/components/leagues/InviteBox";
 import { isFocusLost } from "@/app/client/lib/focus";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
@@ -25,6 +25,8 @@ interface LeagueClientProps {
     league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
+    /** Those who cannot come back. Only the owner gets them. */
+    banned: { userId: string; name: string }[];
     /** The tournament of the table, or the sum of all. */
     shown: TournamentCode | "all";
     period: ScoreBoardPeriod;
@@ -33,7 +35,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, banned, shown, period, canUpload, me }: LeagueClientProps) {
     const t = useTranslations("privateLeague");
     const router = useRouter();
     const [loading, start] = useTransition();
@@ -134,16 +136,48 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
                                         style={{ padding: "8px 0", borderTop: i ? "1px solid var(--line-soft)" : "none" }}
                                     >
                                         <span style={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{m.name}</span>
-                                        <LeagueAction
-                                            label={t("remove")}
-                                            ariaLabel={t("removeName", { name: m.name })}
-                                            question={t(league.isPublic ? "removeQuestionPublic" : "removeQuestion", { name: m.name })}
-                                            confirm={t("remove")}
-                                            action={() => removeLeagueMember(league.id, m.id)}
-                                        />
+                                        <div className="flex flex-wrap gap-2">
+                                            <LeagueAction
+                                                label={t("remove")}
+                                                ariaLabel={t("removeName", { name: m.name })}
+                                                question={t(league.isPublic ? "removeQuestionPublic" : "removeQuestion", { name: m.name })}
+                                                confirm={t("remove")}
+                                                action={() => removeLeagueMember(league.id, m.id)}
+                                            />
+                                            <LeagueAction
+                                                label={t("ban")}
+                                                ariaLabel={t("banName", { name: m.name })}
+                                                question={t("banQuestion", { name: m.name })}
+                                                confirm={t("ban")}
+                                                action={() => banLeagueMember(league.id, m.id)}
+                                            />
+                                        </div>
                                     </li>
                                 ))}
                             </ul>
+                        )}
+                        {banned.length > 0 && (
+                            <section aria-labelledby="banned-heading">
+                                <h3 id="banned-heading" style={{ fontSize: 14, fontWeight: 700 }}>{t("banned")}</h3>
+                                <ul>
+                                    {banned.map((b, i) => (
+                                        <li
+                                            key={b.userId}
+                                            className="flex flex-wrap items-center justify-between gap-2"
+                                            style={{ padding: "8px 0", borderTop: i ? "1px solid var(--line-soft)" : "none" }}
+                                        >
+                                            <span style={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{b.name}</span>
+                                            <LeagueAction
+                                                label={t("unban")}
+                                                ariaLabel={t("unbanName", { name: b.name })}
+                                                question={t("unbanQuestion", { name: b.name })}
+                                                confirm={t("unban")}
+                                                action={() => unbanLeagueMember(league.id, b.userId)}
+                                            />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
                         )}
                         <div className="flex flex-wrap gap-3">
                             <LeagueAction

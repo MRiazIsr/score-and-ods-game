@@ -34,7 +34,10 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const period: ScoreBoardPeriod = raw === "week" || raw === "all" ? raw : "season";
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
-    const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
+    const [entries, banned] = await Promise.all([
+        leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId)),
+        league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
+    ]);
 
     return (
         <LeagueClient
@@ -50,6 +53,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
             entries={entries}
+            banned={banned}
             shown={shown}
             canUpload={isPictureStorageConfigured()}
             period={period}

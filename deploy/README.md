@@ -67,6 +67,7 @@ Before deleting an account by hand, do steps 1–3 for the leagues it owns (`WHE
 - **Verify a backup**: `sudo /opt/pckthscr/restore-latest.sh --verify-only`
 - **Restore from backup**: see [RESTORE.md](RESTORE.md)
 - **Admin DB operation** (ban / promote user): `docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB -c "UPDATE users SET is_admin = true WHERE username = '...';"`
+- **Lift a site ban**: the same with `UPDATE users SET is_banned = false WHERE username = '...';`. An account is also banned by itself after bans by 10 different league owners. Who gave them: `SELECT b.created_at, o.username, l.name FROM league_bans b JOIN users u ON u.id = b.user_id JOIN users o ON o.id = b.banned_by_id LEFT JOIN private_leagues l ON l.id = b.league_id WHERE u.username = '...';`. These strikes stay, so the next league ban blocks the account again; to clear them, delete the rows.
 
 ## Telegram channel leagues
 

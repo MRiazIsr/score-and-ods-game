@@ -652,7 +652,9 @@
                 {
                     "heading": "Suspension",
                     "body": [
-                        "We can suspend an account for breaking these terms, for hacking or for disturbing the site."
+                        "We can suspend an account for breaking these terms, for hacking or for disturbing the site.",
+                        "The creator of a league can ban a player from it. The player cannot join that league again and gets a strike. Strikes from 10 different league creators block the account on the site.",
+                        "If your account was blocked by mistake, write to support@pickthescore.app."
                     ]
                 },
                 {
@@ -680,6 +682,7 @@
                         "Your email, for sign-in and password recovery.",
                         "Your username, your tag (if you set one earlier), picks, virtual bets and points, the tournaments and favourite teams chosen for your home page.",
                         "Private leagues: name, avatar and banner, creator, access (private or public), members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
+                        "Bans in leagues: who was banned, by whom, in which league and when. They are kept after the league is deleted.",
                         "Telegram channel leagues: the Telegram id and name of everyone who predicts in one.",
                         "Your password only as a hash: we never see the password itself.",
                         "The id of your Google account, if you sign in with Google.",
@@ -691,6 +694,7 @@
                     "body": [
                         "Your username, tag and points on the leaderboard, and your profit in the table of virtual bets.",
                         "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members; for a public league every player sees them.",
+                        "Only the creator of a league sees who is banned in it.",
                         "The Telegram name and points of those who play in a Telegram channel, in the table and posts of that channel.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
@@ -779,6 +783,13 @@
         "removeName": "Remove {name}",
         "removeQuestion": "Remove {name}? The invite link will change and the old one will stop working.",
         "removeQuestionPublic": "Remove {name}? The league is public, so the player can join again.",
+        "ban": "Ban",
+        "banName": "Ban {name}",
+        "banQuestion": "Ban {name}? The player can never join this league again and gets a strike. 10 strikes from different league creators block the account on the site.",
+        "banned": "Banned players",
+        "unban": "Lift the ban",
+        "unbanName": "Lift the ban of {name}",
+        "unbanQuestion": "Lift the ban of {name}? The strike goes away, and the player can join again.",
         "replaceLink": "Replace the link",
         "replaceQuestion": "The old link will stop working. Members stay in the league.",
         "replaceConfirm": "Replace",
@@ -796,7 +807,8 @@
             "failed": "That did not work. Please try again.",
             "pictureSize": "The file is larger than 5 MB",
             "pictureType": "This file does not work. Choose a JPG, PNG or WebP picture.",
-            "tooManyPictures": "Too many uploads. Try again in an hour."
+            "tooManyPictures": "Too many uploads. Try again in an hour.",
+            "banned": "You are banned in this league, so you cannot join it."
         },
         "invite": {
             "eyebrow": "Invitation",
