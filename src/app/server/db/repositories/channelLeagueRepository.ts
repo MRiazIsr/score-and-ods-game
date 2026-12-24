@@ -137,6 +137,8 @@ export const channelLeagueRepository = {
                     where: { id: code.leagueId },
                     data: { chatId: chat.id, chatTitle: chat.title, chatUsername: chat.username, activeFrom: now, resultsFrom: now },
                 });
+                // Or a second choice would bind an older league that this account had opened.
+                await tx.channelConnectCode.deleteMany({ where: { telegramId } });
                 return { ok: true as const, name };
             });
         } catch (e) {

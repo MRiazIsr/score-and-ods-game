@@ -104,6 +104,18 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
     });
 
+    test("binding uses up every code of the account, so an older league cannot follow", async () => {
+        const second = await addLeague();
+        for (const [id, telegramId] of [[league, "42"], [second, "42"]]) {
+            expect(await leagues.claimConnectCode((await leagues.newConnectCode(id, owner, NOW))!, telegramId, NOW)).toBe(true);
+        }
+        const foreign = await addLeague(stranger);
+        await leagues.claimConnectCode((await leagues.newConnectCode(foreign, stranger, NOW))!, "43", NOW);
+        expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: true, name: "Ice" });
+        expect(await leagues.bindChannel("42", { ...chat, id: -100555 }, NOW)).toEqual({ ok: false, reason: "noCode" });
+        expect((await db.channelConnectCode.findMany()).map((c) => c.telegramId)).toEqual(["43"]);
+    });
+
     test("a league of a banned or deleted owner is not served", async () => {
         await connect();
         for (const data of [{ isBanned: true }, { isBanned: false, isDeleted: true }]) {
