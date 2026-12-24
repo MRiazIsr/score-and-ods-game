@@ -1,11 +1,13 @@
 import type { MatchStatus, NhlGame, NhlPrediction, NhlTeam } from "@prisma/client";
+import type { FeedKind } from "@/app/server/modules/feed/types";
 import type { NhlGameRow, NhlTeamRow, NhlWeek } from "@/app/server/modules/nhl/types";
 import { mondayOf } from "@/app/server/services/nhlWeek";
 import type { ScoreboardRow } from "@/app/server/services/scoreboardEntries";
 import { scoredColumns } from "@/app/server/services/ScoringService";
 import { prisma } from "../client";
 
-export type NhlGameWithPick = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam; predictions: NhlPrediction[] };
+export type NhlGameWithTeams = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam };
+export type NhlGameWithPick = NhlGameWithTeams & { predictions: NhlPrediction[] };
 
 const OPEN_STATUSES: MatchStatus[] = ["SCHEDULED", "TIMED"];
 
@@ -74,6 +76,68 @@ export const nhlRepository = {
             include: { homeTeam: true, awayTeam: true, predictions: { where: { userId } } },
             orderBy: [{ startsAt: "asc" }, { id: "asc" }],
         });
+    },
+
+    /** Games for the home page, the nearest first, with the prediction of this player only. Without `teamIds` of every team. */
+    async findForFeed(kind: FeedKind, userId: string, limit: number, teamIds?: number[], now: Date = new Date()): Promise<NhlGameWithPick[]> {
+        return prisma.nhlGame.findMany({
+            where: {
+                OR: teamIds && [{ homeTeamId: { in: teamIds } }, { awayTeamId: { in: teamIds } }],
+                status: kind === "settled" ? "FINISHED" : { in: kind === "live" ? ["IN_PLAY", "PAUSED"] : OPEN_STATUSES },
+                startsAt: kind === "upcoming" ? { gt: now } : undefined,
+            },
+            include: { homeTeam: true, awayTeam: true, predictions: { where: { userId } } },
+            orderBy: [{ startsAt: kind === "settled" ? "desc" : "asc" }, { id: "asc" }],
+            take: limit,
+        });
+    },
+
+    async findGame(id: number, userId: string): Promise<NhlGameWithPick | null> {
+        return prisma.nhlGame.findUnique({
+            where: { id },
+            include: { homeTeam: true, awayTeam: true, predictions: { where: { userId } } },
+        });
+    },
+
+    /** Finished games of a team, newest first; with `opponentId` and `season` only the ones against that team in that season. */
+    async lastGames(teamId: number, limit: number, against?: { opponentId: number; season: number; exceptId: number }): Promise<NhlGameWithTeams[]> {
+        const opponent = against?.opponentId;
+        return prisma.nhlGame.findMany({
+            where: {
+                status: "FINISHED",
+                season: against?.season,
+                id: against && { not: against.exceptId },
+                OR: [{ homeTeamId: teamId, awayTeamId: opponent }, { awayTeamId: teamId, homeTeamId: opponent }],
+            },
+            include: { homeTeam: true, awayTeam: true },
+            orderBy: { startsAt: "desc" },
+            take: limit,
+        });
+    },
+
+    /** Predictions of all players that are not banned or deleted. */
+    async visiblePicks(gameId: number): Promise<{ homeScore: number; awayScore: number }[]> {
+        return prisma.nhlPrediction.findMany({
+            where: { gameId, user: { isBanned: false, isDeleted: false } },
+            select: { homeScore: true, awayScore: true },
+        });
+    },
+
+    /** Points of a player, of all games or of those that start inside [gte, lt). */
+    async points(userId: string, startsAt?: { gte: Date; lt: Date }): Promise<number> {
+        const { _sum } = await prisma.nhlPrediction.aggregate({ _sum: { pointsAwarded: true }, where: { userId, game: { startsAt } } });
+        return _sum.pointsAwarded ?? 0;
+    },
+
+    /** The latest scored predictions of a player, newest first. */
+    async recentScored(userId: string, limit: number): Promise<{ at: Date; points: number }[]> {
+        const rows = await prisma.nhlPrediction.findMany({
+            where: { userId, pointsAwarded: { not: null }, game: { status: "FINISHED" } },
+            select: { pointsAwarded: true, game: { select: { startsAt: true } } },
+            orderBy: { game: { startsAt: "desc" } },
+            take: limit,
+        });
+        return rows.map((r) => ({ at: r.game.startsAt, points: r.pointsAwarded ?? 0 }));
     },
 
     async savePrediction(

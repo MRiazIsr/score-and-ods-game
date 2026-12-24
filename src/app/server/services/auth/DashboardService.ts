@@ -1,11 +1,9 @@
-import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
-import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
-import { matchRepository } from "@/app/server/db/repositories/matchRepository";
+import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
-import { CompetitionsService, type TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
-import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import { currentIsoWeek } from "@/app/server/services/isoWeek";
-import type { Match } from "@/app/server/modules/competitions/types";
+
+/** How many of the latest picks the streak and the hit rate look at. */
+const RECENT = 25;
 
 export interface UserStats {
     total: number;
@@ -16,83 +14,31 @@ export interface UserStats {
     settledPicks: number;
 }
 
-export interface DashboardFeed {
-    live: Match[];
-    upcoming: Match[];
-    settled: Match[];
-    formByTeam: Record<number, TeamFormResult[]>;
-}
-
 export class DashboardService {
-    async getDashboardFeed(userId: string): Promise<DashboardFeed> {
-        const [liveRaw, upcomingRaw, settledRaw] = await Promise.all([
-            matchRepository.findLive(),
-            matchRepository.findUpcoming(10),
-            matchRepository.findRecentlyFinished(5),
-        ]);
-
-        const allMatches = [...liveRaw, ...upcomingRaw, ...settledRaw];
-        const matchIds = allMatches.map((m) => m.id);
-
-        const competitionIds = [...new Set(allMatches.map((m) => m.competitionId))];
-        const teamIds = [...new Set(allMatches.flatMap((m) => [m.homeTeamId, m.awayTeamId]))];
-
-        const [predictions, competitions, formByTeam] = await Promise.all([
-            Promise.all(matchIds.map((mid) => predictionRepository.findByUserAndMatch(userId, mid))),
-            Promise.all(competitionIds.map((cid) => competitionRepository.findByIdWithActiveSeason(cid))),
-            new CompetitionsService().getRecentMatchResultsBatch(teamIds, CompetitionsEntity.competitionsIdArray),
-        ]);
-        const predMap = new Map(predictions.filter((p) => p !== null).map((p) => [p.matchId, p]));
-        const compMap = new Map(
-            competitions
-                .filter((c): c is NonNullable<typeof c> => c != null)
-                .map((c) => [c.id, c]),
-        );
-
-        const mapOne = (m: (typeof allMatches)[number]): Match | null => {
-            const comp = compMap.get(m.competitionId);
-            if (!comp || !comp.activeSeason) return null;
-            const apiComp = toApiCompetition(comp, []);
-            const pred = predMap.get(m.id);
-            return toApiMatch(
-                m,
-                apiComp,
-                comp.activeSeason,
-                pred ? { home: pred.homeScore, away: pred.awayScore, isPredicted: true } : undefined,
-            );
-        };
-
-        const live = liveRaw.map(mapOne).filter((m): m is Match => m != null);
-        const upcoming = upcomingRaw.map(mapOne).filter((m): m is Match => m != null);
-        const settled = settledRaw.map(mapOne).filter((m): m is Match => m != null);
-
-        return { live, upcoming, settled, formByTeam };
-    }
-
-    async getUserStats(userId: string): Promise<UserStats> {
-        const { start, end } = currentIsoWeek();
-        const [total, weekly, recent] = await Promise.all([
+    /** Of every sport. */
+    async getUserStats(userId: string, now: Date = new Date()): Promise<UserStats> {
+        const { start, end } = currentIsoWeek(now);
+        const [total, nhlTotal, weekly, nhlWeekly, football, hockey] = await Promise.all([
             predictionRepository.getTotalPoints(userId),
+            nhlRepository.points(userId),
             predictionRepository.getPointsInRange(userId, start, end),
-            predictionRepository.getRecentScoredForUser(userId, 25),
+            nhlRepository.points(userId, { gte: start, lt: end }),
+            predictionRepository.getRecentScoredForUser(userId, RECENT),
+            nhlRepository.recentScored(userId, RECENT),
         ]);
+        const recent = [...football.map((p) => ({ at: p.match.utcDate, points: p.pointsAwarded ?? 0 })), ...hockey]
+            .sort((a, b) => b.at.getTime() - a.at.getTime())
+            .slice(0, RECENT)
+            .map((p) => p.points);
 
-        const hitRate = recent.length
-            ? Math.round(
-                  (100 * recent.filter((p) => (p.pointsAwarded ?? 0) > 0).length) / recent.length,
-              )
-            : 0;
-
-        let streak = 0;
-        for (const p of recent) {
-            if ((p.pointsAwarded ?? 0) > 0) streak++;
-            else break;
-        }
-
-        // `CompetitionsEntity` kept for future scoping (filter stats to tracked competitions);
-        // currently all competitions are aggregated globally which matches prior behaviour.
-        void CompetitionsEntity;
-
-        return { total, weekly, streak, hitRate, settledPicks: recent.length };
+        const hits = recent.filter((points) => points > 0).length;
+        const firstMiss = recent.findIndex((points) => points <= 0);
+        return {
+            total: total + nhlTotal,
+            weekly: weekly + nhlWeekly,
+            streak: firstMiss === -1 ? recent.length : firstMiss,
+            hitRate: recent.length ? Math.round((100 * hits) / recent.length) : 0,
+            settledPicks: recent.length,
+        };
     }
 }

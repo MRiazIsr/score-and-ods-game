@@ -171,7 +171,7 @@
         "updatePick": "Update pick",
         "lockInPick": "Lock in pick",
         "editPick": "Edit pick",
-        "viewStats": "View stats · crowd →",
+        "viewStats": "Statistics",
         "pick": "Predict"
     },
     "cta": {
@@ -258,9 +258,21 @@
         "upcoming": "Upcoming",
         "upcomingCount": "{count, plural, one {# open} other {# open}}",
         "nothingScheduled": "Nothing scheduled",
-        "emptyUpcoming": "No upcoming fixtures in the tracked competitions. Check back after the next update.",
+        "emptyUpcoming": "No upcoming matches for your choice. Turn on a tournament or mark a team in “My matches”.",
         "recentlySettled": "Recently settled",
         "settledCount": "{count, plural, one {# match} other {# matches}}"
+    },
+    "feed": {
+        "heading": "My matches",
+        "tournaments": "Tournaments on the home page",
+        "teams": "Teams",
+        "teamsCount": "Teams: {count}",
+        "teamsText": "Matches of marked teams are always shown, even when their tournament is off.",
+        "search": "Find a team",
+        "nothing": "There is no such team.",
+        "favorite": "Favourite team",
+        "add": "Show matches on the home page",
+        "failed": "Could not save. Please try again."
     },
     "stats": {
         "totalPoints": "Total points",
@@ -458,6 +470,12 @@
             "POSTPONED": "Postponed",
             "SUSPENDED": "Suspended",
             "CANCELED": "Cancelled"
+        },
+        "regulationOnly": "Regulation time",
+        "wl": "W {w} · L {l}",
+        "by": {
+            "OT": "overtime",
+            "SO": "shootout"
         }
     },
     "time": {

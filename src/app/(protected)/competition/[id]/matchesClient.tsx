@@ -16,9 +16,13 @@ import { PageHead } from "@/app/client/components/ui/PageHead";
 interface Props {
     competition: Competition;
     matchTabs: MatchdayTab[];
+    /** tabKey from the address. */
+    askedTab: string;
 }
 
-function defaultTab(tabs: MatchdayTab[], activeMatchDay: number): MatchdayTab | null {
+function defaultTab(tabs: MatchdayTab[], activeMatchDay: number, asked: string): MatchdayTab | null {
+    const found = tabs.find((t) => tabKey(t) === asked);
+    if (found) return found;
     const md = tabs.find(
         (t) => t.kind === "matchday" && t.matchday === activeMatchDay,
     );
@@ -26,10 +30,10 @@ function defaultTab(tabs: MatchdayTab[], activeMatchDay: number): MatchdayTab | 
     return tabs[0] ?? null;
 }
 
-export default function MatchesClient({ competition, matchTabs }: Props) {
+export default function MatchesClient({ competition, matchTabs, askedTab }: Props) {
     const t = useTranslations();
     const [selectedTab, setSelectedTab] = useState<MatchdayTab | null>(() =>
-        defaultTab(matchTabs, competition.activeMatchDay),
+        defaultTab(matchTabs, competition.activeMatchDay, askedTab),
     );
     const [matches, setMatches] = useState<Match[]>([]);
     const [formByTeam, setFormByTeam] = useState<Record<number, TeamFormResult[]>>({});
@@ -69,6 +73,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
     const selectTab = (tab: MatchdayTab) => {
         setSelectedTab(tab);
         loadMatches(tab);
+        // "Back" from the page of a match returns to this round.
+        window.history.replaceState(null, "", `?tab=${encodeURIComponent(tabKey(tab))}`);
     };
 
     useEffect(() => {

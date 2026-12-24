@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     return { title: competition?.name };
 }
 
-export default async function CompetitionPage({ params }: {params: Promise<{ id: string }>}) {
+export default async function CompetitionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string | string[] }> }) {
     const { id } = await params;
     await requireUser();
 
@@ -22,5 +22,5 @@ export default async function CompetitionPage({ params }: {params: Promise<{ id:
     if (!competition) notFound();
     const matchTabs = await getAllMatchTabs(competitionId);
 
-    return <MatchesClient competition={competition} matchTabs={matchTabs} />;
+    return <MatchesClient competition={competition} matchTabs={matchTabs} askedTab={String((await searchParams).tab)} />;
 }

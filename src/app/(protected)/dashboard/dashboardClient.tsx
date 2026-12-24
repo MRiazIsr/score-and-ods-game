@@ -1,145 +1,163 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { Match } from "@/app/server/modules/competitions/types";
-import type { DashboardFeed, UserStats } from "@/app/server/services/auth/DashboardService";
+import { feedKey, type FeedItem, type FeedTeam } from "@/app/server/modules/feed/types";
+import type { UserStats } from "@/app/server/services/auth/DashboardService";
+import type { HomeFeed } from "@/app/server/services/homeFeed";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { timeUntil } from "@/app/client/lib/timeUntil";
-import { MatchCardCompact } from "@/app/client/components/stadium/MatchCardCompact";
+import { MatchCardCompact, useFormatKickoff } from "@/app/client/components/stadium/MatchCardCompact";
+import { NhlGameCard } from "@/app/client/components/stadium/NhlGameCard";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 import { Button } from "@/app/client/components/ui/Button";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
+import { FeedSettings } from "./FeedSettings";
 
-interface DashboardClientProps {
-    feed: DashboardFeed;
+interface FeedProps {
+    feed: HomeFeed;
     stats: UserStats;
     friendLeagues: FriendLeague[];
 }
 
-export default function DashboardClient({ feed, stats, friendLeagues }: DashboardClientProps) {
-    const t = useTranslations();
-    const { live, upcoming, settled, formByTeam } = feed;
-    const formFor = (teamId: number) => formByTeam[teamId] ?? [];
+/** Can still be predicted, and is not yet. */
+function needsPick(item: FeedItem): boolean {
+    if (item.sport === "hockey") return item.game.open && !item.game.pick;
+    return isPredictionOpen(item.match) && !item.match.predictedScore?.isPredicted;
+}
 
-    // The queue is fixed on arrival, so the match just predicted stays in place (with its
-    // confirmation) until the player moves on, although the refreshed feed drops it from the open ones.
-    const [queue] = useState(() => upcoming.filter((m) => isPredictionOpen(m) && !m.predictedScore?.isPredicted));
-    const [savedIds, setSavedIds] = useState<number[]>([]);
-    const [currentId, setCurrentId] = useState(queue[0]?.id);
-    const onSaved = useCallback(
-        (id: number) => {
-            setSavedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
-        },
-        [],
-    );
-    const current = queue.find((m) => m.id === currentId);
-    const left = queue.filter((m) => !savedIds.includes(m.id));
-    const isNewcomer = stats.settledPicks === 0;
-    const showNextPick = upcoming.length > 0;
-    const listed = upcoming.filter((m) => m.id !== current?.id);
-
+export default function DashboardClient({ teams, ...rest }: FeedProps & { teams: FeedTeam[] }) {
+    const t = useTranslations("nav");
+    const { prefs } = rest.feed;
     return (
-        <div
-            style={{
-                background: "var(--paper)",
-                minHeight: "calc(100vh - 56px)",
-                paddingBottom: 48,
-            }}
-        >
-            <h1 className="sr-only">{t("nav.dashboard")}</h1>
-            {/* One grid for the whole page. The last row takes the spare height, so a tall
-                sidebar never opens a gap under the next pick. */}
-            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-x-6 gap-y-7 px-4 py-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
-                {showNextPick && (
-                    <section className="lg:col-start-1 lg:row-start-1">
-                        <SectionHead
-                            title={t("dashboard.nextPick.heading")}
-                            chip={left.length ? t("dashboard.nextPick.left", { count: left.length }) : undefined}
-                        />
-                        {current ? (
-                            <NextPick
-                                match={current}
-                                homeForm={formFor(current.homeTeam.id)}
-                                awayForm={formFor(current.awayTeam.id)}
-                                saved={savedIds.includes(current.id)}
-                                onSaved={onSaved}
-                                onNext={left.length ? () => setCurrentId(left[0].id) : undefined}
-                            />
-                        ) : (
-                            <AllDone />
-                        )}
-                    </section>
-                )}
-
-                <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:gap-7">
-                    {/* A newcomer on a phone reads the rules first. */}
-                    <div className={isNewcomer ? "max-lg:-order-1" : ""}>
-                        {isNewcomer ? <Welcome /> : <StatsPanel stats={stats} />}
-                    </div>
-                    <LeaguesSidebar leagues={friendLeagues} />
-                </div>
-
-                <div className={`grid gap-7 lg:col-start-1 ${showNextPick ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1"}`}>
-                    {live.length > 0 && (
-                        <MatchList
-                            title={t("dashboard.liveNow")}
-                            chip={t("dashboard.liveCount", { count: live.length })}
-                            matches={live}
-                            formFor={formFor}
-                        />
-                    )}
-                    {listed.length > 0 && (
-                        <MatchList
-                            title={t("dashboard.upcoming")}
-                            chip={t("dashboard.upcomingCount", { count: listed.length })}
-                            matches={listed}
-                            formFor={formFor}
-                        />
-                    )}
-                    {upcoming.length === 0 && (
-                        <section>
-                            <SectionHead title={t("dashboard.upcoming")} chip={t("dashboard.nothingScheduled")} />
-                            <EmptyState text={t("dashboard.emptyUpcoming")} />
-                        </section>
-                    )}
-                    {settled.length > 0 && (
-                        <MatchList
-                            title={t("dashboard.recentlySettled")}
-                            chip={t("dashboard.settledCount", { count: settled.length })}
-                            matches={settled}
-                            formFor={formFor}
-                        />
-                    )}
-                </div>
+        <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)", paddingBottom: 48 }}>
+            <h1 className="sr-only">{t("dashboard")}</h1>
+            <div className="mx-auto max-w-[1200px] px-4 py-6 md:px-6">
+                <FeedSettings saved={prefs} teams={teams} />
+                {/* Another choice is another queue of picks. */}
+                <Feed key={JSON.stringify(prefs)} {...rest} />
             </div>
         </div>
     );
 }
 
-function MatchList({
-    title,
-    chip,
-    matches,
-    formFor,
-}: {
-    title: string;
-    chip: string;
-    matches: Match[];
-    formFor: (teamId: number) => DashboardFeed["formByTeam"][number];
-}) {
+function Feed({ feed, stats, friendLeagues }: FeedProps) {
+    const t = useTranslations();
+    const { live, upcoming, settled } = feed;
+
+    // The queue is fixed on arrival, so the match just predicted stays in place (with its
+    // confirmation) until the player moves on, although the refreshed feed drops it from the open ones.
+    const [queue] = useState(() => upcoming.filter(needsPick));
+    const [savedKeys, setSavedKeys] = useState<string[]>([]);
+    const [currentKey, setCurrentKey] = useState(() => queue[0] && feedKey(queue[0]));
+    const onSaved = useCallback((key: string) => setSavedKeys((keys) => (keys.includes(key) ? keys : [...keys, key])), []);
+    const current = queue.find((m) => feedKey(m) === currentKey);
+    const left = queue.filter((m) => !savedKeys.includes(feedKey(m)));
+    const isNewcomer = stats.settledPicks === 0;
+    const showNextPick = upcoming.length > 0;
+    const listed = upcoming.filter((m) => feedKey(m) !== currentKey);
+
+    return (
+        // One grid for the whole page. The last row takes the spare height, so a tall
+        // sidebar never opens a gap under the next pick.
+        <div className="grid grid-cols-1 items-start gap-x-6 gap-y-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+            {showNextPick && (
+                <section className="lg:col-start-1 lg:row-start-1">
+                    <SectionHead
+                        title={t("dashboard.nextPick.heading")}
+                        chip={left.length ? t("dashboard.nextPick.left", { count: left.length }) : undefined}
+                    />
+                    {current ? (
+                        <NextPick
+                            item={current}
+                            feed={feed}
+                            saved={savedKeys.includes(feedKey(current))}
+                            onSaved={onSaved}
+                            onNext={left.length ? () => setCurrentKey(feedKey(left[0])) : undefined}
+                        />
+                    ) : (
+                        <AllDone />
+                    )}
+                </section>
+            )}
+
+            <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:gap-7">
+                {/* A newcomer on a phone reads the rules first. */}
+                <div className={isNewcomer ? "max-lg:-order-1" : ""}>
+                    {isNewcomer ? <Welcome /> : <StatsPanel stats={stats} />}
+                </div>
+                <LeaguesSidebar leagues={friendLeagues} />
+            </div>
+
+            <div className={`grid gap-7 lg:col-start-1 ${showNextPick ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1"}`}>
+                {live.length > 0 && (
+                    <MatchList
+                        title={t("dashboard.liveNow")}
+                        chip={t("dashboard.liveCount", { count: live.length })}
+                        items={live}
+                        feed={feed}
+                    />
+                )}
+                {listed.length > 0 && (
+                    <MatchList
+                        title={t("dashboard.upcoming")}
+                        chip={t("dashboard.upcomingCount", { count: listed.length })}
+                        items={listed}
+                        feed={feed}
+                    />
+                )}
+                {upcoming.length === 0 && (
+                    <section>
+                        <SectionHead title={t("dashboard.upcoming")} chip={t("dashboard.nothingScheduled")} />
+                        <EmptyState text={t("dashboard.emptyUpcoming")} />
+                    </section>
+                )}
+                {settled.length > 0 && (
+                    <MatchList
+                        title={t("dashboard.recentlySettled")}
+                        chip={t("dashboard.settledCount", { count: settled.length })}
+                        items={settled}
+                        feed={feed}
+                    />
+                )}
+            </div>
+        </div>
+    );
+}
+
+function MatchList({ title, chip, items, feed }: { title: string; chip: string; items: FeedItem[]; feed: HomeFeed }) {
     return (
         <section>
             <SectionHead title={title} chip={chip} />
             <div className="grid" style={{ gap: 10 }}>
-                {matches.map((m) => (
-                    <MatchCardCompact key={m.id} match={m} homeForm={formFor(m.homeTeam.id)} awayForm={formFor(m.awayTeam.id)} />
-                ))}
+                {items.map((item) => <FeedCard key={feedKey(item)} item={item} feed={feed} mode="view" />)}
             </div>
         </section>
     );
+}
+
+interface FeedCardProps {
+    item: FeedItem;
+    feed: HomeFeed;
+    mode: "view" | "predict";
+    /** Must be stable (useCallback). */
+    onSaved?: (key: string) => void;
+    note?: ReactNode;
+}
+
+/** The card of the sport. */
+function FeedCard({ item, feed, mode, onSaved, note }: FeedCardProps) {
+    const formatKickoff = useFormatKickoff();
+    const key = feedKey(item);
+    const saved = useCallback(() => onSaved?.(key), [onSaved, key]);
+    const shared = { mode, note, onSaved: saved, favorites: feed.prefs.teams[item.sport] };
+    if (item.sport === "hockey") {
+        return <NhlGameCard home game={item.game} time={<LocalTime format={(tz) => formatKickoff(item.startsAt, tz)} />} {...shared} />;
+    }
+    const { match } = item;
+    return <MatchCardCompact match={match} homeForm={feed.formByTeam[match.homeTeam.id] ?? []} awayForm={feed.formByTeam[match.awayTeam.id] ?? []} {...shared} />;
 }
 
 /** All the numbers in one card: the total on top, the rest as rows of the same height. */
@@ -178,19 +196,11 @@ function StatsPanel({ stats }: { stats: UserStats }) {
     );
 }
 
-function NextPick({
-    match,
-    homeForm,
-    awayForm,
-    saved,
-    onSaved,
-    onNext,
-}: {
-    match: Match;
-    homeForm: DashboardFeed["formByTeam"][number];
-    awayForm: DashboardFeed["formByTeam"][number];
+function NextPick({ item, feed, saved, onSaved, onNext }: {
+    item: FeedItem;
+    feed: HomeFeed;
     saved: boolean;
-    onSaved: (id: number) => void;
+    onSaved: (key: string) => void;
     onNext?: () => void;
 }) {
     const t = useTranslations("dashboard.nextPick");
@@ -198,16 +208,15 @@ function NextPick({
     const ref = useRef<HTMLDivElement>(null);
     return (
         <div ref={ref} tabIndex={-1} className="grid gap-2.5">
-            <MatchCardCompact
-                key={match.id}
-                match={match}
-                homeForm={homeForm}
-                awayForm={awayForm}
+            <FeedCard
+                key={feedKey(item)}
+                item={item}
+                feed={feed}
                 mode="predict"
                 onSaved={onSaved}
                 note={
                     // the server can't know "now" for the viewer: the text appears after hydration
-                    <LocalTime format={(tz) => (tz ? "–" : t("closes", { time: timeUntil(match.utcDate, locale) }))} />
+                    <LocalTime format={(tz) => (tz ? "–" : t("closes", { time: timeUntil(item.startsAt, locale) }))} />
                 }
             />
             {saved && onNext && (
