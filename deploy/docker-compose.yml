@@ -46,6 +46,11 @@ services:
       API_URL: https://api.football-data.org/v4
       # The Odds API, for the betting game. Empty: no odds, no new rounds, the rest works.
       ODDS_API_KEY: ${ODDS_API_KEY:-}
+      # Telegram bot of the channel leagues. The feature is off unless all four are set.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_APP_NAME: ${TELEGRAM_APP_NAME:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       # OAuth runtime secrets (populated by deploy.yml from GitHub Secrets).
       # Empty if not yet configured — providers surface "not configured" in UI.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

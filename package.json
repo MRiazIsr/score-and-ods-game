@@ -15,7 +15,8 @@
     "prisma:studio": "prisma studio",
     "fetcher:dev": "tsx scripts/fetcher/index.ts",
     "fetcher:build": "esbuild scripts/fetcher/index.ts --bundle --platform=node --target=node20 --outfile=dist/fetcher/index.js --external:@prisma/client --external:argon2 --external:.prisma/client",
-    "fetcher:run": "node dist/fetcher/index.js"
+    "fetcher:run": "node dist/fetcher/index.js",
+    "channel-posts:build": "esbuild scripts/channelPosts/index.ts --bundle --platform=node --target=node20 --outfile=dist/channelPosts/index.js --external:@prisma/client --external:argon2 --external:.prisma/client"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

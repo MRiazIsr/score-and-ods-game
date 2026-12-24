@@ -15,6 +15,13 @@ export interface BotApi {
     botId: number;
 }
 
+/** The calls about the bot itself, for the script. They throw the reason, which never holds the token. */
+export interface BotAdmin {
+    setWebhook(url: string, secret: string): Promise<void>;
+    webhookInfo(): Promise<Record<string, unknown>>;
+    username(): Promise<string>;
+}
+
 /** Status 0: no answer, and the description is the code of the failure. `unsent`: nothing left this machine. */
 interface Answer { status: number; result?: Record<string, unknown>; description: string; unsent?: boolean }
 
@@ -36,7 +43,7 @@ function neverConnected(e: unknown): boolean {
     return cause instanceof AggregateError && cause.errors.length > 0 && cause.errors.every((attempt) => attempt?.syscall === "connect");
 }
 
-export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi {
+export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi & BotAdmin {
     const call = async (method: string, params: object): Promise<Answer> => {
         try {
             const res = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
@@ -56,7 +63,25 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
         }
     };
 
+    const demand = async (method: string, params: object = {}) => {
+        const { status, result, description } = await call(method, params);
+        if (status !== 200 || !result) throw new Error(description);
+        return result;
+    };
+
     return {
+        async setWebhook(url, secret) {
+            await demand("setWebhook", { url, secret_token: secret, allowed_updates: ["message", "my_chat_member"] });
+        },
+
+        webhookInfo: () => demand("getWebhookInfo"),
+
+        async username() {
+            const { username } = await demand("getMe");
+            if (typeof username !== "string") throw new Error("HTTP 200");
+            return username;
+        },
+
         botId: Number(token.split(":")[0]),
 
         async sendPost(chatId, html, button) {

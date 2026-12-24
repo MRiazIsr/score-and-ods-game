@@ -1,6 +1,6 @@
 # Pick The Score — Hetzner VPS Deployment
 
-Single Hetzner VPS hosting: Postgres + Next.js (via ghcr.io image) + systemd-timer fetcher + systemd-timer backup. The server is shared with other small sites; its address is not written here because the repository is public. The system-level Caddy on the host (`/etc/caddy/pickthescore.caddy`) serves the app over HTTPS on port 443, behind Cloudflare.
+Single Hetzner VPS hosting: Postgres + Next.js (via ghcr.io image) + systemd-timer fetcher + systemd-timer channel posts + systemd-timer backup. The server is shared with other small sites; its address is not written here because the repository is public. The system-level Caddy on the host (`/etc/caddy/pickthescore.caddy`) serves the app over HTTPS on port 443, behind Cloudflare.
 
 For the step-by-step go-live checklist, see [CHECKLIST.md](CHECKLIST.md).
 
@@ -16,6 +16,8 @@ For the step-by-step go-live checklist, see [CHECKLIST.md](CHECKLIST.md).
 ├── backups/                  # rolling 5 age-encrypted pg_dump files
 ├── fetcher.service           # systemd unit (deployed by CI)
 ├── fetcher.timer
+├── channel-posts.service
+├── channel-posts.timer
 ├── backup.service
 ├── backup.timer
 ├── backup.sh                 # executable (chmod +x after scp)
@@ -47,3 +49,41 @@ Subsequent deploys are fully automatic via GitHub Actions.
 - **Verify a backup**: `sudo /opt/pckthscr/restore-latest.sh --verify-only`
 - **Restore from backup**: see [RESTORE.md](RESTORE.md)
 - **Admin DB operation** (ban / promote user): `docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB -c "UPDATE users SET is_admin = true WHERE username = '...';"`
+
+## Telegram channel leagues
+
+A bot posts games and results into channels. `channel-posts.timer` runs the posts every 5 minutes. The feature is off until all four settings have a value.
+
+- **View the log**: `journalctl -u channel-posts.service -n 100 --no-pager`. A run writes `[channels] sent …, refused …, unknown …` only when a post was due, and `[channels] off` while the feature is off.
+- **Run the posts now**: `sudo systemctl start channel-posts.service`
+- **Stop the posts**: `sudo systemctl stop channel-posts.timer`. The next deploy starts it again. To keep the feature off, delete `TELEGRAM_BOT_TOKEN` on GitHub and in `/opt/pckthscr/.env`, then `docker compose up -d app`.
+
+### Settings
+
+1. In @BotFather, create the bot (`/newbot`). It gives the token and the username.
+2. In @BotFather, create a mini app for the bot (`/newapp`): address `https://<origin>/tg`, short name of your choice.
+3. Make a webhook secret: a random string of `A-Z a-z 0-9 _ -`, for example `openssl rand -hex 32`.
+4. Add the values on GitHub (`Settings → Secrets and variables → Actions`), then run the deploy workflow.
+
+| Name | Where | Value |
+|------|-------|-------|
+| `TELEGRAM_BOT_TOKEN` | secret | `<token from BotFather>` |
+| `TELEGRAM_WEBHOOK_SECRET` | secret | `<random string>` |
+| `TELEGRAM_BOT_USERNAME` | variable | `<username without @>` |
+| `TELEGRAM_APP_NAME` | variable | `<short name of the mini app>` |
+
+A `TELEGRAM_BOT_TOKEN` of a removed sign-in can still be on GitHub or in `/opt/pckthscr/.env`. Replace it with the token of this bot. Alone it switches nothing on.
+
+### Check and set the webhook
+
+Run on the server, after the deploy:
+
+```bash
+cd /opt/pckthscr
+# Does Telegram accept the token, and is it the bot of TELEGRAM_BOT_USERNAME?
+docker compose exec -T app node /app/dist/channelPosts/index.js --check
+# Sends updates to https://<APP_ORIGIN>/api/telegram/webhook, then shows the state of the webhook.
+docker compose exec -T app node /app/dist/channelPosts/index.js --set-webhook
+```
+
+Set the webhook once, and again after a change of the token, the secret or the address.

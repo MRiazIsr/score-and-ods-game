@@ -132,6 +132,37 @@ test("without a clear answer the right to post is unknown", async () => {
     expect(logged).toHaveBeenCalledTimes(bots.length);
 });
 
+test("the webhook is set with its secret and the two kinds of updates", async () => {
+    await answering(200, { ok: true, result: true }).setWebhook("https://x.test/api/telegram/webhook", "hook");
+    expect(requests[0].url).toEndWith("/setWebhook");
+    expect(JSON.parse(requests[0].init.body as string)).toEqual({
+        url: "https://x.test/api/telegram/webhook", secret_token: "hook", allowed_updates: ["message", "my_chat_member"],
+    });
+});
+
+test("the webhook info and the username of the bot are what Telegram says", async () => {
+    const info = { url: "https://x.test/hook", pending_update_count: 2 };
+    expect(await answering(200, { ok: true, result: info }).webhookInfo()).toEqual(info);
+    expect(await answering(200, { ok: true, result: { username: "my_bot" } }).username()).toBe("my_bot");
+    expect(requests.map((r) => r.url.split("/").at(-1))).toEqual(["getWebhookInfo", "getMe"]);
+});
+
+test("a failed call about the bot itself throws the reason, without the token", async () => {
+    const calls = [
+        (bot: ReturnType<typeof createBotApi>) => bot.setWebhook("https://x.test", "hook"),
+        (bot: ReturnType<typeof createBotApi>) => bot.webhookInfo(),
+        (bot: ReturnType<typeof createBotApi>) => bot.username(),
+    ];
+    for (const call of calls) {
+        expect(call(refusal(401, "Unauthorized"))).rejects.toThrow("the bot token is not accepted (HTTP 401)");
+        expect(call(refusal(400, "Bad Request: bad webhook"))).rejects.toThrow("Bad Request: bad webhook");
+        const error = await call(failing(Object.assign(new Error(`bot${TOKEN}`), { code: "ECONNREFUSED" }))).catch((e) => e);
+        expect(error.message).toBe("ECONNREFUSED");
+        expect(Bun.inspect(error)).not.toContain("SECRET");
+    }
+    expect(answering(200, { ok: true, result: {} }).username()).rejects.toThrow("HTTP 200");
+});
+
 test("the bot id is the first part of the token", () => {
     expect(answering(200, {}).botId).toBe(123456);
 });
