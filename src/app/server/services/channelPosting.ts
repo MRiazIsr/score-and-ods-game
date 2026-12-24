@@ -46,10 +46,10 @@ async function openSlots(league: ChannelLeague, now: Date, by: "now" | "schedule
 }
 
 /** Call it before a claim: it throws when the feature is off. */
-function postButton(league: ChannelLeague, text: string): { text: string; url: string } {
+function postButton(league: ChannelLeague, text: string, tab?: "table"): { text: string; url: string } {
     const config = telegramConfig();
     if (!config) throw new Error("Telegram is not configured");
-    return { text, url: leagueLink(config, league.code) };
+    return { text, url: leagueLink(config, league.code, tab) };
 }
 
 /** Sends a claimed post. Only a clear refusal gives the claim back, with its games: a missed post is better than a duplicate. */
@@ -60,12 +60,15 @@ async function send(
     const result = await bot.sendPost(chatId, html, button);
     if (result.kind === "sent") {
         await posts.markSent(league.id, post, result.messageId, now);
+        const { chat } = result;
+        if (chat && (chat.title !== league.chatTitle || chat.username !== league.chatUsername)) await leagues.renameChannel(league.id, chatId, chat);
         return "sent";
     }
     logError("channels.send", result.kind === "refused" ? result.description : "no clear answer", { leagueId: league.id, ...post });
     if (result.kind === "refused") {
         await posts.release(league.id, post, gameIds);
-        if (result.gone) await leagues.disconnect(chatId);
+        // A bot that lost its right gets the same refusal every time, so the admin has to see it.
+        if (result.gone || (await bot.canPost(chatId, bot.botId)) === "no") await leagues.disconnect(chatId);
     }
     return result.kind;
 }
@@ -99,18 +102,18 @@ async function postResults(league: ChannelLeague, bot: BotApi, day: string, now:
     // Not before the first results time after connecting or changing it, so that neither sends a post at once.
     const active = (league.resultsFrom?.getTime() ?? 0) - 2 * HOUR_MS;
     const due = resultsDueAt(new Date(Math.max(lastStart.getTime(), active)), league).getTime();
+    if (now.getTime() < due || games.every((g) => g.outcome === "running")) return null;
     // The sync saves a result first and awards the points a moment later: until then the table would be wrong.
-    const settled = !posted.some(({ game }) => game.status === "FINISHED" && game.predictions.length)
-        && games.every((g) => g.outcome !== "running");
-    if (now.getTime() < due + (settled ? 0 : RESULTS_WAIT_MS) || games.every((g) => g.outcome === "running")) return null;
+    const settled = games.every((g) => g.outcome !== "running") && !(await posts.hasUnscored(league.id, day));
+    if (!settled && now.getTime() < due + RESULTS_WAIT_MS) return null;
 
     const [best, table, players] = await Promise.all([
         tables.table(league.id, { day }, 3),
         nhlRepository.currentSeason().then((season) => tables.table(league.id, { season: season! }, 10)),
         tables.playerCount(league.id),
     ]);
-    const html = resultsPost({ games, timeZone: league.timeZone, best: best.rows.filter((r) => r.points > 0), table: table.rows, players });
-    const button = postButton(league, POST_BUTTON.results);
+    const html = resultsPost({ games, timeZone: league.timeZone, best: best.filter((r) => r.points > 0), table, players });
+    const button = postButton(league, POST_BUTTON.results, "table");
     if (!(await posts.claimResults(league.id, day))) return "already";
     return send(league, bot, { kind: "RESULTS", day, part: 0 }, [], html, button, now);
 }

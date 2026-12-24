@@ -9,6 +9,7 @@ export function telegramConfig(): { token: string; username: string; app: string
     return token && username && app && webhookSecret ? { token, username, app, webhookSecret } : null;
 }
 
-export function leagueLink({ username, app }: { username: string; app: string }, code: string): string {
-    return `https://t.me/${username}/${app}?startapp=${code}`;
+/** With "table" the mini app opens on the table: readStart takes the "_t" off again. No code has a "_". */
+export function leagueLink({ username, app }: { username: string; app: string }, code: string, tab?: "table"): string {
+    return `https://t.me/${username}/${app}?startapp=${code}${tab ? "_t" : ""}`;
 }

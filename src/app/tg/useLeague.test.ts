@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { leagueLink } from "@/app/server/telegram/config";
 import { request, takeTurns } from "./useLeague";
+import { readStart } from "./useTelegram";
 
-const telegram = { initData: "signed", code: "abc123" };
+const telegram = { initData: "signed", code: "abc123", tab: "games" as const };
 const fetchSpy = spyOn(globalThis, "fetch");
 const answerWith = (answer: () => Promise<Response>) => fetchSpy.mockImplementation(answer as unknown as typeof fetch);
 const reply = (status: number, body: object = {}, headers?: Record<string, string>) =>
@@ -72,6 +74,16 @@ describe("request", () => {
         reply(200);
         expect(await request(telegram, "")).toEqual({ skew: 0 });
     });
+});
+
+test("the link of the results post opens the table, any other one the games", () => {
+    const start = (tab?: "table") => new URL(leagueLink({ username: "my_bot", app: "play" }, "abcdefghjk", tab)).searchParams.get("startapp")!;
+    expect(readStart(start())).toEqual({ code: "abcdefghjk", tab: "games" });
+    expect(readStart(start("table"))).toEqual({ code: "abcdefghjk", tab: "table" });
+    expect(readStart("")).toEqual({ code: "", tab: "games" });
+    // No other suffix, and only one: the rest is not a code, and the server says so.
+    expect(readStart("abcdefghjk_x")).toEqual({ code: "abcdefghjk_x", tab: "games" });
+    expect(readStart("abcdefghjk_t_t")).toEqual({ code: "abcdefghjk_t", tab: "table" });
 });
 
 test("takeTurns: only the newest one is still current", () => {

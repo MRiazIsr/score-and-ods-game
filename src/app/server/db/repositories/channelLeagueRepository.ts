@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { ChannelGameMode, ChannelLeague, Prisma } from "@prisma/client";
 import { isUniqueViolation } from "@/app/lib/errors";
 import type { PostTimes } from "@/app/server/services/channelSchedule";
+import type { ChatName } from "@/app/server/telegram/botApi";
 import { prisma } from "../client";
 import { isNhlGameOpen, type NhlGameWithPick } from "./nhlRepository";
 import { newCode } from "./privateLeagueRepository";
@@ -141,7 +142,7 @@ export const channelLeagueRepository = {
         return row?.league ?? null;
     },
 
-    async bindChannel(telegramId: string, chat: { id: number; title: string; username: string | null }, now: Date):
+    async bindChannel(telegramId: string, chat: ChatName & { id: number }, now: Date):
         Promise<{ ok: true; name: string } | { ok: false; reason: "noCode" | "taken" }> {
         try {
             return await prisma.$transaction(async (tx) => {
@@ -166,6 +167,11 @@ export const channelLeagueRepository = {
             if (isUniqueViolation(e, "chat_id")) return { ok: false, reason: "taken" };
             throw e;
         }
+    },
+
+    /** `chatId`: another channel may have been connected meanwhile. */
+    async renameChannel(id: string, chatId: number, { title, username }: ChatName): Promise<void> {
+        await prisma.channelLeague.updateMany({ where: { id, chatId }, data: { chatTitle: title, chatUsername: username } });
     },
 
     /** The title and the username stay, so that the page can say which channel it was. */

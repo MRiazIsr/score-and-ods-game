@@ -33,7 +33,7 @@ export function TgApp() {
 function LeagueView({ telegram }: { telegram: Telegram }) {
     const t = useTranslations("app");
     const { data: league, failure, load, change } = useLeague<League>(telegram, "");
-    const [tab, setTab] = useState<(typeof TABS)[number]>("games");
+    const [tab, setTab] = useState<(typeof TABS)[number]>(telegram.tab);
     const heading = useRef<HTMLHeadingElement>(null);
 
     const focusHeading = useCallback(() => {

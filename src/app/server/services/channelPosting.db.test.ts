@@ -32,7 +32,7 @@ describe.skipIf(!url)("channelPosting", async () => {
     let logged: ReturnType<typeof spyOn<Console, "error">>;
 
     /** Records the messages. Takes a moment, so that parallel runs overlap. */
-    const botThat = (answer: (chatId: number) => SendResult): BotApi => ({
+    const botThat = (answer: (chatId: number) => SendResult, may: "yes" | "no" | "unknown" = "yes"): BotApi => ({
         botId: 1,
         async sendPost(chatId, html, button) {
             messages.push({ chatId, html, button });
@@ -40,7 +40,7 @@ describe.skipIf(!url)("channelPosting", async () => {
             return answer(chatId);
         },
         reply: async () => {},
-        canPost: async () => "yes",
+        canPost: async (_, userId) => (userId === 1 ? may : "yes"),
     });
     const bot = botThat(() => ({ kind: "sent", messageId: messages.length }));
     const refusing = botThat(() => ({ kind: "refused", gone: false, description: "Too Many Requests" }));
@@ -166,6 +166,49 @@ describe.skipIf(!url)("channelPosting", async () => {
         expect((await games()).map((g) => g[2])).toEqual(["24", "24"]);
         expect(await runDuePosts(silent, msk("25 09:05"))).toEqual({ ...none, unknown: 1 });
         expect(await runDuePosts(bot, msk("25 09:10"))).toEqual({ ...none, nothing: 1 });
+    });
+
+    test("after a refusal the bot asks for its own right, and only a clear no disconnects", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("25 03:00"));
+        const refused = { kind: "refused", gone: false, description: "Bad Request: not enough rights" } as const;
+        for (const [may, chatId] of [["yes", BigInt(-1001)], ["unknown", BigInt(-1001)], ["no", null]] as const) {
+            const asked = botThat(() => refused, may);
+            expect(await runDuePosts(asked, msk("24 12:00"))).toEqual({ ...none, refused: 1 });
+            expect((await get(league.id)).chatId).toBe(chatId);
+            await db.channelLeague.update({ where: { id: league.id }, data: { chatId: -1001 } });
+            expect(await postNow(await get(league.id), "2026-12-24", asked, msk("24 12:00"))).toBe("refused");
+            expect((await get(league.id)).chatId).toBe(chatId);
+            // Nothing is claimed: it is tried again, or sent after connecting again.
+            expect([await posts(), await games()]).toEqual([[], []]);
+        }
+        expect(await runDuePosts(bot, msk("24 12:05"))).toEqual(none);
+    });
+
+    test("a sent post refreshes the title and the username of the channel", async () => {
+        const league = await addLeague({ chatTitle: "Old", chatUsername: "old" });
+        const channel = async () => {
+            const { chatTitle, chatUsername } = await get(league.id);
+            return [chatTitle, chatUsername];
+        };
+        const sendAnd = async (day: number, chat?: { title: string; username: string | null }) => {
+            await addGame(day, msk(`${day + 1} 03:00`));
+            const telling = botThat(() => ({ kind: "sent", messageId: 1, chat }));
+            expect(await postNow(await get(league.id), `2026-12-${day}`, telling, msk(`${day} 12:00`))).toBe("sent");
+            return channel();
+        };
+        expect(await sendAnd(24)).toEqual(["Old", "old"]);
+        expect(await sendAnd(25, { title: "New", username: "new" })).toEqual(["New", "new"]);
+        expect(await sendAnd(26, { title: "New", username: null })).toEqual(["New", null]);
+        expect(await sendAnd(27, { title: "New", username: "again" })).toEqual(["New", "again"]);
+        // Another channel was connected while the post was on its way.
+        await addGame(28, msk("29 03:00"));
+        const moving = botThat(() => ({ kind: "sent", messageId: 1, chat: { title: "Late", username: null } }));
+        const sending = postNow(await get(league.id), "2026-12-28", moving, msk("28 12:00"));
+        while (messages.length < 5) await Bun.sleep(1);
+        await db.channelLeague.update({ where: { id: league.id }, data: { chatId: -1002 } });
+        expect(await sending).toBe("sent");
+        expect(await channel()).toEqual(["New", "again"]);
     });
 
     test("a channel that is gone disconnects the league, and others are still served", async () => {
@@ -504,7 +547,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         for (const at of ["25 08:59", "25 09:00", "25 11:59"]) expect(await runDuePosts(bot, msk(at))).toEqual({ ...none, nothing: 1 });
         expect(await runDuePosts(bot, msk("25 15:00"))).toEqual({ ...none, sent: 1 });
         const { html, button } = messages[1];
-        expect(button).toEqual({ text: "Вся таблица", url: "https://t.me/my_bot/play?startapp=first" });
+        expect(button).toEqual({ text: "Вся таблица", url: "https://t.me/my_bot/play?startapp=first_t" });
         expect(html).toContain("<b>3:2</b>");
         expect(html).toContain("ещё не закончен");
         expect(html).toContain("Лучшие: @ann +3\n");

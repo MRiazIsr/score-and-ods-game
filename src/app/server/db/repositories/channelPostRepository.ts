@@ -1,4 +1,4 @@
-import { type ChannelLeague, type ChannelLeagueGame, type ChannelPostKind, type NhlGame, type NhlPrediction, type NhlTeam, Prisma } from "@prisma/client";
+import { type ChannelLeague, type ChannelLeagueGame, type ChannelPostKind, type NhlGame, type NhlTeam, Prisma } from "@prisma/client";
 import { prisma } from "../client";
 import { lockPlayer } from "./channelLeagueRepository";
 import { isNhlGameOpen } from "./nhlRepository";
@@ -7,8 +7,7 @@ export type GameWithTeams = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam };
 
 /** `channels`: the row of this league, if there is one. */
 type OpenGame = GameWithTeams & { channels: Pick<ChannelLeagueGame, "selectedAt">[] };
-/** `predictions`: one that has no points yet, if there is one. */
-type PostedGame = ChannelLeagueGame & { game: GameWithTeams & { predictions: NhlPrediction[] } };
+type PostedGame = ChannelLeagueGame & { game: GameWithTeams };
 
 /** One message of a league. */
 export interface PostKey { kind: ChannelPostKind; day: string; part: number }
@@ -45,8 +44,21 @@ export const channelPostRepository = {
     async postedGames(leagueId: string, day: string): Promise<PostedGame[]> {
         return prisma.channelLeagueGame.findMany({
             where: { leagueId, day: new Date(day) },
-            include: { game: { include: { ...withTeams, predictions: { where: { pointsAwarded: null }, take: 1 } } } },
+            include: { game: { include: withTeams } },
         });
+    },
+
+    /** Whether a finished game of the day has a prediction without points. In SQL: there can be thousands of them. */
+    async hasUnscored(leagueId: string, day: string): Promise<boolean> {
+        const [{ unscored }] = await prisma.$queryRaw<{ unscored: boolean }[]>`
+            SELECT EXISTS (
+                SELECT 1
+                FROM channel_league_games g
+                JOIN nhl_games n ON n.id = g.game_id AND n.status = 'FINISHED'
+                JOIN nhl_predictions p ON p.game_id = g.game_id AND p.points_awarded IS NULL
+                WHERE g.league_id = ${leagueId}::uuid AND g.day = ${day}::date
+            ) AS unscored`;
+        return unscored;
     },
 
     /**

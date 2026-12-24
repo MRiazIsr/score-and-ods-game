@@ -1,6 +1,10 @@
 import { logError } from "@/app/lib/errors";
 
-export type SendResult = { kind: "sent"; messageId: number } | { kind: "refused"; gone: boolean; description: string } | { kind: "unknown" };
+/** `username` is null for a private channel. */
+export interface ChatName { title: string; username: string | null }
+
+/** `chat`: how the channel is called now, when the answer says so. */
+export type SendResult = { kind: "sent"; messageId: number; chat?: ChatName } | { kind: "refused"; gone: boolean; description: string } | { kind: "unknown" };
 
 export interface BotApi {
     sendPost(chatId: number, html: string, button: { text: string; url: string }): Promise<SendResult>;
@@ -41,6 +45,11 @@ function neverConnected(e: unknown): boolean {
     // Node tries every address of the host, and the code is only that of the first attempt.
     const cause = (e as Error | null)?.cause;
     return cause instanceof AggregateError && cause.errors.length > 0 && cause.errors.every((attempt) => attempt?.syscall === "connect");
+}
+
+function chatName(chat: unknown): ChatName | undefined {
+    const { title, username } = (chat ?? {}) as Record<string, unknown>;
+    return typeof title === "string" ? { title, username: typeof username === "string" ? username : null } : undefined;
 }
 
 export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi & BotAdmin {
@@ -89,7 +98,9 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
                 chat_id: chatId, text: html, parse_mode: "HTML", link_preview_options: { is_disabled: true },
                 reply_markup: { inline_keyboard: [[button]] },
             });
-            if (status === 200 && typeof result?.message_id === "number") return { kind: "sent", messageId: result.message_id };
+            if (status === 200 && typeof result?.message_id === "number") {
+                return { kind: "sent", messageId: result.message_id, chat: chatName(result.chat) };
+            }
             if ((status >= 400 && status < 500) || unsent) {
                 return { kind: "refused", gone: status === 403 || /chat not found/i.test(description), description };
             }

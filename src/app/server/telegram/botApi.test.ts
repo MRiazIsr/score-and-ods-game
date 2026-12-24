@@ -39,6 +39,17 @@ test("a post is sent as HTML with one link button and no preview", async () => {
     });
 });
 
+test("a sent post brings the present title and username of the channel, when they can be read", async () => {
+    const chatOf = async (chat?: unknown) => {
+        const result = await send(answering(200, { ok: true, result: { message_id: 7, chat } }));
+        expect(result).toMatchObject({ kind: "sent", messageId: 7 });
+        return "chat" in result ? result.chat : undefined;
+    };
+    expect(await chatOf({ id: -1001, type: "channel", title: "Hockey", username: "hockey" })).toEqual({ title: "Hockey", username: "hockey" });
+    expect(await chatOf({ id: -1001, type: "channel", title: "Hockey" })).toEqual({ title: "Hockey", username: null });
+    for (const chat of [undefined, null, "x", {}, { title: 5, username: "hockey" }]) expect(await chatOf(chat)).toBeUndefined();
+});
+
 test("every 4xx is a refusal; the channel is gone on 403 and on 'chat not found'", async () => {
     const cases: [number, string, boolean][] = [
         [400, "Bad Request: not enough rights", false], [400, "Bad Request: chat not found", true],
@@ -176,6 +187,7 @@ test("the feature is off until all four variables are set", () => {
         const config = telegramConfig()!;
         expect(config).toEqual({ token: TOKEN, username: "my_bot", app: "play", webhookSecret: "hook" });
         expect(leagueLink(config, "abc")).toBe("https://t.me/my_bot/play?startapp=abc");
+        expect(leagueLink(config, "abc", "table")).toBe("https://t.me/my_bot/play?startapp=abc_t");
         for (const key of Object.keys(values)) {
             Object.assign(env, values, { [key]: "" });
             expect(telegramConfig()).toBeNull();

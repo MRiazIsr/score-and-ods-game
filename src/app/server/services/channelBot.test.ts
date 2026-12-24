@@ -145,7 +145,7 @@ test("a taken channel and an old code say why", async () => {
     bound = { ok: false, reason: "noCode" };
     await handle(shared());
     expect(replies.map((r) => [r.text, r.keyboard])).toEqual([
-        ["В этом канале уже идёт другая лига. Сначала отключи её или выбери другой канал.", undefined],
+        ["В этом канале уже идёт другая лига. Выбери другой канал или сначала убери меня из администраторов этого канала.", undefined],
         [OLD, undefined],
     ]);
 });

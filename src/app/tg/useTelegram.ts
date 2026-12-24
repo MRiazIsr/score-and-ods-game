@@ -24,11 +24,16 @@ declare global {
 }
 
 /** `initData` is empty outside Telegram. `code` is only the address of the league: the server decides everything. */
-export interface Telegram { initData: string; code: string }
+export interface Telegram { initData: string; code: string; tab: "games" | "table" }
 
 const LOAD_LIMIT_MS = 10_000;
 
-function leagueCode(app: WebApp): string {
+/** The other side of leagueLink. */
+export function readStart(param: string): Pick<Telegram, "code" | "tab"> {
+    return param.endsWith("_t") ? { code: param.slice(0, -2), tab: "table" } : { code: param, tab: "games" };
+}
+
+function startParam(app: WebApp): string {
     const query = new URLSearchParams(location.search);
     return app.initDataUnsafe.start_param ?? query.get("tgWebAppStartParam") ?? query.get("code") ?? "";
 }
@@ -60,7 +65,7 @@ export function useTelegram(): Telegram | "loading" | "failed" {
                 // The site's own script follows the system setting: Telegram's theme has to win.
                 stopTheme = onThemeChange(applyTheme);
             }
-            setTelegram({ initData: app.initData, code: leagueCode(app) });
+            setTelegram({ initData: app.initData, ...readStart(startParam(app)) });
         }, 50);
 
         return () => {
