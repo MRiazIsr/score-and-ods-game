@@ -36,6 +36,10 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
                 signal: AbortSignal.timeout(TIMEOUT_MS),
             });
             const body = await res.json().catch(() => null);
+            // Telegram says only "Unauthorized" or "Not Found".
+            if (res.status === 401 || res.status === 404) {
+                return { status: res.status, description: `the bot token is not accepted (HTTP ${res.status})` };
+            }
             return { status: res.status, result: body?.result, description: body?.description ?? `HTTP ${res.status}` };
         } catch (e) {
             return { status: 0, description: failureCode(e) };
@@ -51,7 +55,7 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
                 reply_markup: { inline_keyboard: [[button]] },
             });
             if (status === 200 && typeof result?.message_id === "number") return { kind: "sent", messageId: result.message_id };
-            if ([400, 403, 429].includes(status) || (status === 0 && NOT_CONNECTED.includes(description))) {
+            if ((status >= 400 && status < 500) || (status === 0 && NOT_CONNECTED.includes(description))) {
                 return { kind: "refused", gone: status === 403 || /chat not found/i.test(description), description };
             }
             return { kind: "unknown" };

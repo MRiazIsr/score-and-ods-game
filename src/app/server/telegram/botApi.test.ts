@@ -39,15 +39,25 @@ test("a post is sent as HTML with one link button and no preview", async () => {
     });
 });
 
-test("400, 403 and 429 are refusals; the channel is gone on 403 and on 'chat not found'", async () => {
+test("every 4xx is a refusal; the channel is gone on 403 and on 'chat not found'", async () => {
     const cases: [number, string, boolean][] = [
         [400, "Bad Request: not enough rights", false], [400, "Bad Request: chat not found", true],
-        [403, "Forbidden: bot was kicked", true], [429, "Too Many Requests: retry after 5", false],
+        [403, "Forbidden: bot was kicked", true], [429, "Too Many Requests: retry after 5", false], [409, "Conflict", false],
     ];
     for (const [status, description, gone] of cases) {
         expect(await send(refusal(status, description))).toEqual({ kind: "refused", gone, description });
     }
     expect(await send(botWith(() => new Response("<html>", { status: 403 })))).toEqual({ kind: "refused", gone: true, description: "HTTP 403" });
+});
+
+test("a token that is not accepted is a refusal that says so", async () => {
+    for (const status of [401, 404]) {
+        const description = `the bot token is not accepted (HTTP ${status})`;
+        expect(await send(refusal(status, "Not Found"))).toEqual({ kind: "refused", gone: false, description });
+        await refusal(status, "Not Found").reply(5, "x");
+        expect(Bun.inspect(logged.mock.calls.at(-1))).toContain(description);
+    }
+    expect(logged).toHaveBeenCalledTimes(2);
 });
 
 test("a connection that was never opened is a refusal, in Node and in Bun", async () => {

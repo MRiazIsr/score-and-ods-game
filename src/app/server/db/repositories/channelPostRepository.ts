@@ -8,11 +8,11 @@ export type GameWithTeams = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam };
 const withTeams = { homeTeam: true, awayTeam: true };
 
 export const channelPostRepository = {
-    /** Games before `to` that the league can still post, by start time. */
-    async openGames(league: Pick<ChannelLeague, "id" | "mode">, now: Date, to: Date): Promise<GameWithTeams[]> {
+    /** Games up to `until` that the league can still post, by start time. */
+    async openGames(league: Pick<ChannelLeague, "id" | "mode">, now: Date, until: Date): Promise<GameWithTeams[]> {
         const found = await prisma.nhlGame.findMany({
             where: {
-                startsAt: { gt: now, lt: to },
+                startsAt: { gt: now, lte: until },
                 channels: league.mode === "ALL"
                     ? { none: { leagueId: league.id, day: { not: null } } }
                     : { some: { leagueId: league.id, day: null, selected: true } },
