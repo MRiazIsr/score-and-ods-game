@@ -53,7 +53,7 @@ describe("winners", () => {
 });
 
 describe("placeRange", () => {
-    const row = (points: number, exact = 0, goalDiff = 0, outcome = 0) => ({ points, exact, goalDiff, outcome });
+    const row = (points: number, exact = 0, difference = 0, outcome = 0) => ({ points, exact, difference, outcome });
     const rows = [row(9), row(9), row(7, 1), row(7, 0, 1), row(7, 0, 0, 1), row(3, 0, 1, 1), row(3, 0, 1, 1), row(3, 0, 1, 1)];
     const ranges = rows.map((_, i) => placeRange(rows, i));
 

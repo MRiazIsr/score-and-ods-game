@@ -4,7 +4,7 @@ import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/com
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { CompetitionsService } from "@/app/server/services/auth/CompetitionsService";
 import { mondayOf, nhlToday } from "@/app/server/services/nhlWeek";
-import { scoreboardEntries, sumEntries, type ScoreboardRow } from "@/app/server/services/scoreboardEntries";
+import { bestFirst, scoreboardEntries, sumEntries, type ScoreboardRow } from "@/app/server/services/scoreboardEntries";
 
 async function nhlRows(period: ScoreBoardPeriod, userIds: string[] | undefined, now: Date): Promise<ScoreboardRow[]> {
     if (period === "all") return nhlRepository.scoreboardRows({ userIds });
@@ -22,12 +22,16 @@ export async function nhlEntries(period: ScoreBoardPeriod, userIds?: string[], n
     return scoreboardEntries(rows, users);
 }
 
-/** The table of a private league: the plain sum over its tournaments. */
+/**
+ * The table of a private league: the plain sum over its tournaments. Players equal in everything stand in the order of
+ * `memberIds`, the order they joined, because prizes go by the places.
+ */
 export async function leagueEntries(codes: TournamentCode[], period: ScoreBoardPeriod, memberIds: string[], now: Date = new Date()): Promise<ScoreBoardEntry[]> {
     const boards = codes.map(async (code) => {
         const { competitionId } = TOURNAMENTS[code];
         if (competitionId === null) return nhlEntries(period, memberIds, now);
         return (await new CompetitionsService().getScoreBoardData(competitionId, period, memberIds)).entries;
     });
-    return sumEntries(await Promise.all(boards));
+    const joined = new Map(memberIds.map((id, i) => [id, i]));
+    return sumEntries(await Promise.all(boards)).sort((a, b) => bestFirst(a, b) || joined.get(a.userId)! - joined.get(b.userId)!);
 }

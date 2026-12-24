@@ -27,7 +27,7 @@ export function winners<T extends { points: number }>(table: T[], prizes: Prize[
 }
 
 /** What decides the order of a table. Those equal in all of it share a place. */
-export interface Standing { points: number; exact: number; goalDiff: number; outcome: number }
+export interface Standing { points: number; exact: number; difference: number; outcome: number }
 
 /** The places that the group of the player at `index` shares, "100–200", or the one place. */
 export function placeRange(table: Standing[], index: number): string {
@@ -35,7 +35,7 @@ export function placeRange(table: Standing[], index: number): string {
     const equal = (i: number) => {
         const other = table[i];
         return other !== undefined && other.points === me.points && other.exact === me.exact
-            && other.goalDiff === me.goalDiff && other.outcome === me.outcome;
+            && other.difference === me.difference && other.outcome === me.outcome;
     };
     let first = index;
     let last = index;
@@ -45,7 +45,7 @@ export function placeRange(table: Standing[], index: number): string {
 }
 
 const DAY_MS = 24 * 3_600_000;
-const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+export const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 
 /** Today for the periods of a league. With the NHL a week ends by the NHL's date, after the Sunday games. */
 export function leagueDay(now: Date, nhl: boolean): string {

@@ -17,7 +17,7 @@ const partFilter = (part: TablePart) => {
  * Everybody who plays: those from Telegram, and the members of the site who predicted a posted game. An account that is both is there once.
  * A name of the site loses its leading "@": in Telegram it would point to a stranger.
  */
-const players = (leagueId: string) => Prisma.sql`(
+export const channelPlayers = (leagueId: string) => Prisma.sql`(
     SELECT p.user_id, p.name, p.hidden, p.joined_at, false AS site
     FROM channel_league_players p
     JOIN users u ON u.id = p.user_id AND NOT u.is_banned AND NOT u.is_deleted
@@ -48,7 +48,7 @@ const ranked = (leagueId: string, part: TablePart) => Prisma.sql`
             COUNT(*) FILTER (WHERE s.points_rule = 'goalDiff') DESC,
             COUNT(*) FILTER (WHERE s.points_rule = 'outcome') DESC,
             p.joined_at, p.user_id)::int AS place
-    FROM ${players(leagueId)} p
+    FROM ${channelPlayers(leagueId)} p
     LEFT JOIN (
         SELECT pr.user_id, pr.points_awarded, pr.points_rule
         FROM channel_league_games g
@@ -90,7 +90,7 @@ export const channelTableRepository = {
     },
 
     async playerCount(leagueId: string): Promise<number> {
-        const [{ count }] = await prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM ${players(leagueId)} p WHERE NOT p.hidden`;
+        const [{ count }] = await prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM ${channelPlayers(leagueId)} p WHERE NOT p.hidden`;
         return count;
     },
 
@@ -116,7 +116,7 @@ export const channelTableRepository = {
             WHERE hidden OR place <= ${limit}
             ORDER BY hidden DESC, ranked.place`;
         const newest = await prisma.$queryRaw<Pick<AdminPlayer, "userId" | "name" | "hidden" | "site">[]>`
-            SELECT p.user_id AS "userId", p.name, p.hidden, p.site FROM ${players(leagueId)} p
+            SELECT p.user_id AS "userId", p.name, p.hidden, p.site FROM ${channelPlayers(leagueId)} p
             WHERE NOT p.hidden AND p.user_id <> ALL(${first.map((p) => p.userId)}::uuid[])
             ORDER BY p.joined_at DESC, p.user_id
             LIMIT ${limit}`;
@@ -128,7 +128,7 @@ export const channelTableRepository = {
         Promise<{ kind: ChannelPostKind; day: string; sentAt: Date | null; predictions: number }[]> {
         // The enum lists GAMES before RESULTS, so DESC puts the results first.
         return prisma.$queryRaw`
-            WITH players AS ${players(leagueId)}
+            WITH players AS ${channelPlayers(leagueId)}
             SELECT c.kind::text AS kind, to_char(c.day, 'YYYY-MM-DD') AS day, c.sent_at AS "sentAt", (
                 SELECT COUNT(*)::int
                 FROM channel_league_games g

@@ -80,13 +80,32 @@
 
 ---
 
-## Part 2 — after `channel_leagues.league_id` is in `origin/main`
+## Part 2 — on the shared league (in `main` since PR 70)
 
-Detailed then, against the real schema and table query. Two pull requests, the "Order of work" of the spec:
+A channel league is a private league with the same id, so prizes and awards hang on `private_leagues`. A banned player is in neither list of players and takes no part.
 
-1. Tables for periods and prizes, "How to get the prize", settings in "Manage the league", tab "Prizes" in the mini app and section on the site, short table of the mini app
-   (the table query gets `goalDiff` and `outcome` for `placeRange`), one more table period "from–to", new texts of the terms and the privacy policy in both languages.
-2. Closing in the hourly fetcher (`periodCanClose`, `seasonIsOver`, `winners`), awards, cups and candies next to names (collected, "×2"), handing over.
+**Data.** `PrizePeriod { leagueId, kind WEEK|SEASON|DATES, from, to?, tournament?, season?, prizes Json }`, `PrivateLeague.prizeNote`.
+A week's `from` is the Monday of the first week not closed yet and `to` NULL means "repeats", so no other state says until when it is closed, and weeks missed by the fetcher are closed one by one.
+Before a change or a removal, the weeks that have ended are split off into a row of their own with the old prizes. Every change locks the league row; so does closing.
 
-To mind there: `winners` takes only those with a prediction that counts in the period. A week's channel table also lists players without one, with zero points,
-so the holder of the place from the bottom must be picked from the filtered rows, not from the last row of the table.
+**Ranking.** One query for both kinds of leagues gives those who take part in a period, best first: points, exact, difference, outcome, date of joining.
+The site's table of a private league orders full ties by the date of joining too, so that "now on this place" matches it.
+
+### Step 1 (first pull request)
+
+- [ ] Schema and migration; `prizeRepository` (periods, note, ranking, games of a period) with database tests.
+- [ ] `services/prizes.ts`: what a change may do (validation, running period, split) and the view for players (periods, dates, holders, note), kept 30 seconds like the table.
+- [ ] `actions/prizes.ts` and the block "Prizes" in "Manage the league".
+- [ ] Section "Prizes" on the league page, tab in the mini app (`GET /api/tg/league/[code]/prizes`), one component for both.
+- [ ] Short table of the mini app: 20 places, the holder of the prize from the bottom, the viewer with the range of a shared place.
+- [ ] Terms and privacy in both languages.
+
+### Step 2 (second pull request)
+
+- [ ] `PrizeAward { leagueId, kind, from, to, tournament?, userId, name, place, fromBottom, prize, handedAt? }` and closing in one transaction per period; a second run finds it closed.
+- [ ] Closing runs at the end of the fetcher, after the points; its failure does not stop the sync.
+- [ ] Winners of the last closed period of each kind and "You won" for the winner; the owner's list with "Handed over".
+- [ ] Cups (collected, "×2") and candies next to names in the mini app and on the site.
+
+To mind: `winners` takes only those with a prediction that counts in the period. A week's channel table also lists players without one, with zero points,
+so the holder of the place from the bottom is picked from the ranking of the period, not from the last row of the table.
