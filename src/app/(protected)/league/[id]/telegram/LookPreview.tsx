@@ -10,7 +10,7 @@ import { TgGames } from "@/app/tg/TgGames";
 import { TgHeader } from "@/app/tg/TgHeader";
 import { TgPromo } from "@/app/tg/TgPromo";
 import type { Answer } from "@/app/tg/useLeague";
-import { app } from "../../../../../messages/telegram.ru.json";
+import { app } from "../../../../../../messages/telegram.ru.json";
 
 interface LookPreviewProps {
     title: string;
@@ -36,6 +36,7 @@ export function LookPreview(props: LookPreviewProps) {
                 inert
                 lang="ru"
                 data-look={colors?.mode}
+                data-usual={colors ? undefined : ""}
                 className="relative isolate mx-auto h-[640px] w-full max-w-[375px] overflow-hidden border border-line"
                 style={{ ...colors?.tokens, background: "var(--backdrop, var(--paper))", color: "var(--ink)", borderRadius: "var(--r-lg)" }}
             >

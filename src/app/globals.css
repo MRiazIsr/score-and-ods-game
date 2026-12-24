@@ -4,8 +4,9 @@
 
 /* Color tokens: the only place these values are defined. Components and
    tailwind.config.ts reference them as var(--name). `data-look` marks a channel's own look of the mini app,
-   see lib/look.ts: it takes the light or the dark block and lays its own colors over it. */
-[data-look="light"], :root {
+   see lib/look.ts: it takes the light or the dark block and lays its own colors over it.
+   `data-usual` is the preview of the mini app without one: it stays free of the league palettes below. */
+[data-usual], [data-look="light"], :root {
     /* surfaces and text */
     --paper: #F4F2EC;
     --card: #FFFFFF;
@@ -71,7 +72,7 @@
 [data-look="light"] { color-scheme: light; }
 
 /* Dark theme. The attribute is set before the first paint, see lib/theme.ts. */
-[data-look="dark"], :root[data-theme="dark"] {
+:root[data-theme="dark"] [data-usual], [data-look="dark"], :root[data-theme="dark"] {
     color-scheme: dark;
 
     --paper: #0F1311;

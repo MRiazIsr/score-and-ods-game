@@ -10,7 +10,6 @@ mock.module("next/cache", () => ({ revalidatePath: refreshed }));
 const { channelLeagueRepository: leagues } = await import("@/app/server/db/repositories/channelLeagueRepository");
 const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
 const { privateLeagueRepository: site } = await import("@/app/server/db/repositories/privateLeagueRepository");
-const storage = await import("@/app/server/services/pictureStorage");
 const { keptTable } = await import("@/app/server/services/tableCache");
 const posting = await import("@/app/server/services/channelPosting");
 const actions = await import("./channelLeagues");
@@ -26,13 +25,11 @@ const spies = {
     find: spyOn(leagues, "findForOwner"),
     save: spyOn(leagues, "saveSettings"),
     select: spyOn(leagues, "selectGames"),
-    remove: spyOn(site, "delete"),
     code: spyOn(leagues, "newConnectCode"),
     hide: spyOn(tables, "setHidden"),
     post: spyOn(posting, "postNow"),
     promo: spyOn(site, "setPromoLink"),
 };
-const pictures = spyOn(storage, "removePicture");
 const logged = spyOn(console, "error");
 const expectNoChange = () => Object.values(spies).forEach((spy) => expect(spy).not.toHaveBeenCalled());
 
@@ -50,7 +47,6 @@ const calls = {
     connect: (id: string = ID) => actions.connectChannel(id),
     post: (id: string = ID) => actions.postChannelNow(id, "2026-12-26"),
     hide: (id: string = ID) => actions.setChannelPlayerHidden(id, PLAYER, true),
-    remove: (id: string = ID) => actions.deleteChannelLeague(id),
     promo: (id: string = ID) => actions.setPromoLink(id, "example.com"),
 };
 const { create: _, ...ofLeague } = calls;
@@ -65,20 +61,18 @@ beforeEach(() => {
     session = { isLoggedIn: true, user: { userId: `u${++user}` } };
     Object.values(spies).forEach((spy) => spy.mockReset());
     refreshed.mockClear();
-    pictures.mockReset().mockResolvedValue(undefined);
     logged.mockReset().mockImplementation(() => {});
     spies.create.mockResolvedValue({ id: ID });
     spies.find.mockResolvedValue(league);
     spies.save.mockResolvedValue(true);
     spies.select.mockResolvedValue(true);
-    spies.remove.mockResolvedValue(["a.webp"]);
     spies.code.mockResolvedValue("abcdefghij");
     spies.hide.mockResolvedValue(true);
     spies.post.mockResolvedValue("sent");
 });
 
 afterAll(() => {
-    [...Object.values(spies), pictures, logged].forEach((spy) => spy.mockRestore());
+    [...Object.values(spies), logged].forEach((spy) => spy.mockRestore());
     for (const [key, value] of Object.entries(oldEnv)) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
@@ -110,7 +104,6 @@ describe.each(Object.entries(ofLeague))("%s: a league", (_name, call) => {
         spies.find.mockResolvedValue(null);
         spies.code.mockResolvedValue(null);
         for (const spy of [spies.save, spies.select, spies.hide]) spy.mockResolvedValue(false);
-        spies.remove.mockResolvedValue(null);
         expect(await call()).toMatchObject({ message: "notAllowed" });
         expect(spies.post).not.toHaveBeenCalled();
     });
@@ -137,7 +130,7 @@ describe("settings", () => {
     });
 
     test("a new league opens its page", async () => {
-        await expect(calls.create()).rejects.toMatchObject({ digest: expect.stringContaining(`/channels/${ID};`) });
+        await expect(calls.create()).rejects.toMatchObject({ digest: expect.stringContaining(`/league/${ID}/telegram;`) });
         expect(spies.create).toHaveBeenCalledWith(`u${user}`, settings as never);
     });
 
@@ -172,14 +165,11 @@ test.each([[["1"]], [[1.5]], [[-1]], [[3e9]], ["1"], [Array(201).fill(1)]])("tic
     expectNoChange();
 });
 
-test("ticks, players and the league change for the owner only", async () => {
+test("ticks and players change for the owner only", async () => {
     expect(await calls.select()).toBeNull();
     expect(spies.select).toHaveBeenCalledWith(ID, `u${user}`, [2026020602], expect.any(Date));
     expect(await calls.hide()).toBeNull();
     expect(spies.hide).toHaveBeenCalledWith(ID, `u${user}`, PLAYER, true);
-    await expect(calls.remove()).rejects.toMatchObject({ digest: expect.stringContaining("/channels;") });
-    expect(spies.remove).toHaveBeenCalledWith(ID, `u${user}`);
-    expect(pictures.mock.calls.map(([key]) => key)).toEqual(["a.webp"]);
 });
 
 test("the link of the advertising banner is checked, and an empty one takes it off", async () => {

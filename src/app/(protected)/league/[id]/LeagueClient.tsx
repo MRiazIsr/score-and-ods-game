@@ -15,12 +15,13 @@ import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
 import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
-import { buttonClass, ButtonLink } from "@/app/client/components/ui/Button";
+import { buttonClass } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
 import type { Marks, PrizeSettings as PrizeSettingsData, PrizeView, PrizeWinner } from "@/app/server/services/prizes";
 import { PrizeBoard } from "@/app/client/components/leagues/PrizeBoard";
+import { LeagueTabs } from "./LeagueTabs";
 import { PrizeSettings } from "./PrizeSettings";
 import { PrizeWinners } from "./PrizeWinners";
 import type { Connection } from "../../channels/connection";
@@ -32,7 +33,7 @@ interface ChannelSide {
     state: Connection;
     title: string | null;
     username: string | null;
-    /** The page with the settings can be opened. */
+    /** The tab with the settings can be opened. */
     settings: boolean;
     /** From Telegram and from the site together. */
     players: number;
@@ -103,6 +104,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                 avatar={league.avatar}
                 banner={league.banner}
             />
+            {isOwner && channel?.settings && <LeagueTabs id={league.id} active="league" />}
             <div className="flex flex-wrap items-center gap-3">
                 {league.tournaments.length > 1 && (
                     <Segmented
@@ -124,7 +126,6 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                         {tConnect(channel.state, { channel: channel.title ?? "" })}
                     </p>
                     <div className="flex flex-wrap gap-2 [&:not(:empty)]:mt-3">
-                        {isOwner && channel.settings && <ButtonLink href={`/channels/${league.id}`} size="sm" variant="brand">{t("channel.settings")}</ButtonLink>}
                         {channel.state === "connected" && channel.username && (
                             <a href={`https://t.me/${channel.username}`} target="_blank" rel="noreferrer" className={buttonClass({ variant: "outline", size: "sm" })}>
                                 {t("channel.open")}
