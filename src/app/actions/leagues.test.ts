@@ -4,18 +4,19 @@ let session: unknown;
 const create = mock(async (..._args: unknown[]) => ({ id: "l1" }));
 const removeLeague = mock(async (..._args: unknown[]): Promise<string[] | null> => ["a.webp", "b.webp"]);
 const removePicture = mock(async (_key: string) => {});
+const rename = mock(async (..._args: unknown[]) => true);
 const setTournaments = mock(async (..._args: unknown[]) => true);
 const revalidatePath = mock(() => {});
 const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague } }));
+mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename } }));
 mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next/navigation", () => ({ redirect }));
-const { createLeague, deleteLeague, setLeagueTournaments } = await import("./leagues");
+const { createLeague, deleteLeague, setLeagueTournaments, renameLeague } = await import("./leagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const submit = (...codes: string[]) => {
@@ -29,6 +30,7 @@ beforeEach(() => {
     session = { isLoggedIn: true, user: { userId: "u1" } };
     create.mockClear();
     setTournaments.mockClear();
+    rename.mockClear();
     revalidatePath.mockClear();
     removePicture.mockClear();
 });
@@ -80,4 +82,16 @@ test("a deleted league takes its pictures along, a refused deletion does not", a
     removeLeague.mockImplementationOnce(async () => null);
     expect(await deleteLeague(ID)).toEqual({ message: "notAllowed" });
     expect(removePicture).not.toHaveBeenCalled();
+});
+
+test("the owner renames the league, and the name is cleaned like a new one", async () => {
+    expect(await renameLeague(ID, "  Saturday   football\u202e ")).toBeNull();
+    expect(rename).toHaveBeenCalledWith(ID, "u1", "Saturday football");
+});
+
+test("a wrong name, or somebody else's league, is refused", async () => {
+    for (const name of ["", "x", "a".repeat(41), "...", null as never, {} as never]) expect(await renameLeague(ID, name)).toEqual({ message: "name" });
+    expect(rename).not.toHaveBeenCalled();
+    rename.mockImplementationOnce(async () => false);
+    expect(await renameLeague(ID, "Saturday")).toEqual({ message: "notAllowed" });
 });

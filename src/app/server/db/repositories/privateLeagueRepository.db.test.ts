@@ -93,6 +93,15 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect(await leagues.delete(league, owner)).toEqual(["b1.webp"]);
     });
 
+    test("only the owner renames the league", async () => {
+        const name = async () => (await leagues.findForMember(league, owner))!.name;
+        await leagues.join(await code(), friend);
+        expect(await leagues.rename(league, friend, "Mine now")).toBe(false);
+        expect(await name()).toBe("Friday");
+        expect(await leagues.rename(league, owner, "Saturday")).toBe(true);
+        expect(await name()).toBe("Saturday");
+    });
+
     test("of two uploads at once one is replaced, none is forgotten", async () => {
         const results = await Promise.all(["1.webp", "2.webp", "3.webp"].map((key) => leagues.setPicture(league, owner, "avatar", key)));
         const left = (await leagues.findForMember(league, owner))!.avatarKey;
