@@ -211,6 +211,19 @@ describe.skipIf(!url)("channelPosting", async () => {
         expect(await channel()).toEqual(["New", "again"]);
     });
 
+    test("a post stays sent when the new name of the channel cannot be saved", async () => {
+        await addLeague({ chatTitle: "Old" });
+        await addGame(1, msk("25 03:00"));
+        const rename = spyOn(leagues, "renameChannel").mockRejectedValue(new Error("no database"));
+        try {
+            const telling = botThat(() => ({ kind: "sent", messageId: 1, chat: { title: "New", username: null } }));
+            expect(await runDuePosts(telling, msk("24 12:00"))).toEqual({ ...none, sent: 1 });
+            expect(rename).toHaveBeenCalledTimes(1);
+        } finally {
+            rename.mockRestore();
+        }
+    });
+
     test("a channel that is gone disconnects the league, and others are still served", async () => {
         const gone = await addLeague();
         const second = await addLeague({ code: "second", chatId: -1002 });

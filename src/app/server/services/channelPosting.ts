@@ -61,7 +61,10 @@ async function send(
     if (result.kind === "sent") {
         await posts.markSent(league.id, post, result.messageId, now);
         const { chat } = result;
-        if (chat && (chat.title !== league.chatTitle || chat.username !== league.chatUsername)) await leagues.renameChannel(league.id, chatId, chat);
+        if (chat && (chat.title !== league.chatTitle || chat.username !== league.chatUsername)) {
+            // The post is out, whatever happens to the name.
+            await leagues.renameChannel(league.id, chatId, chat).catch((e) => logError("channels.renameChannel", e, { leagueId: league.id }));
+        }
         return "sent";
     }
     logError("channels.send", result.kind === "refused" ? result.description : "no clear answer", { leagueId: league.id, ...post });
