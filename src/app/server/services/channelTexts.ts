@@ -34,7 +34,9 @@ const VISIBLE = /[^\s\p{C}\p{Default_Ignorable_Code_Point}\u2800]/u;
 /** `@username`, or first and last name; control and direction marks removed, at most 64 characters, "Игрок" when nothing is left. */
 export function playerName(user: { username?: string; first_name: string; last_name?: string }): string {
     const raw = user.username ? `@${user.username}` : `${user.first_name} ${user.last_name ?? ""}`;
-    const clean = raw.replace(UNSAFE, (c) => (/\s/.test(c) ? c : "")).replace(/\s+/g, " ").trim();
+    let clean = raw.replace(UNSAFE, (c) => (/\s/.test(c) ? c : "")).replace(/\s+/g, " ").trim();
+    // Only a username may lead with "@": typed into a name it would mention any channel.
+    if (!user.username) clean = clean.replace(/^(?:[\s\p{C}\p{Default_Ignorable_Code_Point}\u2800]*@)+/u, "").trim();
     // By code points so no emoji is halved; the column's limit is counted in UTF-16 units here, which is stricter.
     let name = "";
     for (const char of clean) {
@@ -48,7 +50,7 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "
 
 /** Telegram links domains, commands, hashtags and mentions by itself; an invisible word joiner stops it. */
 const unlinked = (name: string) =>
-    escapeHtml(name.replace(/\.(?=[\p{L}\p{N}])|:(?=\/\/)|(?<=^|\s)[/#$](?=[\p{L}\p{N}_])|(?<!^)@(?=\w)/gu, "$&\u2060"));
+    escapeHtml(name.replace(/\.(?=[\p{L}\p{N}])|:(?=\/\/)|(?<![\p{L}\p{N}_])[/#$](?=[\p{L}\p{N}_])|(?<!^)@(?=\w)/gu, "$&\u2060"));
 
 const matchUp = (g: PostGame) => `${escapeHtml(teamName(g.home))} – ${escapeHtml(teamName(g.away))}`;
 

@@ -101,12 +101,16 @@ ${TABLE}
         expect(playerName({ first_name: "a" + "😀".repeat(40) })).toBe("a" + "😀".repeat(31));
         expect(playerName({ first_name: " Мария \n\t \u0000 ", last_name: "К." })).toBe("Мария К.");
         expect(playerName({ username: "ivan", first_name: "Иван" })).toBe("@ivan");
-        expect(post({ table: [row(1, "<b>x</b> & Co", 1)] })).toContain("1. &lt;b&gt;x&lt;/b&gt; &amp; Co 1");
+        expect(post({ table: [row(1, "<b>x</b> & Co", 1)] })).toContain("1. &lt;b&gt;x&lt;/\u2060b&gt; &amp; Co 1");
     });
 
     test("a name does not become a link", () => {
         const text = post({ best: [], table: [row(1, "bad.com tg://x /start #ad @spam", 1), row(2, "@ivan_1", 0)] });
-        expect(text).toContain("1. bad.\u2060com tg:\u2060//x /\u2060start #\u2060ad @\u2060spam 1\n2. @ivan_1 0");
+        expect(text).toContain("1. bad.\u2060com tg:\u2060//\u2060x /\u2060start #\u2060ad @\u2060spam 1\n2. @ivan_1 0");
+        expect(post({ best: [], table: [row(1, "(#ad) ,/start -$TON", 1)] })).toContain("1. (#\u2060ad) ,/\u2060start -$\u2060TON 1");
+        expect(playerName({ first_name: "@casino_channel" })).toBe("casino_channel");
+        expect(playerName({ first_name: "\u200B\u2060@ @casino", last_name: "K" })).toBe("casino K");
+        expect(playerName({ first_name: "@@", last_name: "@" })).toBe("Игрок");
     });
 
     test("16 games and 10 names of 64 characters stay under 4096 characters", () => {
