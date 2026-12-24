@@ -109,16 +109,27 @@ test("a private answer is plain text, and its failure is logged without the toke
 
 test("the creator and administrators with the right to post may post", async () => {
     const member = (result: object) => answering(200, { ok: true, result }).canPost(-1001, 42);
-    expect(await member({ status: "creator" })).toBe(true);
+    expect(await member({ status: "creator" })).toBe("yes");
     expect(JSON.parse(requests[0].init.body as string)).toEqual({ chat_id: -1001, user_id: 42 });
     expect(requests[0].url).toEndWith("/getChatMember");
-    expect(await member({ status: "administrator", can_post_messages: true })).toBe(true);
-    expect(await member({ status: "administrator" })).toBe(false);
-    expect(await member({ status: "member", can_post_messages: true })).toBe(false);
+    expect(await member({ status: "administrator", can_post_messages: true })).toBe("yes");
+    expect(await member({ status: "administrator" })).toBe("no");
+    expect(await member({ status: "member", can_post_messages: true })).toBe("no");
     expect(logged).not.toHaveBeenCalled();
-    expect(await refusal(400, "Bad Request: user not found").canPost(-1001, 42)).toBe(false);
-    expect(await failing(new Error(`bot${TOKEN}`)).canPost(-1001, 42)).toBe(false);
+    expect(await refusal(400, "Bad Request: user not found").canPost(-1001, 42)).toBe("no");
+    expect(await refusal(403, "Forbidden: bot is not a member").canPost(-1001, 42)).toBe("no");
     expect(logged).toHaveBeenCalledTimes(2);
+});
+
+test("without a clear answer the right to post is unknown", async () => {
+    const bots = [
+        ...[401, 404, 429, 500, 502].map((status) => refusal(status, "x")),
+        failing(new Error(`bot${TOKEN}`)),
+        botWith(() => new Response("<html>")),
+        ...[{}, { ok: true, result: true }, { ok: true, result: {} }].map((body) => answering(200, body)),
+    ];
+    for (const bot of bots) expect(await bot.canPost(-1001, 42)).toBe("unknown");
+    expect(logged).toHaveBeenCalledTimes(bots.length);
 });
 
 test("the bot id is the first part of the token", () => {

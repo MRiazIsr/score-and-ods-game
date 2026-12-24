@@ -56,7 +56,9 @@ export async function handleUpdate(
     if (member) {
         const { user, status, can_post_messages } = member.new_chat_member;
         const mayPost = status === "creator" || (status === "administrator" && can_post_messages === true);
-        if (member.chat.type === "channel" && user.id === bot.botId && !mayPost) await leagues.disconnect(member.chat.id);
+        if (member.chat.type !== "channel" || user.id !== bot.botId || mayPost) return;
+        // The update may be an old one that is delivered late, after the channel was connected again.
+        if ((await bot.canPost(member.chat.id, bot.botId)) === "no") await leagues.disconnect(member.chat.id);
         return;
     }
 
@@ -67,8 +69,11 @@ export async function handleUpdate(
     const shared = message.chat_shared;
     if (shared) {
         if (shared.request_id !== 1) return;
-        if (!(await bot.canPost(shared.chat_id, person))) return answer(t("notAdmin"));
-        if (!(await bot.canPost(shared.chat_id, bot.botId))) return answer(t("botCannotPost"));
+        // The bot first: Telegram promises to tell about other people only to an administrator.
+        const botMay = await bot.canPost(shared.chat_id, bot.botId);
+        if (botMay !== "yes") return answer(t(botMay === "no" ? "botCannotPost" : "noAnswer"));
+        const personMay = await bot.canPost(shared.chat_id, person);
+        if (personMay !== "yes") return answer(t(personMay === "no" ? "notAdmin" : "noAnswer"));
         const username = shared.username ?? null;
         const title = shared.title ?? (username ? `@${username}` : t("channel"));
         const bound = await leagues.bindChannel(String(person), { id: shared.chat_id, title, username }, now);
@@ -79,5 +84,5 @@ export async function handleUpdate(
     const code = /^\/start(?:@\w+)?\s+(\S+)$/.exec(message.text ?? "")?.[1];
     if (!code) return answer(t("about"));
     const claimed = /^[a-z0-9]{10}$/.test(code) && (await leagues.claimConnectCode(code, String(person), now));
-    return claimed ? answer(t("choose"), chooseChannel()) : answer(t("oldCode"));
+    return claimed ? answer(t("choose", { league: claimed.name }), chooseChannel()) : answer(t("oldCode"));
 }

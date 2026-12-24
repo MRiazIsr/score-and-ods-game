@@ -6,8 +6,11 @@ export interface BotApi {
     sendPost(chatId: number, html: string, button: { text: string; url: string }): Promise<SendResult>;
     /** An answer in the private chat. Failures are logged, not thrown. */
     reply(chatId: number, text: string, keyboard?: unknown): Promise<void>;
-    /** Whether this account may post in the channel: its creator, or an administrator with can_post_messages. */
-    canPost(chatId: number, userId: number): Promise<boolean>;
+    /**
+     * Whether this account may post in the channel: its creator, or an administrator with can_post_messages.
+     * "unknown" when Telegram gave no clear answer.
+     */
+    canPost(chatId: number, userId: number): Promise<"yes" | "no" | "unknown">;
     /** The part of the token before ":". */
     botId: number;
 }
@@ -76,8 +79,12 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
 
         async canPost(chatId, userId) {
             const { status, result, description } = await call("getChatMember", { chat_id: chatId, user_id: userId });
-            if (status !== 200) logError("telegram.canPost", description, { status });
-            return result?.status === "creator" || (result?.status === "administrator" && result.can_post_messages === true);
+            const member = status === 200 && typeof result?.status === "string" ? result : null;
+            if (!member) {
+                logError("telegram.canPost", description, { status });
+                return status === 400 || status === 403 ? "no" : "unknown";
+            }
+            return member.status === "creator" || (member.status === "administrator" && member.can_post_messages === true) ? "yes" : "no";
         },
     };
 }

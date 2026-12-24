@@ -13,13 +13,13 @@ const OLD = "Ссылка устарела. Открой страницу лиг
 
 let calls: unknown[][];
 let replies: { chatId: number; text: string; keyboard?: unknown }[];
-let may: Record<number, boolean>;
-let claimed: boolean;
+let may: Record<number, "yes" | "no" | "unknown">;
+let claimed: { name: string } | null;
 let bound: { ok: true; name: string } | { ok: false; reason: "noCode" | "taken" };
 
 beforeEach(() => {
-    [calls, replies, claimed] = [[], [], true];
-    may = { [PERSON]: true, [BOT]: true };
+    [calls, replies, claimed] = [[], [], { name: "Ice <b>" }];
+    may = { [PERSON]: "yes", [BOT]: "yes" };
     bound = { ok: true, name: "Ice <b>" };
 });
 
@@ -55,7 +55,7 @@ test("a claimed code is answered with the button that chooses a channel", async 
     };
     expect(replies).toEqual([{
         chatId: PERSON,
-        text: "Выбери канал, в котором пройдёт конкурс. Я попрошу только право публиковать сообщения.",
+        text: "Выбери канал для лиги «Ice <b>». Я попрошу только право публиковать сообщения.",
         keyboard: {
             keyboard: [[{
                 text: "Выбрать канал",
@@ -77,7 +77,7 @@ test("/start may name the bot", async () => {
 });
 
 test("a code that is not claimed is old", async () => {
-    claimed = false;
+    claimed = null;
     await handle(message({ text: `/start ${CODE}` }));
     expect(replies).toEqual([{ chatId: PERSON, text: OLD, keyboard: undefined }]);
 });
@@ -97,7 +97,7 @@ test("anything else in private gets the description", async () => {
 test("a chosen channel is bound after both rights are checked", async () => {
     await handle(shared());
     expect(calls).toEqual([
-        ["canPost", CHANNEL, PERSON], ["canPost", CHANNEL, BOT],
+        ["canPost", CHANNEL, BOT], ["canPost", CHANNEL, PERSON],
         ["bind", "42", { id: CHANNEL, title: "Hockey", username: "hockey" }, NOW],
     ]);
     expect(replies).toEqual([{
@@ -115,18 +115,28 @@ test("a channel without a title is named by its username, or plainly", async () 
     ]);
 });
 
-test("a person who may not post in the channel is refused", async () => {
-    may[PERSON] = false;
+test("a bot that may not post says so, without asking about the person", async () => {
+    may[BOT] = "no";
     await handle(shared());
-    expect(calls).toEqual([["canPost", CHANNEL, PERSON]]);
+    expect(calls).toEqual([["canPost", CHANNEL, BOT]]);
+    expect(replies).toEqual([{ chatId: PERSON, text: "У меня нет права публиковать сообщения в этом канале. Дай мне это право и выбери канал ещё раз.", keyboard: undefined }]);
+});
+
+test("a person who may not post in the channel is refused", async () => {
+    may[PERSON] = "no";
+    await handle(shared());
+    expect(calls.map(([name]) => name)).toEqual(["canPost", "canPost"]);
     expect(replies).toEqual([{ chatId: PERSON, text: "Подключить канал может только его администратор с правом публиковать сообщения.", keyboard: undefined }]);
 });
 
-test("a bot that may not post says so", async () => {
-    may[BOT] = false;
-    await handle(shared());
-    expect(calls.map(([name]) => name)).toEqual(["canPost", "canPost"]);
-    expect(replies).toEqual([{ chatId: PERSON, text: "У меня нет права публиковать сообщения в этом канале. Дай мне это право и выбери канал ещё раз.", keyboard: undefined }]);
+test("no answer about the rights is said as it is, and the code is kept", async () => {
+    for (const id of [BOT, PERSON]) {
+        may = { [PERSON]: "yes", [BOT]: "yes", [id]: "unknown" };
+        await handle(shared());
+    }
+    expect(calls.filter(([name]) => name === "bind")).toEqual([]);
+    const text = "Telegram сейчас не отвечает. Попробуй ещё раз через минуту.";
+    expect(replies.map((r) => r.text)).toEqual([text, text]);
 });
 
 test("a taken channel and an old code say why", async () => {
@@ -141,10 +151,19 @@ test("a taken channel and an old code say why", async () => {
 });
 
 test("a bot that lost the right to post is disconnected", async () => {
+    may[BOT] = "no";
     for (const update of [member("left"), member("kicked"), member("member"), member("administrator", { can_post_messages: false })]) {
         await handle(update);
     }
-    expect(calls).toEqual(Array(4).fill(["disconnect", CHANNEL]));
+    expect(calls.filter(([name]) => name === "disconnect")).toEqual(Array(4).fill(["disconnect", CHANNEL]));
+});
+
+test("an old or unconfirmed removal does not disconnect", async () => {
+    for (const answer of ["yes", "unknown"] as const) {
+        may[BOT] = answer;
+        await handle(member("left"));
+    }
+    expect(calls).toEqual(Array(2).fill(["canPost", CHANNEL, BOT]));
 });
 
 test("everything else does nothing", async () => {

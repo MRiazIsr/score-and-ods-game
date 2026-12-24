@@ -16,13 +16,15 @@ export async function POST(request: Request): Promise<Response> {
     if (!config) return empty(404);
     if (!sameSecret(request.headers.get("x-telegram-bot-api-secret-token") ?? "", config.webhookSecret)) return empty(401);
 
+    // Not logged: the parser's message quotes the body.
+    const update = await request.json().catch(() => null);
     try {
-        // Not logged: the parser's message quotes the body.
-        await handleUpdate(await request.json().catch(() => null), createBotApi(config.token));
+        await handleUpdate(update, createBotApi(config.token));
     } catch (e) {
         // Only the kind of error: a message of the database can quote the update.
         const { code, name } = (e ?? {}) as { code?: string; name?: string };
-        logError("telegram.webhook", code ?? name ?? "unknown");
+        const id = (update as { update_id?: unknown } | null)?.update_id;
+        logError("telegram.webhook", code ?? name ?? "unknown", { update_id: typeof id === "number" ? id : undefined });
     }
     // Always 200, or Telegram repeats the update.
     return empty(200);

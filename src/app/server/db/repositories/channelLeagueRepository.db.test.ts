@@ -44,7 +44,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         (await db.channelLeagueGame.findMany({ where: { leagueId: league }, orderBy: { gameId: "asc" } })).map((g) => [g.gameId, g.selectedAt, g.day !== null]);
     const connect = async (id = league, ownerId = owner, telegramId = "42", target = chat, now = NOW) => {
         const code = (await leagues.newConnectCode(id, ownerId, now))!;
-        expect(await leagues.claimConnectCode(code, telegramId, now)).toBe(true);
+        expect(await leagues.claimConnectCode(code, telegramId, now)).toEqual({ name: "Ice" });
         return leagues.bindChannel(telegramId, target, now);
     };
 
@@ -85,15 +85,15 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     test("a code works for one Telegram account and one hour", async () => {
         const code = (await leagues.newConnectCode(league, owner, NOW))!;
         expect((await db.channelConnectCode.findFirstOrThrow()).codeHash).toMatch(/^[0-9a-f]{64}$/);
-        expect(await leagues.claimConnectCode(code, "42", NOW)).toBe(true);
-        expect(await leagues.claimConnectCode(code, "42", later(59))).toBe(true);
-        expect(await leagues.claimConnectCode(code, "43", NOW)).toBe(false);
-        expect(await leagues.claimConnectCode(code, "42", later(61))).toBe(false);
+        expect(await leagues.claimConnectCode(code, "42", NOW)).toEqual({ name: "Ice" });
+        expect(await leagues.claimConnectCode(code, "42", later(59))).toEqual({ name: "Ice" });
+        expect(await leagues.claimConnectCode(code, "43", NOW)).toBeNull();
+        expect(await leagues.claimConnectCode(code, "42", later(61))).toBeNull();
         expect(await leagues.bindChannel("42", chat, later(61))).toEqual({ ok: false, reason: "noCode" });
         const next = (await leagues.newConnectCode(league, owner, NOW))!;
-        expect(await leagues.claimConnectCode(code, "42", NOW)).toBe(false);
+        expect(await leagues.claimConnectCode(code, "42", NOW)).toBeNull();
         expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
-        expect(await leagues.claimConnectCode(next, "42", NOW)).toBe(true);
+        expect(await leagues.claimConnectCode(next, "42", NOW)).toEqual({ name: "Ice" });
     });
 
     test("binding uses up the code and sets where the posts start", async () => {
@@ -107,13 +107,37 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     test("binding uses up every code of the account, so an older league cannot follow", async () => {
         const second = await addLeague();
         for (const [id, telegramId] of [[league, "42"], [second, "42"]]) {
-            expect(await leagues.claimConnectCode((await leagues.newConnectCode(id, owner, NOW))!, telegramId, NOW)).toBe(true);
+            expect(await leagues.claimConnectCode((await leagues.newConnectCode(id, owner, NOW))!, telegramId, NOW)).toEqual({ name: "Ice" });
         }
         const foreign = await addLeague(stranger);
         await leagues.claimConnectCode((await leagues.newConnectCode(foreign, stranger, NOW))!, "43", NOW);
         expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: true, name: "Ice" });
         expect(await leagues.bindChannel("42", { ...chat, id: -100555 }, NOW)).toEqual({ ok: false, reason: "noCode" });
         expect((await db.channelConnectCode.findMany()).map((c) => c.telegramId)).toEqual(["43"]);
+    });
+
+    test("the league named last is the one that is bound", async () => {
+        const second = await addLeague();
+        await db.channelLeague.update({ where: { id: second }, data: { name: "Theirs" } });
+        const first = (await leagues.newConnectCode(league, owner, NOW))!;
+        const other = (await leagues.newConnectCode(second, owner, NOW))!;
+        expect(await leagues.claimConnectCode(first, "42", NOW)).toEqual({ name: "Ice" });
+        expect(await leagues.claimConnectCode(other, "42", NOW)).toEqual({ name: "Theirs" });
+        // A code that was set aside still belongs to its account.
+        expect(await leagues.claimConnectCode(first, "43", NOW)).toBeNull();
+        expect(await leagues.claimConnectCode(first, "42", NOW)).toEqual({ name: "Ice" });
+        expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: true, name: "Ice" });
+        expect((await get(second)).chatId).toBeNull();
+        expect(await db.channelConnectCode.count()).toBe(0);
+    });
+
+    test("a code of a banned or deleted owner is not claimed", async () => {
+        const code = (await leagues.newConnectCode(league, owner, NOW))!;
+        for (const data of [{ isBanned: true }, { isBanned: false, isDeleted: true }]) {
+            await db.user.update({ where: { id: owner }, data });
+            expect(await leagues.claimConnectCode(code, "42", NOW)).toBeNull();
+        }
+        expect((await db.channelConnectCode.findFirstOrThrow()).telegramId).toBeNull();
     });
 
     test("a league of a banned or deleted owner is not served", async () => {

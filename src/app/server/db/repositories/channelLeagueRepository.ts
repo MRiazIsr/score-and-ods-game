@@ -112,13 +112,30 @@ export const channelLeagueRepository = {
         });
     },
 
-    /** Ties the code to the first Telegram account that brings it. */
-    async claimConnectCode(code: string, telegramId: string, now: Date): Promise<boolean> {
-        const { count } = await prisma.channelConnectCode.updateMany({
-            where: { codeHash: hash(code), expiresAt: { gt: now }, OR: [{ telegramId: null }, { telegramId }] },
-            data: { telegramId },
+    /**
+     * Ties the code to the first Telegram account that brings it, and gives the name of its league.
+     * The account's other codes are set aside (its id with "-"), so that the league named is the one bound.
+     */
+    async claimConnectCode(code: string, telegramId: string, now: Date): Promise<{ name: string } | null> {
+        const codeHash = hash(code);
+        const aside = `-${telegramId}`;
+        return prisma.$transaction(async (tx) => {
+            const { count } = await tx.channelConnectCode.updateMany({
+                where: {
+                    codeHash,
+                    expiresAt: { gt: now },
+                    OR: [{ telegramId: null }, { telegramId: { in: [telegramId, aside] } }],
+                    league: { owner: { isBanned: false, isDeleted: false } },
+                },
+                data: { telegramId },
+            });
+            if (!count) return null;
+            await tx.channelConnectCode.updateMany({ where: { telegramId, codeHash: { not: codeHash } }, data: { telegramId: aside } });
+            const { league } = await tx.channelConnectCode.findUniqueOrThrow({
+                where: { codeHash }, select: { league: { select: { name: true } } },
+            });
+            return league;
         });
-        return count === 1;
     },
 
     async bindChannel(telegramId: string, chat: { id: number; title: string; username: string | null }, now: Date):
@@ -138,7 +155,7 @@ export const channelLeagueRepository = {
                     data: { chatId: chat.id, chatTitle: chat.title, chatUsername: chat.username, activeFrom: now, resultsFrom: now },
                 });
                 // Or a second choice would bind an older league that this account had opened.
-                await tx.channelConnectCode.deleteMany({ where: { telegramId } });
+                await tx.channelConnectCode.deleteMany({ where: { telegramId: { in: [telegramId, `-${telegramId}`] } } });
                 return { ok: true as const, name };
             });
         } catch (e) {

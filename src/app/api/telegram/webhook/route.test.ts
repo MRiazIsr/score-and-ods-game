@@ -12,7 +12,7 @@ let sent: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
 let logged: ReturnType<typeof spyOn<Console, "error">>;
 beforeEach(() => {
     Object.assign(process.env, env);
-    claim = spyOn(channelLeagueRepository, "claimConnectCode").mockResolvedValue(false);
+    claim = spyOn(channelLeagueRepository, "claimConnectCode").mockResolvedValue(null);
     sent = spyOn(globalThis, "fetch").mockImplementation((async () => Response.json({ ok: true })) as unknown as typeof fetch);
     logged = spyOn(console, "error").mockImplementation(() => {});
 });
@@ -29,7 +29,7 @@ afterAll(() => {
 });
 
 const update = JSON.stringify({
-    update_id: 1,
+    update_id: 987654,
     message: { from: { id: 42, is_bot: false }, chat: { id: 42, type: "private" }, text: "/start abcdefghij" },
 });
 const post = (secret: string | null, body = update) => {
@@ -71,6 +71,7 @@ test("an exception is 200 and a log line without the update and the token", asyn
     expect(logged).toHaveBeenCalledTimes(1);
     const line = Bun.inspect(logged.mock.calls);
     expect(line).toContain("telegram.webhook");
+    expect(line).toContain("987654");
     expect(line).not.toContain("abcdefghij");
     expect(line).not.toContain("SECRET");
 });

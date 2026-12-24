@@ -40,7 +40,7 @@ describe.skipIf(!url)("channelPosting", async () => {
             return answer(chatId);
         },
         reply: async () => {},
-        canPost: async () => true,
+        canPost: async () => "yes",
     });
     const bot = botThat(() => ({ kind: "sent", messageId: messages.length }));
     const refusing = botThat(() => ({ kind: "refused", gone: false, description: "Too Many Requests" }));
