@@ -581,7 +581,7 @@
     "legal": {
         "terms": {
             "title": "Terms of use",
-            "updated": "Updated on December 23, 2026",
+            "updated": "Updated on December 24, 2026",
             "sections": [
                 {
                     "heading": "What this is",
@@ -595,7 +595,7 @@
                     "heading": "Your account",
                     "body": [
                         "One person, one account.",
-                        "All players see your username. It and the names of your leagues must not insult others or pretend to be another person.",
+                        "All players see your username. It, and the names and pictures of your leagues, must not insult others or pretend to be another person.",
                         "You are responsible for keeping your password safe."
                     ]
                 },
@@ -630,14 +630,14 @@
         },
         "privacy": {
             "title": "Privacy policy",
-            "updated": "Updated on December 23, 2026",
+            "updated": "Updated on December 24, 2026",
             "sections": [
                 {
                     "heading": "What we store",
                     "body": [
                         "Your email, for sign-in and password recovery.",
                         "Your username, your tag (if you set one earlier), picks, virtual bets and points.",
-                        "Private leagues: name, creator, members and the date of joining.",
+                        "Private leagues: name, avatar and banner, creator, members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
                         "Your password only as a hash: we never see the password itself.",
                         "The id of your Google account, if you sign in with Google.",
                         "The server error log can contain the email or username typed at sign-in."
@@ -647,7 +647,7 @@
                     "heading": "What other players see",
                     "body": [
                         "Your username, tag and points on the leaderboard, and your profit in the table of virtual bets.",
-                        "Members of a private league see each other in its table. Everyone with the invite link sees the name of the league, its creator’s username and the number of members.",
+                        "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
                     ]
@@ -666,7 +666,7 @@
                         "Google, if you sign in with Google.",
                         "Resend sends the password recovery emails and receives your email for that.",
                         "Cloudflare carries the traffic of the site.",
-                        "Hetzner hosts the server with the database."
+                        "Hetzner hosts the server with the database and the pictures of private leagues."
                     ]
                 },
                 {
@@ -711,6 +711,16 @@
         "shareText": "Join the prediction league “{name}”",
         "manage": "Manage the league",
         "membership": "Membership",
+        "pictures": "Pictures",
+        "picturesHint": "JPG, PNG or WebP up to 5 MB, cut around the center. Everyone with the invite link can see them.",
+        "avatar": "Avatar",
+        "banner": "Banner",
+        "pictureUpload": "Upload",
+        "pictureReplace": "Replace",
+        "pictureRemove": "Remove",
+        "pictureSaving": "Saving…",
+        "pictureSaved": "Saved.",
+        "pictureRemoved": "Removed.",
         "cancel": "Cancel",
         "remove": "Remove",
         "removeName": "Remove {name}",
@@ -729,7 +739,10 @@
             "full": "This league already has 100 members, so it is full.",
             "notFound": "This link no longer works. Ask for a new one.",
             "notAllowed": "That did not work: the league has changed or you are not allowed to do this. Refresh the page.",
-            "failed": "That did not work. Please try again."
+            "failed": "That did not work. Please try again.",
+            "pictureSize": "The file is larger than 5 MB",
+            "pictureType": "This file does not work. Choose a JPG, PNG or WebP picture.",
+            "tooManyPictures": "Too many uploads. Try again in an hour."
         },
         "invite": {
             "eyebrow": "Invitation",

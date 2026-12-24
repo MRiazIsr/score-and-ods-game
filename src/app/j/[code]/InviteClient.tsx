@@ -16,7 +16,7 @@ interface InviteClientProps {
     loginHref: string;
     signupHref: string;
     /** null when the link does not work (any more). */
-    league: { name: string; tournaments: TournamentCode[]; owner: string; members: number } | null;
+    league: { name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; owner: string; members: number } | null;
 }
 
 export default function InviteClient({ code, signedIn, loginHref, signupHref, league }: InviteClientProps) {
@@ -47,6 +47,8 @@ export default function InviteClient({ code, signedIn, loginHref, signupHref, le
                     name={league.name}
                     text={`${tl("members", { count: league.members })} · ${t("owner", { name: league.owner })}`}
                     tournaments={league.tournaments}
+                    avatar={league.avatar}
+                    banner={league.banner}
                 />
             </div>
             <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginBottom: 18 }}>{t("text")}</p>

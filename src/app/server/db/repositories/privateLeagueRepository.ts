@@ -1,5 +1,6 @@
 import { randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
+import type { PictureKind } from "@/app/lib/leaguePictures";
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prisma } from "../client";
 
@@ -24,6 +25,13 @@ export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "
 /** One lock per player, so that parallel requests cannot pass the limit together. */
 const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
     tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+
+/** The league if it is the player's, locked, so that two changes at once cannot mix. */
+async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
+    const [own] = await tx.$queryRaw<{ avatar_key: string | null; banner_key: string | null }[]>`
+        SELECT "avatar_key", "banner_key" FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
+    return own;
+}
 
 export const privateLeagueRepository = {
     /** The new league with its owner as the first member, or null when the player is in too many. */
@@ -101,18 +109,35 @@ export const privateLeagueRepository = {
         return count === 1;
     },
 
-    async delete(id: string, ownerId: string): Promise<boolean> {
-        return (await prisma.privateLeague.deleteMany({ where: { id, ownerId } })).count === 1;
+    /** Names of the pictures to remove, or null when the league is not the player's. */
+    async delete(id: string, ownerId: string): Promise<string[] | null> {
+        return prisma.$transaction(async (tx) => {
+            const own = await lockOwn(tx, id, ownerId);
+            if (!own) return null;
+            await tx.privateLeague.delete({ where: { id } });
+            return [own.avatar_key, own.banner_key].filter((key) => key !== null);
+        });
+    },
+
+    async isOwner(id: string, userId: string): Promise<boolean> {
+        return (await prisma.privateLeague.count({ where: { id, ownerId: userId } })) === 1;
+    },
+
+    /** Returns the name of the picture it had, or null when the league is not the player's. */
+    async setPicture(id: string, ownerId: string, kind: PictureKind, key: string | null): Promise<{ replaced: string | null } | null> {
+        return prisma.$transaction(async (tx) => {
+            const own = await lockOwn(tx, id, ownerId);
+            if (!own) return null;
+            await tx.privateLeague.update({ where: { id }, data: kind === "avatar" ? { avatarKey: key } : { bannerKey: key } });
+            return { replaced: kind === "avatar" ? own.avatar_key : own.banner_key };
+        });
     },
 
     /** Points come from the predictions, so nothing is lost when a tournament goes away. */
     async setTournaments(id: string, ownerId: string, codes: TournamentCode[]): Promise<boolean> {
         if (codes.length === 0) return false;
         return prisma.$transaction(async (tx) => {
-            // Locks the league, so that two changes at once cannot mix.
-            const [own] = await tx.$queryRaw<{ id: string }[]>`
-                SELECT "id" FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
-            if (!own) return false;
+            if (!(await lockOwn(tx, id, ownerId))) return false;
             await tx.privateLeagueTournament.deleteMany({ where: { leagueId: id } });
             await tx.privateLeagueTournament.createMany({ data: codes.map((code) => ({ leagueId: id, code })) });
             return true;
