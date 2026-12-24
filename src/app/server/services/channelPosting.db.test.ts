@@ -1,0 +1,350 @@
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { type ChannelGameMode, type Prisma, PrismaClient } from "@prisma/client";
+import type { BotApi, SendResult } from "@/app/server/telegram/botApi";
+
+// Needs a migrated, disposable database, like betRepository.db.test.ts.
+const url = process.env.TEST_DATABASE_URL;
+if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATABASE_URL must point to a *_test database");
+
+describe.skipIf(!url)("channelPosting", async () => {
+    if (!url) return;
+    process.env.DATABASE_URL = url;
+    Object.assign(process.env, {
+        TELEGRAM_BOT_TOKEN: "1:x", TELEGRAM_BOT_USERNAME: "my_bot", TELEGRAM_APP_NAME: "play", TELEGRAM_WEBHOOK_SECRET: "s",
+    });
+    const db = new PrismaClient({ datasourceUrl: url });
+    const { runDuePosts, postNow, plannedPosts } = await import("./channelPosting");
+    const { channelLeagueRepository: leagues } = await import("../db/repositories/channelLeagueRepository");
+    const { channelTableRepository: tables } = await import("../db/repositories/channelTableRepository");
+
+    const HOUR = 3_600_000;
+    const SEASON = 20262027;
+    /** Moscow time, the zone of the leagues: "24 12:00" is 24 December. */
+    const msk = (at: string) => new Date(`2026-12-${at.replace(" ", "T")}:00+03:00`);
+    const none = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0 };
+
+    let owner: string;
+    let messages: { chatId: number; html: string; button: { text: string; url: string } }[];
+    let logged: ReturnType<typeof spyOn<Console, "error">>;
+
+    /** Records the messages. Takes a moment, so that parallel runs overlap. */
+    const botThat = (answer: (chatId: number) => SendResult): BotApi => ({
+        botId: 1,
+        async sendPost(chatId, html, button) {
+            messages.push({ chatId, html, button });
+            await Bun.sleep(20);
+            return answer(chatId);
+        },
+        reply: async () => {},
+        canPost: async () => true,
+    });
+    const bot = botThat(() => ({ kind: "sent", messageId: messages.length }));
+    const refusing = botThat(() => ({ kind: "refused", gone: false, description: "Too Many Requests" }));
+    const silent = botThat(() => ({ kind: "unknown" }));
+
+    const wipe = async () => {
+        await db.nhlGame.deleteMany();
+        await db.nhlTeam.deleteMany();
+        await db.user.deleteMany(); // first: bet slips of other suites hold matches
+        await db.match.deleteMany();
+        await db.competition.deleteMany();
+        await db.team.deleteMany();
+    };
+    const addLeague = (data: Partial<Prisma.ChannelLeagueUncheckedCreateInput> = {}) =>
+        db.channelLeague.create({
+            data: {
+                ownerId: owner, code: "first", name: "Ice", mode: "ALL" as ChannelGameMode, timeZone: "Europe/Moscow",
+                gamesTime: "12:00", resultsTime: "09:00", chatId: -1001, activeFrom: msk("20 00:00"), ...data,
+            },
+        });
+    const addGame = (id: number, startsAt: Date, status: "TIMED" | "FINISHED" | "POSTPONED" = "TIMED") =>
+        db.nhlGame.create({
+            data: { id, season: SEASON, gameType: 2, week: 13, gameDate: startsAt, startsAt, status, homeTeamId: 1, awayTeamId: 2, syncedAt: startsAt },
+        });
+    const finish = (id: number, home = 3, away = 2) =>
+        db.nhlGame.update({
+            where: { id },
+            data: { status: "FINISHED", homeScore: home, awayScore: away, homeScoreReg: home, awayScoreReg: away, lastPeriod: "REG" },
+        });
+    const get = (id: string) => db.channelLeague.findUniqueOrThrow({ where: { id } });
+    const posts = async () =>
+        (await db.channelPost.findMany({ orderBy: [{ day: "asc" }, { kind: "asc" }] }))
+            .map((p) => [p.kind, p.day.toISOString().slice(8, 10), p.messageId, p.sentAt !== null]);
+    const games = async () =>
+        (await db.channelLeagueGame.findMany({ orderBy: { gameId: "asc" } }))
+            .map((g) => [g.gameId, g.selected, g.day?.toISOString().slice(8, 10) ?? null, g.postedStart]);
+
+    beforeEach(async () => {
+        await wipe();
+        messages = [];
+        logged = spyOn(console, "error").mockImplementation(() => {});
+        owner = (await db.user.create({ data: { username: "owner" } })).id;
+        await db.nhlTeam.createMany({
+            data: [[1, "BOS"], [2, "NYI"]].map(([id, abbrev]) => ({ id: Number(id), name: "T", shortName: "T", abbrev: String(abbrev), logoUrl: "x.svg" })),
+        });
+    });
+    afterEach(() => logged.mockRestore());
+    afterAll(async () => {
+        await wipe();
+        await db.$disconnect();
+    });
+
+    test("posts once a day, however often it runs", async () => {
+        await addLeague();
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("25 13:00")); // after the next post
+        expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, sent: 1 });
+        for (const at of ["24 12:08", "25 02:00", "25 11:59"]) expect(await runDuePosts(bot, msk(at))).toEqual({ ...none, nothing: 1 });
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toMatchObject({ chatId: -1001, button: { text: "Сделать прогноз", url: "https://t.me/my_bot/play?startapp=first" } });
+        expect(messages[0].html).toContain("игры 25 декабря");
+        expect(messages[0].html.match(/Бостон/g)).toHaveLength(1);
+        expect(await posts()).toEqual([["GAMES", "24", 1, true]]);
+        expect(await games()).toEqual([[1, false, "24", msk("25 03:00")]]);
+        expect(await runDuePosts(bot, msk("25 12:00"))).toMatchObject({ sent: 1 });
+    });
+
+    test("two runs at the same time send one post", async () => {
+        await addLeague();
+        await addGame(1, msk("25 03:00"));
+        const runs = await Promise.all(Array.from({ length: 4 }, () => runDuePosts(bot, msk("24 12:03"))));
+        expect(messages).toHaveLength(1);
+        expect(runs.reduce((sum, r) => sum + r.sent, 0)).toBe(1);
+        await finish(1);
+        await Promise.all(Array.from({ length: 4 }, () => runDuePosts(bot, msk("25 09:00"))));
+        expect(messages).toHaveLength(2);
+        expect(logged).not.toHaveBeenCalled();
+    });
+
+    test("post now and a scheduled run at the same time send one message", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("25 03:00"));
+        const [now, run] = await Promise.all([postNow(league, bot, msk("24 12:00")), runDuePosts(bot, msk("24 12:00"))]);
+        expect(messages).toHaveLength(1);
+        expect([now === "sent", run.sent === 1].filter(Boolean)).toHaveLength(1);
+        expect(await posts()).toEqual([["GAMES", "24", 1, true]]);
+    });
+
+    test("a game goes into one post only when two slots claim it at once", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("25 03:00"));
+        // The same game is in the slot of the 24th with one time and of the 25th with the other.
+        const outcomes = await Promise.all([
+            postNow(league, bot, msk("24 12:00")),
+            postNow({ ...league, gamesTime: "02:00" }, bot, msk("25 02:30")),
+        ]);
+        expect(outcomes.sort()).toEqual(["nothing", "sent"]);
+        expect(messages).toHaveLength(1);
+        expect(await posts()).toHaveLength(1);
+    });
+
+    test("a refusal is tried again, a timeout is not", async () => {
+        await addLeague();
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("25 04:00"));
+        await db.channelLeagueGame.create({ data: { leagueId: (await db.channelLeague.findFirstOrThrow()).id, gameId: 2, selected: true } });
+        expect(await runDuePosts(refusing, msk("24 12:00"))).toEqual({ ...none, refused: 1 });
+        expect(await posts()).toEqual([]);
+        expect(await games()).toEqual([[2, true, null, null]]);
+        expect((await db.channelLeague.findFirstOrThrow()).chatId).toBe(BigInt(-1001));
+
+        expect(await runDuePosts(silent, msk("24 12:05"))).toEqual({ ...none, unknown: 1 });
+        expect(await posts()).toEqual([["GAMES", "24", null, false]]);
+        expect(await games()).toEqual([[1, false, "24", msk("25 03:00")], [2, true, "24", msk("25 04:00")]]);
+        expect(await runDuePosts(bot, msk("24 12:10"))).toEqual({ ...none, nothing: 1 });
+        expect(messages).toHaveLength(2);
+
+        // The post may have arrived, so its results are posted.
+        await finish(1);
+        await finish(2);
+        expect(await runDuePosts(refusing, msk("25 09:00"))).toEqual({ ...none, refused: 1 });
+        expect(await posts()).toHaveLength(1);
+        expect((await games()).map((g) => g[2])).toEqual(["24", "24"]);
+        expect(await runDuePosts(silent, msk("25 09:05"))).toEqual({ ...none, unknown: 1 });
+        expect(await runDuePosts(bot, msk("25 09:10"))).toEqual({ ...none, nothing: 1 });
+    });
+
+    test("a channel that is gone disconnects the league, and others are still served", async () => {
+        const gone = await addLeague();
+        const second = await addLeague({ code: "second", chatId: -1002 });
+        await addLeague({ code: "third", chatId: -1003, timeZone: "No/Such" });
+        await addLeague({ code: "fourth", chatId: -1004 });
+        await addGame(1, msk("25 03:00"));
+        const answers = botThat((chatId) =>
+            chatId === -1001 ? { kind: "refused", gone: true, description: "Forbidden" } : { kind: "sent", messageId: 5 });
+        expect(await runDuePosts(answers, msk("24 12:00"))).toEqual({ ...none, sent: 2, refused: 1 });
+        expect((await get(gone.id)).chatId).toBeNull();
+        expect((await get(second.id)).chatId).toBe(BigInt(-1002));
+        expect(messages.map((m) => m.chatId)).toEqual([-1001, -1002, -1004]);
+        expect(await postNow(await get(gone.id), bot, msk("24 12:05"))).toBe("refused");
+        expect(await plannedPosts(await get(gone.id), msk("24 12:05"))).toEqual({ scheduled: null, now: null });
+        expect(messages).toHaveLength(3);
+    });
+
+    test("nothing is posted for a time that passed before connecting", async () => {
+        const league = await addLeague({ activeFrom: msk("24 15:00") });
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("26 03:00"));
+        expect(await runDuePosts(bot, msk("24 15:05"))).toEqual({ ...none, nothing: 1 });
+        const plan = await plannedPosts(league, msk("24 15:05"));
+        expect(plan.scheduled).toMatchObject({ at: msk("25 12:00"), games: [{ id: 2 }] });
+        expect(plan.now).toMatchObject({ day: "2026-12-24", games: [{ id: 1 }] });
+        expect(await runDuePosts(bot, msk("25 12:00"))).toEqual({ ...none, sent: 1 });
+        expect((await games()).map((g) => g[0])).toEqual([2]);
+    });
+
+    test("a changed time does not post by surprise", async () => {
+        const settings = { name: "Ice", mode: "ALL" as const, timeZone: "Europe/Moscow", gamesTime: "18:00", resultsTime: "09:00" };
+        const league = await addLeague(settings);
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("26 03:00"));
+        await leagues.saveSettings(league.id, owner, { ...settings, gamesTime: "12:00" }, msk("24 15:00"));
+        expect(await runDuePosts(bot, msk("24 15:00"))).toEqual({ ...none, nothing: 1 });
+        expect(await runDuePosts(bot, msk("24 18:00"))).toEqual({ ...none, nothing: 1 });
+        expect(await runDuePosts(bot, msk("25 12:00"))).toEqual({ ...none, sent: 1 });
+        expect(messages).toHaveLength(1);
+    });
+
+    test("post now replaces the scheduled post of that day", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("27 03:00")); // in the slot of the 26th
+        expect(await plannedPosts(league, msk("24 14:00"))).toMatchObject({
+            scheduled: { at: msk("26 12:00"), games: [{ id: 1 }] }, now: { day: "2026-12-26", games: [{ id: 1 }] },
+        });
+        expect(await postNow(league, bot, msk("24 14:00"))).toBe("sent");
+        expect(await posts()).toEqual([["GAMES", "26", 1, true]]);
+        await addGame(2, msk("27 04:00"));
+        expect(await runDuePosts(bot, msk("26 12:00"))).toEqual({ ...none, nothing: 1 });
+        expect(await postNow(league, bot, msk("26 12:00"))).toBe("nothing");
+        expect(await plannedPosts(league, msk("26 12:00"))).toEqual({ scheduled: null, now: null });
+        expect(messages).toHaveLength(1);
+        // Results wait for the games, not for the day the post was sent.
+        await finish(1);
+        expect(await runDuePosts(bot, msk("27 09:00"))).toEqual({ ...none, sent: 1 });
+    });
+
+    test("post now looks 7 days ahead", async () => {
+        const league = await addLeague();
+        await addGame(1, new Date(msk("24 12:00").getTime() + 8 * 24 * HOUR));
+        expect(await postNow(league, bot, msk("24 12:00"))).toBe("nothing");
+        await addGame(2, new Date(msk("24 12:00").getTime() + 8 * 24 * HOUR - 60_000));
+        expect(await postNow(league, bot, msk("24 12:00"))).toBe("sent");
+        expect(await games()).toHaveLength(1);
+    });
+
+    test("selected games only; nothing ticked → nothing", async () => {
+        const league = await addLeague({ mode: "SELECTED" });
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("25 04:00"));
+        expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, nothing: 1 });
+        await leagues.selectGames(league.id, owner, [2]);
+        expect(await runDuePosts(bot, msk("24 12:05"))).toEqual({ ...none, sent: 1 });
+        expect(await games()).toEqual([[2, true, "24", msk("25 04:00")]]);
+    });
+
+    test("a tick that vanishes between reading and claiming does not lose the game", async () => {
+        const league = await addLeague({ mode: "SELECTED" });
+        await addGame(1, msk("25 03:00"));
+        await leagues.selectGames(league.id, owner, [1]);
+        let run!: Promise<unknown>;
+        await db.$transaction(async (tx) => {
+            await tx.channelLeagueGame.deleteMany();
+            run = runDuePosts(bot, msk("24 12:00"));
+            // It has read the tick and waits for this transaction with its claim.
+            while (!(await db.$queryRaw<unknown[]>`
+                SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`).length) await Bun.sleep(10);
+        });
+        expect(await run).toEqual({ ...none, sent: 1 });
+        expect(messages[0].html.match(/Бостон/g)).toHaveLength(1);
+        expect(await games()).toEqual([[1, false, "24", msk("25 03:00")]]);
+    });
+
+    test("a started or already posted game is not posted", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("24 12:03"));
+        await addGame(2, msk("25 03:00"), "POSTPONED");
+        await addGame(3, msk("25 04:00"));
+        await db.channelLeagueGame.create({ data: { leagueId: league.id, gameId: 3, selected: false, day: new Date("2026-12-23"), postedStart: msk("24 11:00") } });
+        expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, nothing: 1 });
+        expect(await posts()).toEqual([]);
+        await addGame(4, msk("25 05:00"));
+        expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, sent: 1 });
+        expect((await games()).map((g) => [g[0], g[2]])).toEqual([[3, "23"], [4, "24"]]);
+    });
+
+    test("a game at the very time of a post is not promised for it", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("25 12:00"));
+        expect((await plannedPosts(league, msk("24 12:00"))).scheduled).toBeNull();
+        expect(await runDuePosts(bot, msk("25 12:00"))).toEqual({ ...none, nothing: 1 });
+    });
+
+    test("results wait for the last game, at most 6 hours", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("25 06:00"));
+        await runDuePosts(bot, msk("24 12:00"));
+        const ann = (await db.user.create({ data: { username: "ann" } })).id;
+        const bob = (await db.user.create({ data: { username: "bob" } })).id;
+        await tables.join(league.id, ann, "@ann");
+        await tables.join(league.id, bob, "@bob");
+        await db.nhlPrediction.create({ data: { userId: ann, gameId: 1, homeScore: 3, awayScore: 2, pointsAwarded: 3, pointsRule: "exact" } });
+        await finish(1);
+        for (const at of ["25 08:59", "25 09:00", "25 11:59"]) expect(await runDuePosts(bot, msk(at))).toEqual({ ...none, nothing: 1 });
+        expect(await runDuePosts(bot, msk("25 15:00"))).toEqual({ ...none, sent: 1 });
+        const { html, button } = messages[1];
+        expect(button).toEqual({ text: "Вся таблица", url: "https://t.me/my_bot/play?startapp=first" });
+        expect(html).toContain("<b>3:2</b>");
+        expect(html).toContain("ещё не закончен");
+        expect(html).toContain("Лучшие: @ann +3\n");
+        expect(html).toContain("1. @ann 3\n2. @bob 0");
+        expect(html).toContain("Играют: 2");
+        expect(await runDuePosts(bot, msk("25 15:05"))).toEqual({ ...none, nothing: 1 });
+        expect(await posts()).toEqual([["GAMES", "24", 1, true], ["RESULTS", "24", 2, true]]);
+    });
+
+    test("results go before the games when both are due", async () => {
+        await addLeague({ resultsTime: "12:00" });
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("26 03:00"));
+        await runDuePosts(bot, msk("24 12:00"));
+        await db.nhlGame.update({
+            where: { id: 1 },
+            data: { status: "FINISHED", homeScore: 4, awayScore: 3, homeScoreReg: 3, awayScoreReg: 3, lastPeriod: "OT" },
+        });
+        expect(await runDuePosts(bot, msk("25 12:00"))).toEqual({ ...none, sent: 2 });
+        expect(messages[1].html).toContain("<b>3:3</b> (4:3 ОТ)");
+        expect(messages[2].html).toContain("игры 26 декабря");
+    });
+
+    test("a game moved by a month does not hold back the results", async () => {
+        await addLeague();
+        await addGame(1, msk("25 03:00"));
+        await addGame(2, msk("25 04:00"));
+        await runDuePosts(bot, msk("24 12:00"));
+        await finish(1);
+        await db.nhlGame.update({ where: { id: 2 }, data: { startsAt: new Date(msk("25 04:00").getTime() + 30 * 24 * HOUR) } });
+        expect(await runDuePosts(bot, msk("25 09:00"))).toEqual({ ...none, sent: 1 });
+        expect(messages[1].html).toContain("итоги 25 декабря</b>");
+        expect(messages[1].html).toContain("перенесён");
+    });
+
+    test("old results are not posted after connecting again", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("25 03:00"));
+        await runDuePosts(bot, msk("24 12:00"));
+        await finish(1);
+        await db.channelLeague.update({ where: { id: league.id }, data: { activeFrom: msk("27 15:00") } });
+        expect(await runDuePosts(bot, msk("27 15:00"))).toEqual({ ...none, nothing: 1 });
+        expect(messages).toHaveLength(1);
+        expect(await runDuePosts(bot, msk("27 09:00"))).toEqual({ ...none, sent: 1 }); // 48 hours are still fine
+    });
+
+    test("nothing finished at all → no results post", async () => {
+        await addLeague();
+        await addGame(1, msk("25 03:00"));
+        await runDuePosts(bot, msk("24 12:00"));
+        for (const at of ["25 09:00", "25 15:00", "26 09:00"]) expect(await runDuePosts(bot, msk(at))).toEqual({ ...none, nothing: 1 });
+        expect(messages).toHaveLength(1);
+    });
+});

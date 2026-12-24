@@ -104,6 +104,14 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
     });
 
+    test("a league of a banned or deleted owner is not served", async () => {
+        await connect();
+        for (const data of [{ isBanned: true }, { isBanned: false, isDeleted: true }]) {
+            await db.user.update({ where: { id: owner }, data });
+            expect(await leagues.connected()).toEqual([]);
+        }
+    });
+
     test("a channel of another league is refused", async () => {
         await connect();
         const second = await addLeague();

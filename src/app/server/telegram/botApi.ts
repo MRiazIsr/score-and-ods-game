@@ -1,0 +1,71 @@
+import { logError } from "@/app/lib/errors";
+
+export type SendResult = { kind: "sent"; messageId: number } | { kind: "refused"; gone: boolean; description: string } | { kind: "unknown" };
+
+export interface BotApi {
+    sendPost(chatId: number, html: string, button: { text: string; url: string }): Promise<SendResult>;
+    /** An answer in the private chat. Failures are logged, not thrown. */
+    reply(chatId: number, text: string, keyboard?: unknown): Promise<void>;
+    /** Whether this account may post in the channel: its creator, or an administrator with can_post_messages. */
+    canPost(chatId: number, userId: number): Promise<boolean>;
+    /** The part of the token before ":". */
+    botId: number;
+}
+
+/** Status 0: no answer, and the description is the code of the failure. */
+interface Answer { status: number; result?: Record<string, unknown>; description: string }
+
+const TIMEOUT_MS = 15_000;
+/** The connection was never opened, so nothing was sent. */
+const NOT_CONNECTED = ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"];
+
+/** Only the code: the error itself can hold the URL, and with it the token. */
+function failureCode(e: unknown): string {
+    const error = e as { code?: unknown; cause?: { code?: unknown } } | null;
+    // Node has it in the cause, Bun in the error.
+    return String(error?.cause?.code ?? error?.code ?? "no answer");
+}
+
+export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi {
+    const call = async (method: string, params: object): Promise<Answer> => {
+        try {
+            const res = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(params),
+                signal: AbortSignal.timeout(TIMEOUT_MS),
+            });
+            const body = await res.json().catch(() => null);
+            return { status: res.status, result: body?.result, description: body?.description ?? `HTTP ${res.status}` };
+        } catch (e) {
+            return { status: 0, description: failureCode(e) };
+        }
+    };
+
+    return {
+        botId: Number(token.split(":")[0]),
+
+        async sendPost(chatId, html, button) {
+            const { status, result, description } = await call("sendMessage", {
+                chat_id: chatId, text: html, parse_mode: "HTML", link_preview_options: { is_disabled: true },
+                reply_markup: { inline_keyboard: [[button]] },
+            });
+            if (status === 200 && typeof result?.message_id === "number") return { kind: "sent", messageId: result.message_id };
+            if ([400, 403, 429].includes(status) || (status === 0 && NOT_CONNECTED.includes(description))) {
+                return { kind: "refused", gone: status === 403 || /chat not found/i.test(description), description };
+            }
+            return { kind: "unknown" };
+        },
+
+        async reply(chatId, text, keyboard) {
+            const { status, description } = await call("sendMessage", { chat_id: chatId, text, reply_markup: keyboard });
+            if (status !== 200) logError("telegram.reply", description, { status });
+        },
+
+        async canPost(chatId, userId) {
+            const { status, result, description } = await call("getChatMember", { chat_id: chatId, user_id: userId });
+            if (status !== 200) logError("telegram.canPost", description, { status });
+            return result?.status === "creator" || (result?.status === "administrator" && result.can_post_messages === true);
+        },
+    };
+}

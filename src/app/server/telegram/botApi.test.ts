@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { createBotApi } from "./botApi";
+import { leagueLink, telegramConfig } from "./config";
+
+const TOKEN = "123456:SECRET";
+const button = { text: "Go", url: "https://t.me/bot/app?startapp=abc" };
+
+let requests: { url: string; init: RequestInit }[];
+let logged: ReturnType<typeof spyOn<Console, "error">>;
+beforeEach(() => {
+    requests = [];
+    logged = spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+    expect(Bun.inspect(logged.mock.calls)).not.toContain("SECRET");
+    logged.mockRestore();
+});
+
+const botWith = (answer: () => Response) =>
+    createBotApi(TOKEN, (async (url: string, init: RequestInit) => {
+        requests.push({ url, init });
+        return answer();
+    }) as unknown as typeof fetch);
+const answering = (status: number, body: unknown) => botWith(() => Response.json(body, { status }));
+const failing = (error: unknown) => botWith(() => { throw error; });
+const refusal = (status: number, description: string) => answering(status, { ok: false, error_code: status, description });
+const send = (bot: ReturnType<typeof createBotApi>) => bot.sendPost(-1001, "<b>hi</b>", button);
+
+test("a post is sent as HTML with one link button and no preview", async () => {
+    expect(await send(answering(200, { ok: true, result: { message_id: 7 } }))).toEqual({ kind: "sent", messageId: 7 });
+    const [{ url, init }] = requests;
+    expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
+    expect(init.method).toBe("POST");
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(JSON.parse(init.body as string)).toEqual({
+        chat_id: -1001, text: "<b>hi</b>", parse_mode: "HTML", link_preview_options: { is_disabled: true },
+        reply_markup: { inline_keyboard: [[button]] },
+    });
+});
+
+test("400, 403 and 429 are refusals; the channel is gone on 403 and on 'chat not found'", async () => {
+    const cases: [number, string, boolean][] = [
+        [400, "Bad Request: not enough rights", false], [400, "Bad Request: chat not found", true],
+        [403, "Forbidden: bot was kicked", true], [429, "Too Many Requests: retry after 5", false],
+    ];
+    for (const [status, description, gone] of cases) {
+        expect(await send(refusal(status, description))).toEqual({ kind: "refused", gone, description });
+    }
+    expect(await send(botWith(() => new Response("<html>", { status: 403 })))).toEqual({ kind: "refused", gone: true, description: "HTTP 403" });
+});
+
+test("a connection that was never opened is a refusal, in Node and in Bun", async () => {
+    for (const code of ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"]) {
+        const inBun = Object.assign(new Error(`bot${TOKEN}`), { code, path: `https://api.telegram.org/bot${TOKEN}` });
+        const inNode = new TypeError(`fetch failed bot${TOKEN}`, { cause: inBun });
+        for (const error of [inBun, inNode]) expect(await send(failing(error))).toEqual({ kind: "refused", gone: false, description: code });
+    }
+});
+
+test("a timeout, a broken connection, 5xx and an unreadable answer are unknown", async () => {
+    const broken = new TypeError("fetch failed", { cause: Object.assign(new Error(), { code: "ECONNRESET" }) });
+    for (const error of [new DOMException("timed out", "TimeoutError"), broken, null]) {
+        expect(await send(failing(error))).toEqual({ kind: "unknown" });
+    }
+    for (const status of [500, 502]) expect(await send(refusal(status, "chat not found"))).toEqual({ kind: "unknown" });
+    expect(await send(botWith(() => new Response("<html>")))).toEqual({ kind: "unknown" });
+    for (const body of [null, {}, { ok: true, result: true }]) expect(await send(answering(200, body))).toEqual({ kind: "unknown" });
+});
+
+test("a private answer is plain text, and its failure is logged without the token", async () => {
+    const keyboard = { remove_keyboard: true };
+    await answering(200, { ok: true, result: { message_id: 1 } }).reply(5, "a < b", keyboard);
+    expect(JSON.parse(requests[0].init.body as string)).toEqual({ chat_id: 5, text: "a < b", reply_markup: keyboard });
+    expect(logged).not.toHaveBeenCalled();
+    await refusal(403, "Forbidden: bot was blocked").reply(5, "x");
+    await failing(new Error(`bot${TOKEN}`)).reply(5, "x");
+    expect(logged).toHaveBeenCalledTimes(2);
+    expect(Bun.inspect(logged.mock.calls[0])).toContain("bot was blocked");
+});
+
+test("the creator and administrators with the right to post may post", async () => {
+    const member = (result: object) => answering(200, { ok: true, result }).canPost(-1001, 42);
+    expect(await member({ status: "creator" })).toBe(true);
+    expect(JSON.parse(requests[0].init.body as string)).toEqual({ chat_id: -1001, user_id: 42 });
+    expect(requests[0].url).toEndWith("/getChatMember");
+    expect(await member({ status: "administrator", can_post_messages: true })).toBe(true);
+    expect(await member({ status: "administrator" })).toBe(false);
+    expect(await member({ status: "member", can_post_messages: true })).toBe(false);
+    expect(logged).not.toHaveBeenCalled();
+    expect(await refusal(400, "Bad Request: user not found").canPost(-1001, 42)).toBe(false);
+    expect(await failing(new Error(`bot${TOKEN}`)).canPost(-1001, 42)).toBe(false);
+    expect(logged).toHaveBeenCalledTimes(2);
+});
+
+test("the bot id is the first part of the token", () => {
+    expect(answering(200, {}).botId).toBe(123456);
+});
+
+test("the feature is off until all four variables are set", () => {
+    const env = process.env as Record<string, string | undefined>;
+    const values = { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_BOT_USERNAME: "my_bot", TELEGRAM_APP_NAME: "play", TELEGRAM_WEBHOOK_SECRET: "hook" };
+    const saved = Object.keys(values).map((key) => [key, env[key]] as const);
+    try {
+        Object.assign(env, values);
+        const config = telegramConfig()!;
+        expect(config).toEqual({ token: TOKEN, username: "my_bot", app: "play", webhookSecret: "hook" });
+        expect(leagueLink(config, "abc")).toBe("https://t.me/my_bot/play?startapp=abc");
+        for (const key of Object.keys(values)) {
+            Object.assign(env, values, { [key]: "" });
+            expect(telegramConfig()).toBeNull();
+        }
+    } finally {
+        for (const [key, value] of saved) {
+            if (value === undefined) delete env[key];
+            else env[key] = value;
+        }
+    }
+});

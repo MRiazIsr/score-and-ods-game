@@ -17,7 +17,7 @@ const settingsData = ({ name, mode, timeZone, gamesTime, resultsTime }: ChannelS
     ({ name, mode, timeZone, gamesTime, resultsTime });
 
 /** One lock per player, so that parallel requests cannot pass the limit together. */
-const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
+export const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
     tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
 
 export const channelLeagueRepository = {
@@ -42,8 +42,12 @@ export const channelLeagueRepository = {
         return prisma.channelLeague.findUnique({ where: { code } });
     },
 
+    /** Those to post for. A banned or deleted owner must not keep publishing through the bot. */
     async connected(): Promise<ChannelLeague[]> {
-        return prisma.channelLeague.findMany({ where: { chatId: { not: null } }, orderBy: { createdAt: "asc" } });
+        return prisma.channelLeague.findMany({
+            where: { chatId: { not: null }, owner: { isBanned: false, isDeleted: false } },
+            orderBy: { createdAt: "asc" },
+        });
     },
 
     async saveSettings(id: string, ownerId: string, s: ChannelSettings, now: Date): Promise<boolean> {
