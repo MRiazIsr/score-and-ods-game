@@ -5,12 +5,18 @@ import { useActionState, useRef, useState } from "react";
 import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useTranslations } from "next-intl";
 import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 import { Button } from "@/app/client/components/ui/Button";
+
+/** Shown at once after a click on a page that is not preloaded yet. Not a loading.tsx: on a first visit React holds the page back for 300 ms once that is on screen. */
+function PendingBar() {
+    const { pending } = useLinkStatus();
+    return pending && <span aria-hidden className="absolute inset-x-0 bottom-0 animate-pulse" style={{ height: 2, background: "var(--brand)" }} />;
+}
 
 function useNavItems() {
     const t = useTranslations("nav");
@@ -71,8 +77,9 @@ export default function Header() {
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    prefetch
                                     aria-current={active ? "page" : undefined}
-                                    className="whitespace-nowrap px-2 py-[7px] lg:px-2.5"
+                                    className="relative whitespace-nowrap px-2 py-[7px] lg:px-2.5"
                                     style={{
                                         background: active ? "var(--brand-soft)" : "transparent",
                                         color: active ? "var(--brand)" : "var(--ink2)",
@@ -83,6 +90,7 @@ export default function Header() {
                                     }}
                                 >
                                     {item.label}
+                                    <PendingBar />
                                 </Link>
                             );
                         })}
@@ -197,9 +205,10 @@ export default function Header() {
                     <Link
                         key={href}
                         href={href}
+                        prefetch
                         onClick={() => setMenuOpen(false)}
                         aria-current={active ? "page" : undefined}
-                        className="focus-inset flex flex-col items-center justify-center gap-1"
+                        className="focus-inset relative flex flex-col items-center justify-center gap-1"
                         style={{
                             fontSize: 12,
                             fontWeight: active ? 700 : 500,
@@ -209,6 +218,7 @@ export default function Header() {
                     >
                         <Icon size={22} strokeWidth={active ? 2.4 : 1.8} aria-hidden />
                         {short}
+                        <PendingBar />
                     </Link>
                 );
             })}

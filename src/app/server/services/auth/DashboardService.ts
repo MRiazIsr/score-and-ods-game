@@ -34,17 +34,15 @@ export class DashboardService {
         const allMatches = [...liveRaw, ...upcomingRaw, ...settledRaw];
         const matchIds = allMatches.map((m) => m.id);
 
-        const predictions = matchIds.length
-            ? (await Promise.all(
-                  matchIds.map((mid) => predictionRepository.findByUserAndMatch(userId, mid)),
-              )).filter((p): p is NonNullable<typeof p> => p !== null)
-            : [];
-        const predMap = new Map(predictions.map((p) => [p.matchId, p]));
-
         const competitionIds = [...new Set(allMatches.map((m) => m.competitionId))];
-        const competitions = await Promise.all(
-            competitionIds.map((cid) => competitionRepository.findByIdWithActiveSeason(cid)),
-        );
+        const teamIds = [...new Set(allMatches.flatMap((m) => [m.homeTeamId, m.awayTeamId]))];
+
+        const [predictions, competitions, formByTeam] = await Promise.all([
+            Promise.all(matchIds.map((mid) => predictionRepository.findByUserAndMatch(userId, mid))),
+            Promise.all(competitionIds.map((cid) => competitionRepository.findByIdWithActiveSeason(cid))),
+            new CompetitionsService().getRecentMatchResultsBatch(teamIds, CompetitionsEntity.competitionsIdArray),
+        ]);
+        const predMap = new Map(predictions.filter((p) => p !== null).map((p) => [p.matchId, p]));
         const compMap = new Map(
             competitions
                 .filter((c): c is NonNullable<typeof c> => c != null)
@@ -67,16 +65,6 @@ export class DashboardService {
         const live = liveRaw.map(mapOne).filter((m): m is Match => m != null);
         const upcoming = upcomingRaw.map(mapOne).filter((m): m is Match => m != null);
         const settled = settledRaw.map(mapOne).filter((m): m is Match => m != null);
-
-        const teamIds = Array.from(
-            new Set(allMatches.flatMap((m) => [m.homeTeamId, m.awayTeamId])),
-        );
-        const formByTeam = teamIds.length
-            ? await new CompetitionsService().getRecentMatchResultsBatch(
-                  teamIds,
-                  CompetitionsEntity.competitionsIdArray,
-              )
-            : {};
 
         return { live, upcoming, settled, formByTeam };
     }
