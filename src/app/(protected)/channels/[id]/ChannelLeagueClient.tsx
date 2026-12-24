@@ -2,8 +2,9 @@
 
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { ChannelGameMode } from "@prisma/client";
 import { useTranslations } from "next-intl";
-import { connectChannel, postChannelNow, selectChannelGames, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
+import { connectChannel, postChannelNow, selectChannelGames, setChannelMode, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { Button, buttonClass } from "@/app/client/components/ui/Button";
@@ -124,6 +125,27 @@ export function PostNow({ leagueId, day, question, children }: { leagueId: strin
     );
 }
 
+/** Switches to the other way of choosing the games. */
+export function SwitchMode({ leagueId, mode }: { leagueId: string; mode: ChannelGameMode }) {
+    const t = useTranslations("channels.games");
+    const tErrors = useTranslations("channels.errors");
+    const [error, setError] = useState<string>();
+    return (
+        <div style={{ marginTop: 14 }}>
+            <ActionButton
+                variant="outline"
+                run={async () => {
+                    const answer = await setChannelMode(leagueId, mode === "ALL" ? "SELECTED" : "ALL").catch(() => ({ message: tErrors("failed") }));
+                    setError(answer?.message);
+                }}
+            >
+                {t(mode === "ALL" ? "choose" : "postAll")}
+            </ActionButton>
+            <ErrorText>{error}</ErrorText>
+        </div>
+    );
+}
+
 export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGames[] }) {
     const t = useTranslations("channels.games");
     const tErrors = useTranslations("channels.errors");
@@ -190,7 +212,8 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
                     {list(done)}
                 </details>
             )}
-            {list(days.filter((d) => !done.includes(d)))}
+            {/* Two weeks are up to a hundred games: they must not push the next post out of sight. */}
+            <div className="max-h-[460px] overflow-y-auto" style={{ marginBottom: 18 }}>{list(days.filter((d) => !done.includes(d)))}</div>
             <SubmitButton buttonText={t("save")} pending={pending} />
             <p role="status" style={{ fontSize: 13, color: "var(--success)", marginTop: 8 }}>{result && !result.error ? t("saved") : null}</p>
             <ErrorText>{result?.error}</ErrorText>
