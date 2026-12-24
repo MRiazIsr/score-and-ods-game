@@ -9,6 +9,7 @@ import { getBetsData, placeBets, type PlaceBetsInput } from "@/app/actions/bets"
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { focusOnMount } from "@/app/client/lib/focus";
 import { Chip } from "@/app/client/components/stadium/Chip";
+import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { possiblePayout, totalOdds } from "@/app/client/lib/betMath";
@@ -52,6 +53,8 @@ interface SelectedPick {
 interface Props {
     competitions: Competition[];
     defaultCompetitionId: number;
+    /** The default competition. May be some minutes old, as the menu preloads the page. */
+    initialData: BetsData | null;
     currentUserId?: string;
 }
 
@@ -61,9 +64,9 @@ function useFormat() {
     return {
         coins: (n: number) => n.toLocaleString(tag),
         signed: (n: number) => (n > 0 ? "+" : "") + n.toLocaleString(tag),
-        kickoff: (iso: string) =>
+        kickoff: (iso: string, timeZone?: string) =>
             new Date(iso).toLocaleString(tag, {
-                weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+                weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone,
             }),
         round: ({ stage, matchday }: { stage: string; matchday: number }) =>
             [
@@ -76,12 +79,12 @@ function useFormat() {
 const pickText = (t: ReturnType<typeof useTranslations<"bets">>, pick: BetPick, match: BetMatch) =>
     `${t(`pick.${pick}`)} · ${t(`pickLabel.${pick}`, { home: match.home.name, away: match.away.name })}`;
 
-export default function BetsClient({ competitions, defaultCompetitionId, currentUserId }: Props) {
+export default function BetsClient({ competitions, defaultCompetitionId, initialData, currentUserId }: Props) {
     const t = useTranslations("bets");
     const format = useFormat();
     const [competitionId, setCompetitionId] = useState(defaultCompetitionId);
-    const [data, setData] = useState<BetsData | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [data, setData] = useState(initialData);
+    const [loading, setLoading] = useState(false);
     const [tab, setTab] = useState<(typeof TABS)[number]>("matches");
     const [slip, setSlip] = useState<Slip | null>(null);
     const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -92,10 +95,11 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
         const request = ++requestRef.current;
         const fresh = await getBetsData(id).catch(() => null);
         if (request !== requestRef.current) return;
-        setData(fresh);
+        setData((shown) => fresh ?? shown); // a failed refresh keeps what is on screen
         setLoading(false);
     }, []);
 
+    // Also on arrival, silently: odds change and matches start.
     useEffect(() => {
         load(competitionId);
     }, [competitionId, load]);
@@ -271,7 +275,7 @@ function MatchRow({
                     <span aria-hidden style={{ color: "var(--ink2)" }}>–</span>
                     <TeamName team={match.away} />
                 </div>
-                <div className="flex-shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}>{format.kickoff(match.utcDate)}</div>
+                <div className="flex-shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}><LocalTime format={(tz) => format.kickoff(match.utcDate, tz)} /></div>
             </div>
             <div className="flex flex-col sm:flex-row sm:gap-4" style={{ marginTop: 10, rowGap: PICK_GAP }}>
                 {markets.map((picks) => (

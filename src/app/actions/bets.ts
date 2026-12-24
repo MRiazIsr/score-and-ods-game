@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { BetPick } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -54,7 +55,9 @@ export async function placeBets(input: PlaceBetsInput): Promise<{ success: boole
     const { roundId, slips } = parsed.data;
     try {
         const result = await betRepository.placeSlips(session.user.userId, roundId, slips);
-        return result.ok ? { success: true, message: t("placed", { count: slips.length }) } : { success: false, message: t(result.reason) };
+        if (!result.ok) return { success: false, message: t(result.reason) };
+        revalidatePath("/bets"); // the browser keeps preloaded pages, see the menu in header.tsx
+        return { success: true, message: t("placed", { count: slips.length }) };
     } catch (err) {
         logError("actions/bets.placeBets", err, { userId: session.user.userId, roundId });
         return { success: false, message: t("failed") };
