@@ -36,3 +36,13 @@ export interface NhlWeek {
     /** Its Monday, "YYYY-MM-DD". */
     start: string;
 }
+
+/** Decimal odds of a game as text with two decimals. */
+export interface NhlOdds {
+    /** The 3-way price: regulation time. */
+    home: string;
+    draw: string;
+    away: string;
+    /** Goals over / under a line such as "6.5", with overtime. Null when it is not offered. */
+    total: { line: string; over: string; under: string } | null;
+}

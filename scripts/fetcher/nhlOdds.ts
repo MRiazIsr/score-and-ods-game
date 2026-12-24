@@ -1,0 +1,52 @@
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+import type { NhlOdds } from "@/app/server/modules/nhl/types";
+
+const PageSchema = z.object({ games: z.array(z.unknown()) });
+const OddsSchema = z.object({ odds: z.array(z.object({ description: z.string(), value: z.number(), qualifier: z.string() })) });
+const GameSchema = z.object({ gameId: z.number().int().positive(), homeTeam: OddsSchema, awayTeam: OddsSchema });
+
+type Odds = z.infer<typeof OddsSchema>["odds"];
+
+/** American odds to decimal text: +130 is 2.30, -122 is 1.82. Null when the number is not an American price. */
+export function decimalOdds(american: number): string | null {
+    if (Math.abs(american) < 100) return null;
+    const value = new Prisma.Decimal(american);
+    return (american > 0 ? value.div(100) : new Prisma.Decimal(100).div(value.abs())).add(1).toFixed(2);
+}
+
+/** The order of the entries differs from game to game, so they are found by name. */
+function price(odds: Odds, description: string, qualifier: string): string | null {
+    const found = odds.find((o) => o.description === description && o.qualifier === qualifier);
+    return found ? decimalOdds(found.value) : null;
+}
+
+/** "O6.5" on the home team is over, "U6.5" on the away team is under. */
+function total(home: Odds, away: Odds): NhlOdds["total"] {
+    const side = (odds: Odds, letter: "O" | "U") => {
+        const found = odds.find((o) => o.description === "OVER_UNDER" && o.qualifier.startsWith(letter));
+        const line = found && /^[OU](\d{1,2}(\.[05])?)$/.exec(found.qualifier)?.[1];
+        const value = found && decimalOdds(found.value);
+        return line && value ? { line: Number(line).toFixed(1), value } : null;
+    };
+    const [over, under] = [side(home, "O"), side(away, "U")];
+    return over && under && over.line === under.line ? { line: over.line, over: over.value, under: under.value } : null;
+}
+
+/** Odds by game id. A game without all three 3-way prices is absent. Throws when the envelope is broken. */
+export function parseNhlOdds(data: unknown): Map<number, NhlOdds> {
+    const result = new Map<number, NhlOdds>();
+    for (const item of PageSchema.parse(data).games) {
+        const parsed = GameSchema.safeParse(item);
+        if (!parsed.success) {
+            console.warn(`[nhl odds] a game skipped: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
+            continue;
+        }
+        const { gameId, homeTeam, awayTeam } = parsed.data;
+        const home = price(homeTeam.odds, "MONEY_LINE_3_WAY", "");
+        const draw = price(homeTeam.odds, "MONEY_LINE_3_WAY", "Draw");
+        const away = price(awayTeam.odds, "MONEY_LINE_3_WAY", "");
+        if (home && draw && away) result.set(gameId, { home, draw, away, total: total(homeTeam.odds, awayTeam.odds) });
+    }
+    return result;
+}

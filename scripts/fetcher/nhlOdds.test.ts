@@ -1,0 +1,66 @@
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { decimalOdds, parseNhlOdds } from "./nhlOdds";
+
+let warn: ReturnType<typeof spyOn>;
+beforeEach(() => {
+    warn = spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => warn.mockRestore());
+
+const odd = (description: string, value: number, qualifier = "") => ({ description, value, qualifier });
+const game = (gameId: unknown, home: unknown[], away: unknown[]) => ({ gameId, homeTeam: { abbrev: "H", odds: home }, awayTeam: { abbrev: "A", odds: away } });
+// Two games of the real answer of 2026-10-15, with its order of entries.
+const TORONTO = game(
+    2026020108,
+    [odd("MONEY_LINE_3_WAY", 130), odd("MONEY_LINE_3_WAY", 320, "Draw"), odd("OVER_UNDER", -122, "O6.5"), odd("MONEY_LINE_2_WAY", -118), odd("PUCK_LINE", 200, "-1.5")],
+    [odd("MONEY_LINE_3_WAY", 145), odd("MONEY_LINE_3_WAY", 320, "Draw"), odd("OVER_UNDER", 102, "U6.5"), odd("MONEY_LINE_2_WAY", -102), odd("PUCK_LINE", -245, "+1.5")],
+);
+const TAMPA = game(
+    2026020111,
+    [odd("PUCK_LINE", -108, "-1.5"), odd("MONEY_LINE_3_WAY", -160), odd("OVER_UNDER", 110, "O6.5"), odd("MONEY_LINE_2_WAY", -278), odd("MONEY_LINE_3_WAY", 360, "Draw")],
+    [odd("MONEY_LINE_3_WAY", 360, "Draw"), odd("PUCK_LINE", -112, "+1.5"), odd("OVER_UNDER", -130, "U6.5"), odd("MONEY_LINE_2_WAY", 225), odd("MONEY_LINE_3_WAY", 300)],
+);
+const read = (...games: unknown[]) => parseNhlOdds({ currentOddsDate: "2026-10-15", games });
+
+test.each([[130, "2.30"], [320, "4.20"], [-122, "1.82"], [-160, "1.63"], [100, "2.00"], [-100, "2.00"]])("%i → %s", (american, decimal) => {
+    expect(decimalOdds(american)).toBe(decimal);
+});
+
+test("American odds are never between -100 and 100", () => {
+    expect([decimalOdds(0), decimalOdds(-99), decimalOdds(99)]).toEqual([null, null, null]);
+});
+
+test("reads the real answer", () => {
+    const odds = read(TORONTO, TAMPA);
+    expect(odds.get(2026020108)).toEqual({ home: "2.30", draw: "4.20", away: "2.45", total: { line: "6.5", over: "1.82", under: "2.02" } });
+    expect(odds.get(2026020111)).toEqual({ home: "1.63", draw: "4.60", away: "4.00", total: { line: "6.5", over: "2.10", under: "1.77" } });
+    expect(warn).not.toHaveBeenCalled();
+});
+
+test("a whole line is read too", () => {
+    const [home, away] = [[...TORONTO.homeTeam.odds.slice(0, 2), odd("OVER_UNDER", -110, "O6")], [TORONTO.awayTeam.odds[0], odd("OVER_UNDER", -110, "U6.0")]];
+    expect(read(game(1, home, away)).get(1)?.total).toEqual({ line: "6.0", over: "1.91", under: "1.91" });
+});
+
+test("a game without a 3-way price is absent, the others stay", () => {
+    const noDraw = game(5, [odd("MONEY_LINE_3_WAY", 130)], [odd("MONEY_LINE_3_WAY", 145)]);
+    expect([...read(noDraw, TAMPA).keys()]).toEqual([2026020111]);
+});
+
+test("the total is missing when one side of it is, or when the lines differ", () => {
+    const [home, away] = [TORONTO.homeTeam.odds as ReturnType<typeof odd>[], TORONTO.awayTeam.odds as ReturnType<typeof odd>[]];
+    const without = away.filter((o) => o.description !== "OVER_UNDER");
+    expect(read(game(1, home, without)).get(1)).toEqual({ home: "2.30", draw: "4.20", away: "2.45", total: null });
+    expect(read(game(1, home, [...without, odd("OVER_UNDER", 102, "U5.5")])).get(1)?.total).toBeNull();
+    expect(read(game(1, home, [...without, odd("OVER_UNDER", 102, "U")])).get(1)?.total).toBeNull();
+});
+
+test("a broken game is skipped and logged", () => {
+    expect([...read(game("x", [], []), { gameId: 3 }, TORONTO).keys()]).toEqual([2026020108]);
+    expect(warn).toHaveBeenCalledTimes(2);
+});
+
+test("a broken envelope throws, a day without games does not", () => {
+    for (const data of [{}, "<html>", null]) expect(() => parseNhlOdds(data)).toThrow();
+    expect(read().size).toBe(0);
+});
