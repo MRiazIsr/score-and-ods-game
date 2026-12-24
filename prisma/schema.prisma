@@ -464,8 +464,10 @@ model ChannelLeague {
   chatId       BigInt?         @unique @map("chat_id")
   chatTitle    String?         @map("chat_title") @db.VarChar(255)
   chatUsername String?         @map("chat_username") @db.VarChar(64)
-  /// Scheduled posts start with the first slot whose start is not earlier.
+  /// Scheduled games posts start with the first slot whose start is not earlier.
   activeFrom   DateTime?       @map("active_from")
+  /// Results posts start with the first results time that is not earlier.
+  resultsFrom  DateTime?       @map("results_from")
   createdAt    DateTime        @default(now()) @map("created_at")
 
   owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -494,8 +496,8 @@ model ChannelConnectCode {
 model ChannelLeagueGame {
   leagueId    String    @map("league_id") @db.Uuid
   gameId      Int       @map("game_id")
-  /// Ticked by the admin.
-  selected    Boolean
+  /// When the admin ticked it. NULL: not ticked.
+  selectedAt  DateTime? @map("selected_at")
   /// The day of the post the game is in. NULL: ticked, not posted.
   day         DateTime? @db.Date
   /// Start time when posted.

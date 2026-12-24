@@ -41,7 +41,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         });
     };
     const games = async () =>
-        (await db.channelLeagueGame.findMany({ where: { leagueId: league }, orderBy: { gameId: "asc" } })).map((g) => [g.gameId, g.selected, g.day !== null]);
+        (await db.channelLeagueGame.findMany({ where: { leagueId: league }, orderBy: { gameId: "asc" } })).map((g) => [g.gameId, g.selectedAt, g.day !== null]);
     const connect = async (id = league, ownerId = owner, telegramId = "42", target = chat, now = NOW) => {
         const code = (await leagues.newConnectCode(id, ownerId, now))!;
         expect(await leagues.claimConnectCode(code, telegramId, now)).toBe(true);
@@ -67,13 +67,13 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     test("only the owner sees and changes a league", async () => {
         await addGames(1);
         const { code } = await get();
-        expect(await leagues.findForOwner(league, owner)).toMatchObject({ name: "Ice", chatId: null, activeFrom: null });
+        expect(await leagues.findForOwner(league, owner)).toMatchObject({ name: "Ice", chatId: null, activeFrom: null, resultsFrom: null });
         expect((await leagues.findByCode(code))?.id).toBe(league);
         expect(await leagues.findByCode("nosuchcode")).toBeNull();
         expect(await leagues.findForOwner(league, stranger)).toBeNull();
         expect(await leagues.listForOwner(stranger)).toEqual([]);
         expect(await leagues.saveSettings(league, stranger, { ...settings, name: "Mine" }, NOW)).toBe(false);
-        expect(await leagues.selectGames(league, stranger, [1])).toBe(false);
+        expect(await leagues.selectGames(league, stranger, [1], NOW)).toBe(false);
         expect(await leagues.newConnectCode(league, stranger, NOW)).toBeNull();
         expect(await leagues.delete(league, stranger)).toBe(false);
         expect((await get()).name).toBe("Ice");
@@ -96,10 +96,10 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await leagues.claimConnectCode(next, "42", NOW)).toBe(true);
     });
 
-    test("binding uses up the code and sets activeFrom", async () => {
+    test("binding uses up the code and sets where the posts start", async () => {
         expect(await leagues.connected()).toEqual([]);
         expect(await connect()).toEqual({ ok: true, name: "Ice" });
-        expect(await get()).toMatchObject({ chatId: BigInt(chat.id), chatTitle: chat.title, chatUsername: "hockey", activeFrom: NOW });
+        expect(await get()).toMatchObject({ chatId: BigInt(chat.id), chatTitle: chat.title, chatUsername: "hockey", activeFrom: NOW, resultsFrom: NOW });
         expect((await leagues.connected()).map((l) => l.id)).toEqual([league]);
         expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
     });
@@ -129,37 +129,44 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     test("binding the same league again keeps games and players", async () => {
         await addGames(1);
         await connect();
-        await leagues.selectGames(league, owner, [1]);
+        await leagues.selectGames(league, owner, [1], NOW);
         await db.channelLeaguePlayer.create({ data: { leagueId: league, userId: stranger, name: "S" } });
         expect(await connect()).toEqual({ ok: true, name: "Ice" });
         expect(await connect(league, owner, "42", { id: -100555, title: "Other", username: null }, later(5))).toEqual({ ok: true, name: "Ice" });
-        expect(await get()).toMatchObject({ chatId: BigInt(-100555), chatUsername: null, activeFrom: later(5) });
-        expect(await games()).toEqual([[1, true, false]]);
+        expect(await get()).toMatchObject({ chatId: BigInt(-100555), chatUsername: null, activeFrom: later(5), resultsFrom: later(5) });
+        expect(await games()).toEqual([[1, NOW, false]]);
         expect(await db.channelLeaguePlayer.count()).toBe(1);
     });
 
-    test("changing a time or the zone moves activeFrom, changing the name does not", async () => {
-        expect(await leagues.saveSettings(league, owner, { ...settings, gamesTime: "13:00" }, NOW)).toBe(true);
-        expect((await get()).activeFrom).toBeNull();
+    test("a change moves the start of the posts it is about, a new name moves none", async () => {
+        expect(await leagues.saveSettings(league, owner, { ...settings, gamesTime: "13:00", resultsTime: "10:00", mode: "SELECTED" }, NOW)).toBe(true);
+        expect(await get()).toMatchObject({ activeFrom: null, resultsFrom: null });
+        await leagues.saveSettings(league, owner, settings, NOW);
         await connect();
-        let now = NOW;
-        let current: ChannelSettings = { ...settings, gamesTime: "13:00" };
-        await leagues.saveSettings(league, owner, (current = { ...current, name: "Fire", mode: "SELECTED" }), later(1));
-        expect(await get()).toMatchObject({ name: "Fire", mode: "SELECTED", activeFrom: now });
-        for (const change of [{ gamesTime: "14:00" }, { resultsTime: "10:00" }, { timeZone: "Asia/Vladivostok" }]) {
-            now = new Date(now.getTime() + 60_000);
+        let current = settings;
+        let [activeFrom, resultsFrom] = [NOW, NOW];
+        const changes: [Partial<ChannelSettings>, boolean, boolean][] = [
+            [{ name: "Fire" }, false, false], [{ mode: "SELECTED" }, true, false], [{ gamesTime: "14:00" }, true, false],
+            [{ resultsTime: "10:00" }, false, true], [{ timeZone: "Asia/Vladivostok" }, true, true],
+        ];
+        for (const [i, [change, games, results]] of changes.entries()) {
+            const now = later(i + 1);
             await leagues.saveSettings(league, owner, (current = { ...current, ...change }), now);
-            expect(await get()).toMatchObject({ ...change, activeFrom: now });
+            if (games) activeFrom = now;
+            if (results) resultsFrom = now;
+            expect(await get()).toMatchObject({ ...change, activeFrom, resultsFrom });
         }
     });
 
-    test("replacing ticks keeps posted games", async () => {
+    test("replacing ticks keeps posted games and the time of the ticks that stay", async () => {
         await addGames(1, 2, 3, 4);
-        expect(await leagues.selectGames(league, owner, [1, 2, 2, 999])).toBe(true);
-        expect(await games()).toEqual([[1, true, false], [2, true, false]]);
+        expect(await leagues.selectGames(league, owner, [1, 2, 2, 999], NOW)).toBe(true);
+        expect(await games()).toEqual([[1, NOW, false], [2, NOW, false]]);
         await db.channelLeagueGame.update({ where: { leagueId_gameId: { leagueId: league, gameId: 1 } }, data: { day: NOW } });
-        await db.channelLeagueGame.create({ data: { leagueId: league, gameId: 4, selected: false, day: NOW } });
-        expect(await leagues.selectGames(league, owner, [3, 4])).toBe(true);
-        expect(await games()).toEqual([[1, true, true], [3, true, false], [4, false, true]]);
+        await db.channelLeagueGame.create({ data: { leagueId: league, gameId: 4, day: NOW } });
+        expect(await leagues.selectGames(league, owner, [2, 3, 4], later(1))).toBe(true);
+        expect(await games()).toEqual([[1, NOW, true], [2, NOW, false], [3, later(1), false], [4, null, true]]);
+        expect(await leagues.selectGames(league, owner, [], later(2))).toBe(true);
+        expect(await games()).toEqual([[1, NOW, true], [4, null, true]]);
     });
 });

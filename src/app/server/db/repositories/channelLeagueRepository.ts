@@ -42,10 +42,10 @@ export const channelLeagueRepository = {
         return prisma.channelLeague.findUnique({ where: { code } });
     },
 
-    /** Those to post for. A banned or deleted owner must not keep publishing through the bot. */
-    async connected(): Promise<ChannelLeague[]> {
+    /** Those to post for, or only the one with this id. A banned or deleted owner must not keep publishing through the bot. */
+    async connected(id?: string): Promise<ChannelLeague[]> {
         return prisma.channelLeague.findMany({
-            where: { chatId: { not: null }, owner: { isBanned: false, isDeleted: false } },
+            where: { id, chatId: { not: null }, owner: { isBanned: false, isDeleted: false } },
             orderBy: { createdAt: "asc" },
         });
     },
@@ -53,24 +53,30 @@ export const channelLeagueRepository = {
     async saveSettings(id: string, ownerId: string, s: ChannelSettings, now: Date): Promise<boolean> {
         const old = await this.findForOwner(id, ownerId);
         if (!old) return false;
-        const moved = old.timeZone !== s.timeZone || old.gamesTime !== s.gamesTime || old.resultsTime !== s.resultsTime;
+        const zone = old.timeZone !== s.timeZone;
+        const games = zone || old.gamesTime !== s.gamesTime || old.mode !== s.mode;
+        const results = zone || old.resultsTime !== s.resultsTime;
         const { count } = await prisma.channelLeague.updateMany({
             where: { id, ownerId },
-            data: { ...settingsData(s), ...(moved && old.activeFrom && { activeFrom: now }) },
+            data: {
+                ...settingsData(s),
+                ...(games && old.activeFrom && { activeFrom: now }),
+                ...(results && old.resultsFrom && { resultsFrom: now }),
+            },
         });
         return count === 1;
     },
 
-    /** Replaces the ticks. Posted games are not touched. */
-    async selectGames(id: string, ownerId: string, gameIds: number[]): Promise<boolean> {
+    /** Replaces the ticks. Those that stay keep their time. Posted games are not touched. */
+    async selectGames(id: string, ownerId: string, gameIds: number[], now: Date): Promise<boolean> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
             if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return false;
-            await tx.channelLeagueGame.deleteMany({ where: { leagueId: id, day: null } });
+            await tx.channelLeagueGame.deleteMany({ where: { leagueId: id, day: null, gameId: { notIn: gameIds } } });
             const known = await tx.nhlGame.findMany({ where: { id: { in: gameIds } }, select: { id: true } });
-            // The rows left are the posted ones, and they are skipped.
+            // The rows left are the posted games and the ticks that stay, and they are skipped.
             await tx.channelLeagueGame.createMany({
-                data: known.map((g) => ({ leagueId: id, gameId: g.id, selected: true })),
+                data: known.map((g) => ({ leagueId: id, gameId: g.id, selectedAt: now })),
                 skipDuplicates: true,
             });
             return true;
@@ -118,7 +124,7 @@ export const channelLeagueRepository = {
                 }
                 const { name } = await tx.channelLeague.update({
                     where: { id: code.leagueId },
-                    data: { chatId: chat.id, chatTitle: chat.title, chatUsername: chat.username, activeFrom: now },
+                    data: { chatId: chat.id, chatTitle: chat.title, chatUsername: chat.username, activeFrom: now, resultsFrom: now },
                 });
                 return { ok: true as const, name };
             });

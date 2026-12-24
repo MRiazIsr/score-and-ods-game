@@ -17,13 +17,13 @@ interface Answer { status: number; result?: Record<string, unknown>; description
 
 const TIMEOUT_MS = 15_000;
 /** The connection was never opened, so nothing was sent. */
-const NOT_CONNECTED = ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"];
+const NOT_CONNECTED = ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"];
 
-/** Only the code: the error itself can hold the URL, and with it the token. */
+/** Only the code or the name: the error itself can hold the URL, and with it the token. */
 function failureCode(e: unknown): string {
-    const error = e as { code?: unknown; cause?: { code?: unknown } } | null;
-    // Node has it in the cause, Bun in the error.
-    return String(error?.cause?.code ?? error?.code ?? "no answer");
+    const error = e as { name?: string; code?: unknown; cause?: { code?: unknown } } | null;
+    // Node has the code in the cause, Bun in the error. A timeout has only a number there.
+    return [error?.cause?.code, error?.code, error?.name].find((c) => typeof c === "string") as string | undefined ?? "no answer";
 }
 
 export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi {
@@ -58,6 +58,7 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
             if ((status >= 400 && status < 500) || (status === 0 && NOT_CONNECTED.includes(description))) {
                 return { kind: "refused", gone: status === 403 || /chat not found/i.test(description), description };
             }
+            logError("telegram.sendPost", status ? `HTTP ${status}` : description, { chatId });
             return { kind: "unknown" };
         },
 

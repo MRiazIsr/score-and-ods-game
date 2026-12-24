@@ -23,8 +23,11 @@ const DAYS_AHEAD = 7;
 
 const toPostGame = (g: GameWithTeams): PostGame => ({ id: g.id, startsAt: g.startsAt, home: g.homeTeam, away: g.awayTeam });
 
-/** From the current slot to 7 days ahead: those without a games post, with the games each would send. Slots without games are left out. */
-async function openSlots(league: ChannelLeague, now: Date): Promise<SlotWithGames[]> {
+/**
+ * From the current slot to 7 days ahead: those without a games post, with the games each would send. Slots without games are left out.
+ * "now": all games that can be posted at this moment. "schedule": what the timer may send at the time of each slot.
+ */
+async function openSlots(league: ChannelLeague, now: Date, by: "now" | "schedule"): Promise<SlotWithGames[]> {
     const today = currentSlot(now, league).day;
     const slots = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => slotOf(nextDay(today, i), league));
     const until = (s: GamesSlot) => new Date(s.to.getTime() + TIME_TO_PREDICT_MS);
@@ -32,9 +35,13 @@ async function openSlots(league: ChannelLeague, now: Date): Promise<SlotWithGame
         posts.openGames(league, now, until(slots[DAYS_AHEAD])),
         posts.days(league.id, "GAMES", today),
     ]);
+    // A change or a tick made after the time of a slot must not send its post by surprise.
+    const scheduled = (s: GamesSlot) => !!league.activeFrom && s.from >= league.activeFrom;
+    const onTime = (g: (typeof games)[number], s: GamesSlot) =>
+        g.startsAt > s.from && (league.mode === "ALL" || g.channels[0].selectedAt! <= s.from);
     return slots
-        .filter((s) => s.from < s.to && !posted.includes(s.day))
-        .map((s) => ({ ...s, games: games.filter((g) => g.startsAt > s.from && g.startsAt <= until(s)) }))
+        .filter((s) => s.from < s.to && !posted.includes(s.day) && (by === "now" || scheduled(s)))
+        .map((s) => ({ ...s, games: games.filter((g) => g.startsAt <= until(s) && (by === "now" || onTime(g, s))) }))
         .filter((s) => s.games.length > 0);
 }
 
@@ -83,15 +90,18 @@ function toResultGame(game: GameWithTeams, postedStart: Date): ResultGame {
 
 /** Null: not due. */
 async function postResults(league: ChannelLeague, bot: BotApi, day: string, now: Date): Promise<PostOutcome | null> {
-    const games = (await posts.postedGames(league.id, day)).map((g) => toResultGame(g.game, g.postedStart!));
+    const posted = await posts.postedGames(league.id, day);
+    const games = posted.map((g) => toResultGame(g.game, g.postedStart!));
     if (!games.length) return null;
     const lastStart = new Date(Math.max(...games.map((g) => g.startsAt.getTime())));
     if (now.getTime() > resultsDueAt(lastStart, league).getTime() + RESULTS_GIVE_UP_MS) return null;
-    // Not before the first results time after connecting or changing the times, so that neither sends a post at once.
-    const active = (league.activeFrom?.getTime() ?? 0) - 2 * HOUR_MS;
+    // Not before the first results time after connecting or changing it, so that neither sends a post at once.
+    const active = (league.resultsFrom?.getTime() ?? 0) - 2 * HOUR_MS;
     const due = resultsDueAt(new Date(Math.max(lastStart.getTime(), active)), league).getTime();
-    const settled = games.filter((g) => g.outcome !== "running").length;
-    if (!settled || now.getTime() < due + (settled === games.length ? 0 : RESULTS_WAIT_MS)) return null;
+    // The sync saves a result first and awards the points a moment later: until then the table would be wrong.
+    const settled = !posted.some(({ game }) => game.status === "FINISHED" && game.predictions.length)
+        && games.every((g) => g.outcome !== "running");
+    if (now.getTime() < due + (settled ? 0 : RESULTS_WAIT_MS) || games.every((g) => g.outcome === "running")) return null;
 
     const [best, table, players] = await Promise.all([
         tables.table(league.id, { day }, 3),
@@ -112,22 +122,27 @@ async function runLeague(league: ChannelLeague, bot: BotApi, now: Date): Promise
     for (const day of posted.filter((d) => !done.includes(d))) {
         const outcome = await postResults(league, bot, day, now);
         if (outcome) outcomes.push(outcome);
+        // The refusal may have disconnected the league.
+        if (outcome === "refused" && !(await leagues.connected(league.id)).length) return outcomes;
     }
-    const slot = (await openSlots(league, now)).find((s) => s.from <= now);
-    if (slot && league.activeFrom && slot.from >= league.activeFrom) outcomes.push(await postGames(league, bot, slot, now));
+    const slot = (await openSlots(league, now, "schedule")).find((s) => s.from <= now);
+    if (slot) outcomes.push(await postGames(league, bot, slot, now));
     return outcomes;
 }
 
 /** One run of the timer: everything that is due, one league after another. Counts one outcome per post, or "nothing" per league. */
 export async function runDuePosts(bot: BotApi, now?: Date): Promise<Record<PostOutcome, number>> {
     const counts = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0 };
-    for (const league of await leagues.connected()) {
+    for (const { id } of await leagues.connected()) {
         try {
+            // Read again: the leagues before it may have taken long, and this one may have changed.
+            const [league] = await leagues.connected(id);
+            if (!league) continue;
             // The clock is read again for each league: a long run must not post a game that has started.
             const outcomes = await runLeague(league, bot, now ?? new Date());
             for (const outcome of outcomes.length ? outcomes : ["nothing" as const]) counts[outcome]++;
         } catch (e) {
-            logError("channels.runDuePosts", e, { leagueId: league.id });
+            logError("channels.runDuePosts", e, { leagueId: id });
         }
     }
     return counts;
@@ -136,7 +151,7 @@ export async function runDuePosts(bot: BotApi, now?: Date): Promise<Record<PostO
 /** `day` is the one the page showed, from plannedPosts: a second click must not send the next day. */
 export async function postNow(league: ChannelLeague, day: string, bot: BotApi, now: Date = new Date()): Promise<PostOutcome> {
     if (league.chatId === null) return "refused";
-    const [slot] = await openSlots(league, now);
+    const [slot] = await openSlots(league, now, "now");
     if (slot?.day === day) return postGames(league, bot, slot, now);
     if (slot) return "already";
     // Nothing is left to send: because that day has its post, or because there are no games.
@@ -149,10 +164,9 @@ export async function plannedPosts(league: ChannelLeague, now: Date = new Date()
     now: { day: string; games: PostGame[] } | null;
 }> {
     if (league.chatId === null) return { scheduled: null, now: null };
-    const slots = await openSlots(league, now);
-    const scheduled = slots.find((s) => league.activeFrom && s.from >= league.activeFrom);
+    const [[scheduled], [next]] = await Promise.all([openSlots(league, now, "schedule"), openSlots(league, now, "now")]);
     return {
         scheduled: scheduled ? { at: scheduled.from, games: scheduled.games.map(toPostGame) } : null,
-        now: slots[0] ? { day: slots[0].day, games: slots[0].games.map(toPostGame) } : null,
+        now: next ? { day: next.day, games: next.games.map(toPostGame) } : null,
     };
 }

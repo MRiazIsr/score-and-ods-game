@@ -45,7 +45,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             data: { id, season: of, gameType: 2, week, gameDate: NOW, startsAt: NOW, status: "FINISHED", homeTeamId: 1, awayTeamId: 2, syncedAt: NOW },
         });
     const post = (gameId: number, day: string | null = DAY, leagueId = league) =>
-        db.channelLeagueGame.create({ data: { leagueId, gameId, selected: true, day: day ? new Date(day) : null } });
+        db.channelLeagueGame.create({ data: { leagueId, gameId, day: day ? new Date(day) : null } });
     const predict = (userId: string, gameId: number, pointsAwarded: number | null, pointsRule: string | null = null) =>
         db.nhlPrediction.create({ data: { userId, gameId, homeScore: 1, awayScore: 0, pointsAwarded, pointsRule } });
     const table = async (part: Parameters<typeof tables.table>[1] = season, leagueId = league) =>

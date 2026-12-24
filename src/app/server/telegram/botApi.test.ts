@@ -61,21 +61,27 @@ test("a token that is not accepted is a refusal that says so", async () => {
 });
 
 test("a connection that was never opened is a refusal, in Node and in Bun", async () => {
-    for (const code of ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"]) {
+    for (const code of ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]) {
         const inBun = Object.assign(new Error(`bot${TOKEN}`), { code, path: `https://api.telegram.org/bot${TOKEN}` });
         const inNode = new TypeError(`fetch failed bot${TOKEN}`, { cause: inBun });
         for (const error of [inBun, inNode]) expect(await send(failing(error))).toEqual({ kind: "refused", gone: false, description: code });
     }
 });
 
-test("a timeout, a broken connection, 5xx and an unreadable answer are unknown", async () => {
-    const broken = new TypeError("fetch failed", { cause: Object.assign(new Error(), { code: "ECONNRESET" }) });
-    for (const error of [new DOMException("timed out", "TimeoutError"), broken, null]) {
-        expect(await send(failing(error))).toEqual({ kind: "unknown" });
+test("a timeout, a broken connection, 5xx and an unreadable answer are unknown, and the reason is logged", async () => {
+    const withCode = (code: string) => new TypeError(`fetch failed bot${TOKEN}`, { cause: Object.assign(new Error(), { code }) });
+    const cases: [ReturnType<typeof createBotApi>, string][] = [
+        [failing(new DOMException(`timed out bot${TOKEN}`, "TimeoutError")), "TimeoutError"],
+        [failing(withCode("ECONNRESET")), "ECONNRESET"], [failing(withCode("ETIMEDOUT")), "ETIMEDOUT"], [failing(null), "no answer"],
+        [refusal(500, "chat not found"), "HTTP 500"], [refusal(502, "ECONNREFUSED"), "HTTP 502"],
+        [botWith(() => new Response("<html>")), "HTTP 200"],
+        ...[null, {}, { ok: true, result: true }].map((body): [ReturnType<typeof createBotApi>, string] => [answering(200, body), "HTTP 200"]),
+    ];
+    for (const [bot, reason] of cases) {
+        expect(await send(bot)).toEqual({ kind: "unknown" });
+        expect(Bun.inspect(logged.mock.calls.at(-1))).toContain(reason);
     }
-    for (const status of [500, 502]) expect(await send(refusal(status, "chat not found"))).toEqual({ kind: "unknown" });
-    expect(await send(botWith(() => new Response("<html>")))).toEqual({ kind: "unknown" });
-    for (const body of [null, {}, { ok: true, result: true }]) expect(await send(answering(200, body))).toEqual({ kind: "unknown" });
+    expect(logged).toHaveBeenCalledTimes(cases.length);
 });
 
 test("a private answer is plain text, and its failure is logged without the token", async () => {
