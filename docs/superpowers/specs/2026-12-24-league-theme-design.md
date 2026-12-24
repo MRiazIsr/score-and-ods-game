@@ -11,7 +11,10 @@ with its logo at the top of the page: Premier League purple and magenta, Champio
 **Where.** Competition, match, NHL pages, private leagues; bets and the leaderboard follow the chosen competition.
 The home page, the list of leagues and the sign-in pages stay neutral: they show several leagues or none.
 
-**What stays.** Our logo and its red, fonts, layout, the green and red of results.
+**Our logo** is green with white on football pages, like ice on NHL pages (white with red lines), and the original red before the sign-in
+(added by the owner on 2026-12-24).
+
+**What stays.** Fonts, layout, the green and red of results.
 
 **Logos** come from the sources we already use: football-data.org (`emblemUrl`) and the NHL (`assets.nhle.com`). They only identify the league, unchanged, on a light plate.
 

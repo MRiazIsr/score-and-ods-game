@@ -29,7 +29,7 @@ const TEXT: [string, string[]][] = [
     ["--brand", ["--paper", "--card", "--brand-soft"]],
     ["--brand-ink", ["--paper", "--card"]],
     ["--headline-red", ["--paper"]],
-    ["--on-fill", ["--brand-fill", "--red-fill", "--dark-fill", "--busy-fill", "--logo-fill"]],
+    ["--on-fill", ["--brand-fill", "--red-fill", "--dark-fill", "--busy-fill", "--logo-fill", "--logo-football"]],
     ["--plate-ink", ["--plate", "--plate-raised"]],
     ["--chip-ink", ["--line-soft"]],
     ["--live-ink", ["--live-soft", "--live-wash"]],
