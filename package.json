@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
-    "@prisma/client": "^5.22.0",
+    "@prisma/client": "^7.10.1",
     "argon2": "^0.45.3",
     "aws4fetch": "1.0.20",
     "axios": "^1.22.0",
