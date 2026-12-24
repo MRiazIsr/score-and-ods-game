@@ -69,6 +69,7 @@ test("two players submit one username at once: the second hears that it is taken
 test("the leaderboard leaves out accounts that never finished sign-up", async () => {
     await userRepository.findAllForLeaderboard();
     expect(findMany.mock.calls[0][0].where).toEqual({
+        widgetLeagueId: null,
         isDeleted: false,
         isBanned: false,
         OR: [{ usernameChosenAt: { not: null } }, { predictions: { some: {} } }],

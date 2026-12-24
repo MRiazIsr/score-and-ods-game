@@ -140,7 +140,7 @@ export const predictionRepository = {
                     awayScoreFt: { not: null },
                 },
                 userId: userIds && { in: userIds },
-                user: { isDeleted: false, isBanned: false },
+                user: { isDeleted: false, isBanned: false, widgetLeagueId: null },
             },
             include: {
                 match: {

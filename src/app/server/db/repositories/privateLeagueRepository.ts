@@ -1,8 +1,9 @@
 import { randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
 import type { PictureKind } from "@/app/lib/leaguePictures";
-import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { TOURNAMENTS, tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prisma } from "../client";
+import { widgetName } from "./userRepository";
 
 export const MAX_MEMBERS = 100;
 export const MAX_LEAGUES_PER_PLAYER = 30;
@@ -250,23 +251,44 @@ export const privateLeagueRepository = {
         });
     },
 
-    /** Throws a member or a Telegram player out for good and counts the strikes. False when that player is not in a league of this owner. */
+    async setWidgetSites(id: string, ownerId: string, widgetSites: string[]): Promise<boolean> {
+        return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { widgetSites } })).count === 1;
+    },
+
+    /** The websites that may show the widget. None when it is off, or the owner is banned or deleted. */
+    async widgetSites(id: string): Promise<string[]> {
+        return (await prisma.privateLeague.findFirst({ where: { id, owner: visible.user }, select: { widgetSites: true } }))?.widgetSites ?? [];
+    },
+
+    /** What the widget needs of its league, or null when it is off. */
+    async forWidget(id: string) {
+        const league = await prisma.privateLeague.findFirst({
+            where: { id, widgetSites: { isEmpty: false }, owner: visible.user },
+            select: { id: true, name: true, tournaments: { select: { code: true } }, channel: true },
+        });
+        return league && { ...league, tournaments: tournamentCodes(league.tournaments.map((x) => x.code)) };
+    },
+
+    /** Throws a member, a Telegram player or one of the widget out for good and counts the strikes. False when that player is not in a league of this owner. */
     async ban(id: string, ownerId: string, userId: string): Promise<boolean> {
         if (userId === ownerId) return false;
         return prisma.$transaction(async (tx) => {
             // The player first, like joining does. Not FOR UPDATE: the new row refers to both players, so two owners who ban each other would wait for ever.
             await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR NO KEY UPDATE`;
             if (!(await lockOwn(tx, id, ownerId))) return false;
-            const { username, tag, isAdmin, channelPlayerships } = await tx.user.findUniqueOrThrow({
+            const player = await tx.user.findUniqueOrThrow({
                 where: { id: userId },
                 include: { channelPlayerships: { where: { leagueId: id } } },
             });
+            const { username, tag, isAdmin, channelPlayerships } = player;
+            // That row stays, the ban alone keeps the player out: so it can already be there.
+            const ofWidget = player.widgetLeagueId === id && !(await tx.leagueBan.count({ where: { leagueId: id, userId } }));
             const place = { where: { leagueId: id, userId } };
             const out = (await tx.privateLeagueMember.deleteMany(place)).count + (await tx.channelLeaguePlayer.deleteMany(place)).count;
-            if (!out) return false;
+            if (!out && !ofWidget) return false;
 
             // The site has no name for a Telegram player but a made-up one.
-            const name = channelPlayerships[0]?.name ?? (tag || `@${username}`);
+            const name = ofWidget ? widgetName(player) : channelPlayerships[0]?.name ?? (tag || `@${username}`);
             await tx.leagueBan.create({ data: { leagueId: id, userId, bannedById: ownerId, name } });
             const strikes = await tx.leagueBan.groupBy({ by: ["bannedById"], where: { userId } });
             if (strikes.length >= STRIKES && !isAdmin) await tx.user.update({ where: { id: userId }, data: { isBanned: true } });
