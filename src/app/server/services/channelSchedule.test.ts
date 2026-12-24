@@ -27,14 +27,14 @@ test("calendar days", () => {
     expect(nextDay("2027-03-01", -1)).toBe("2027-02-28");
 });
 
-test("slots of 400 days have no gap and no overlap", () => {
+test("for 400 days a slot is the current one from its first to its last moment", () => {
     for (const timeZone of ["Europe/Moscow", "Asia/Vladivostok", "America/New_York"]) {
         for (const gamesTime of ["12:00", "02:30"]) {
             const t = { timeZone, gamesTime, resultsTime: "09:00" };
             for (let i = 0, day = "2026-12-01"; i < 400; i++, day = nextDay(day)) {
                 const slot = slotOf(day, t);
-                expect(slot.to).toEqual(slotOf(nextDay(day), t).from);
-                expect(slot.to.getTime()).toBeGreaterThan(slot.from.getTime());
+                expect(currentSlot(slot.from, t).day).toBe(day);
+                expect(currentSlot(new Date(slot.to.getTime() - 1), t).day).toBe(day);
             }
         }
     }
