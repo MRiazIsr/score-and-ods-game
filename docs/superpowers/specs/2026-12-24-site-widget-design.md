@@ -172,6 +172,18 @@ One container with 1 CPU; measured for the mini app: about 8 visits a second wit
 - Each league has a ceiling of widget page loads a minute. Above it the widget stays away from the page, like one that is switched off, so the site and the mini app go on.
   The number comes from a load test of the finished widget, which is part of this work.
 
+Measured on 2026-12-24 on the Mac, production build, a league with 10,000 widget players and a million predictions, 16 requests at a time:
+
+| Visit | Per second on the Mac |
+|---|---|
+| Widget, only looks (page and league) | 371 |
+| Widget, a player who opens the table | 229 |
+| Mini app (page, league and table) | 257 |
+| First save of 5 picks | 744 |
+
+The mini app was estimated earlier at 11 visits a second on the server. In the same proportion the server carries about 16 widget visits a second, or 11 with a reserve.
+The ceiling is 300 page loads a minute for a league, 5 a second. This is an estimate, not a test on production.
+
 A cache at Cloudflare would carry much more. It is a change of its settings, so it is a separate decision of the owner.
 
 ## Texts that change

@@ -20,8 +20,11 @@ function protectedPage(request: NextRequest) {
 }
 
 const WIDGET = /^\/widget\/(?:ru|en)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
-/** Of one league. A busy website must not take the site and the mini app down. */
-const WIDGETS_PER_MINUTE = 600;
+/**
+ * Of one league. A busy website must not take the site and the mini app down: this is less than half of what the server carries.
+ * shortcut: the widgets of all leagues together have no limit, add one or a cache in front when several busy websites have one
+ */
+const WIDGETS_PER_MINUTE = 300;
 
 /** Only the websites of the league may put its widget into a frame. On any doubt nobody may: the script then shows nothing. */
 async function widget(request: NextRequest) {
