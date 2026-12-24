@@ -25,6 +25,14 @@ export type LeagueActionState = { message: string } | null;
 
 const Id = z.guid();
 
+/** Any path empties the pages kept in the browser, so the preloaded lists of leagues are read again. */
+const refresh = () => revalidatePath("/league/[id]", "page");
+
+function toLeague(id: string): never {
+    refresh();
+    redirect(`/league/${id}`);
+}
+
 /** The signed-in player with a chosen username, or null. */
 async function playerId(): Promise<string | null> {
     const session = await getSession();
@@ -50,7 +58,7 @@ export async function createLeague(_: CreateLeagueState, formData: FormData): Pr
         return { message: t("failed"), name: raw, tournaments };
     }
     if (!league) return { message: t("tooMany"), name: raw, tournaments };
-    redirect(`/league/${league.id}`);
+    toLeague(league.id);
 }
 
 export async function joinLeague(code: string): Promise<LeagueActionState> {
@@ -66,7 +74,7 @@ export async function joinLeague(code: string): Promise<LeagueActionState> {
         return { message: t("failed") };
     }
     if (!result.ok) return { message: t(result.reason) };
-    redirect(`/league/${result.leagueId}`);
+    toLeague(result.leagueId);
 }
 
 /** Runs a change to a league. `change` returns false when the player may not do it. */
@@ -89,8 +97,10 @@ async function changeLeague(
     return null;
 }
 
-const refresh = () => revalidatePath("/league/[id]", "page");
-const toLeagues = () => redirect("/leagues");
+const toLeagues = () => {
+    refresh();
+    redirect("/leagues");
+};
 
 export async function leaveLeague(id: string): Promise<LeagueActionState> {
     return changeLeague("leaveLeague", [id], (me) => privateLeagueRepository.leave(id, me), toLeagues);

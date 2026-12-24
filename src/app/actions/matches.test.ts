@@ -9,6 +9,8 @@ mock.module("@/app/server/services/auth/CompetitionsService", () => ({
         saveMatchScore = save;
     },
 }));
+const revalidatePath = mock(() => {});
+mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 const { saveMatchScore } = await import("./matches");
 
@@ -22,6 +24,7 @@ function submit(homeScore: string, awayScore: string) {
 
 beforeEach(() => {
     save.mockClear();
+    revalidatePath.mockClear();
 });
 
 for (const [home, away] of [["-7", "1"], ["1", "100"], ["", "1"], ["abc", "1"]]) {
@@ -31,9 +34,10 @@ for (const [home, away] of [["-7", "1"], ["1", "100"], ["", "1"], ["abc", "1"]])
     });
 }
 
-test("scores from 0 to 99 are saved", async () => {
+test("scores from 0 to 99 are saved, and the preloaded pages are dropped", async () => {
     expect(await submit("0", "99")).toEqual({ success: true, message: "saved" });
     expect(save).toHaveBeenCalledTimes(1);
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
 });
 
 test("a late pick gets its own message, any other failure a generic one", async () => {

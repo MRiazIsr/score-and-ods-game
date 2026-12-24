@@ -5,6 +5,7 @@ const create = mock(async (..._args: unknown[]) => ({ id: "l1" }));
 const removeLeague = mock(async (..._args: unknown[]): Promise<string[] | null> => ["a.webp", "b.webp"]);
 const removePicture = mock(async (_key: string) => {});
 const setTournaments = mock(async (..._args: unknown[]) => true);
+const revalidatePath = mock(() => {});
 const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
@@ -12,7 +13,7 @@ mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
 mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague } }));
 mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
-mock.module("next/cache", () => ({ revalidatePath: () => {} }));
+mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next/navigation", () => ({ redirect }));
 const { createLeague, deleteLeague, setLeagueTournaments } = await import("./leagues");
 
@@ -28,12 +29,20 @@ beforeEach(() => {
     session = { isLoggedIn: true, user: { userId: "u1" } };
     create.mockClear();
     setTournaments.mockClear();
+    revalidatePath.mockClear();
     removePicture.mockClear();
 });
 
 test("a new league gets the ticked tournaments", async () => {
     await expect(submit("NHL", "PL")).rejects.toThrow("redirect /league/l1");
     expect(create).toHaveBeenCalledWith("u1", "Friday", ["PL", "NHL"]);
+});
+
+test("a new or a deleted league drops the preloaded lists before the redirect", async () => {
+    await expect(submit("PL")).rejects.toThrow("redirect /league/l1");
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
+    await expect(deleteLeague(ID)).rejects.toThrow("redirect /leagues");
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
 });
 
 test("a league without a known tournament is not created, and the form keeps what was typed", async () => {
