@@ -61,11 +61,41 @@ The token `--backdrop` is the picked background. `--paper` stays a near-white or
 - [ ] Run: FAIL. Implement (buckets of 8 levels per channel; gray when colorful pixels are under 2%). Run: PASS.
 - [ ] `bun test`, `bunx tsc --noEmit`, `bun run lint`; commit `feat(look): schemes from the pixels of a picture`.
 
-## Step 2 (planned after the shared channel league is in `main`)
+## Step 2 (the shared channel league is in `main`)
 
-Storage on `private_leagues`, the `background` picture kind, settings with preview, header and colors in the mini app. What step 1 expects from it:
+A `ChannelLeague` has the same `id` as its `PrivateLeague`, so the look lives on `private_leagues` and the mini app reads it by that id.
 
-- Put `data-theme={mode}` on `<html>` and the tokens over it; Telegram's theme must not override the mode.
-- `html, body` take `var(--backdrop, var(--paper))`; headings and notes that stand on the background get a surface.
-- The server accepts only `#rrggbb`; `lookColors` does not check its input.
-- A light accent on light surfaces makes the chosen tab hard to see (the fill is close to `--card`): give the chosen tab an edge in the scheme.
+### Task 3: Storage, picture kind, route
+
+**Files:** `prisma/schema.prisma`, `prisma/migrations/20261224220000_league_look/`, `src/app/lib/leaguePictures.ts`, `privateLeagueRepository.ts` (+ db test),
+`src/app/api/league/[id]/upload.ts` (shared with the picture route), `src/app/api/league/[id]/look/route.ts` (+ test).
+
+- Columns `look_background`, `look_accent`, `look_button` (`VARCHAR(7)`), `background_key` (`VARCHAR(64)`), all empty by default.
+- Picture kind `background`: 1080 x 1920, same checks, limit and cleaning up (also when the league is deleted).
+- `setLook(id, ownerId, look | null, { background?: string | null; banner?: string }): { replaced: string[] } | null`; `face(id)` gives `{ avatar, banner, look }`.
+- `POST` takes the whole draft as `multipart/form-data` (colors, optional `picture`, optional `banner`, `removePicture`); `DELETE` is "Back to the usual look".
+- Tests: only the owner; a color that is not `#rrggbb` is refused; a failed upload leaves no file and changes nothing; replaced pictures are removed.
+
+### Task 4: The mini app
+
+**Files:** `api/tg/league/[code]/route.ts` (+ db test), `src/app/tg/{TgApp,TgGames,TgHeader,useLook,useTelegram}`, `globals.css`, `layout.tsx`.
+
+- The first answer carries `face`; a failed read gives `face: null`, never an error.
+- `data-look="light|dark"` marks a scheme on the element that holds the tokens: `<html>` in the mini app, a box in the preview.
+  The light and dark blocks of `globals.css` also match it, and Telegram's theme does not override it.
+- Telegram's own bar takes the background: `setHeaderColor` (Bot API 6.9), `setBackgroundColor` (6.1).
+- `.tg-plate` gives a surface to text that would stand on the background; the chosen tab and the main button get an edge.
+  `TgTable.tsx` is not edited: its count line is styled from outside.
+
+### Task 5: Settings with the preview
+
+**Files:** `channels/[id]/{page.tsx,LookSettings.tsx,LookPreview.tsx}`, `messages/{ru,en}.json`.
+
+- Six schemes, colors from the banner (up to three), background color or picture, accent, folded button color, adjusted-accent line.
+- The preview is `TgHeader`, `Segmented` and `TgGames` with example games, `inert`.
+- "Save" sends the draft; "Back to the usual look" asks first (`LeagueAction`).
+
+### Check
+
+- `bun test` with `TEST_DATABASE_URL`, `bunx tsc --noEmit`, `bun run lint`.
+- By eye at 375 px: a light, a dark and a loud scheme, with and without a background picture; settings, preview and `/tg`.

@@ -291,4 +291,28 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect(board.entries.map((e) => [e.userId, e.points])).toEqual([[friend, 3], [owner, 0]]);
         expect((await new CompetitionsService().getScoreBoardData(PL, "season")).entries).toHaveLength(3);
     });
+
+    test("only the owner changes the look, and the pictures it had are given back", async () => {
+        const look = { background: "#0b1d33", accent: "#e4002b", button: null };
+        expect(await leagues.setLook(league, friend, look)).toBeNull();
+        expect(await leagues.face(league)).toEqual({ avatar: null, banner: null, look: null });
+
+        expect(await leagues.setLook(league, owner, look, { background: "a.webp", banner: "b.webp" })).toEqual({ replaced: [] });
+        expect(await leagues.face(league)).toEqual({ avatar: null, banner: "b.webp", look: { ...look, picture: "a.webp" } });
+
+        // pictures that are not named stay
+        expect(await leagues.setLook(league, owner, { ...look, button: "#ffffff" })).toEqual({ replaced: [] });
+        expect((await leagues.face(league))?.look).toEqual({ ...look, button: "#ffffff", picture: "a.webp" });
+
+        expect(await leagues.setLook(league, owner, look, { background: "c.webp" })).toEqual({ replaced: ["a.webp"] });
+        // back to the usual look: the banner stays, the site uses it
+        expect(await leagues.setLook(league, owner, null)).toEqual({ replaced: ["c.webp"] });
+        expect(await leagues.face(league)).toEqual({ avatar: null, banner: "b.webp", look: null });
+    });
+
+    test("a deleted league gives back all its pictures", async () => {
+        await leagues.setPicture(league, owner, "avatar", "a.webp");
+        await leagues.setPicture(league, owner, "background", "c.webp");
+        expect(await leagues.delete(league, owner)).toEqual(["a.webp", "c.webp"]);
+    });
 });
