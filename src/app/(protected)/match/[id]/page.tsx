@@ -9,6 +9,8 @@ import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import type { Match } from "@/app/server/modules/competitions/types";
+import type { FeedPrefs } from "@/app/server/modules/feed/types";
+import { feedRepository } from "@/app/server/db/repositories/feedRepository";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { logError } from "@/app/lib/errors";
 import MatchDetailClient from "./matchDetailClient";
@@ -70,11 +72,12 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
 
     const crowdService = new CrowdService();
 
-    const [homeForm, awayForm, crowd, allMatchesInCompetition]: [
+    const [homeForm, awayForm, crowd, allMatchesInCompetition, prefs]: [
         TeamFormResult[],
         TeamFormResult[],
         CrowdBucket[],
         Match[],
+        FeedPrefs,
     ] = await Promise.all([
         competitionsService.getRecentMatchResults(
             match.homeTeam.id,
@@ -88,18 +91,21 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
         ),
         crowdService.getCrowdPicks(match.id, match.competition.id, season, match.matchday),
         allMatchesPromise,
+        feedRepository.getPrefs(userId),
     ]);
 
     const h2h = h2hInSeason(allMatchesInCompetition, match.homeTeam.id, match.awayTeam.id);
 
     return (
         <MatchDetailClient
+            sport="football"
             match={match}
             season={season}
             homeForm={homeForm}
             awayForm={awayForm}
             crowd={crowd}
             h2h={h2h}
+            prefs={prefs}
         />
     );
 }

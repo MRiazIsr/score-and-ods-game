@@ -77,6 +77,12 @@ export interface Match {
     isStarted?: boolean;// You might want to define a Referee interface if you have referee data
 }
 
+/** What the page of a match needs. An NHL game fits it too. */
+export type MatchOnPage = Pick<
+    Match,
+    "id" | "utcDate" | "status" | "isStarted" | "matchday" | "stage" | "homeTeam" | "awayTeam" | "score" | "predictedScore"
+> & { competition: Pick<Competition, "id" | "code" | "name" | "emblem"> };
+
 interface Filters {
     season: string;
 }

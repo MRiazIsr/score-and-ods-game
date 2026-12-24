@@ -1,6 +1,7 @@
-import type { Match, MatchStatus, Team } from "@prisma/client";
+import type { Match, MatchStatus, Team, UserPrediction } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import type { MatchdayTab } from "@/app/server/modules/competitions/types";
+import type { FeedKind } from "@/app/server/modules/feed/types";
 import { prisma } from "../client";
 
 const STAGE_ORDER: Record<string, number> = {
@@ -52,6 +53,7 @@ const toJsonInput = (v: Prisma.InputJsonValue | null | undefined) =>
     v === null ? Prisma.DbNull : v;
 
 export type MatchWithTeams = Match & { homeTeam: Team; awayTeam: Team };
+export type MatchWithPick = MatchWithTeams & { predictions: UserPrediction[] };
 
 const LIVE_STATUSES: MatchStatus[] = ["IN_PLAY", "PAUSED"];
 const UPCOMING_STATUSES: MatchStatus[] = ["SCHEDULED", "TIMED"];
@@ -125,31 +127,24 @@ export const matchRepository = {
         });
     },
 
-    async findUpcoming(limit = 10): Promise<MatchWithTeams[]> {
+    /** Matches for the home page, the nearest first, with the prediction of this player only. */
+    async findForFeed(
+        kind: FeedKind,
+        userId: string,
+        scope: { competitionId: number } | { teamIds: number[] },
+        limit: number,
+        now: Date = new Date(),
+    ): Promise<MatchWithPick[]> {
         return prisma.match.findMany({
             where: {
-                status: { in: UPCOMING_STATUSES },
-                utcDate: { gte: new Date() },
+                ...("teamIds" in scope
+                    ? { OR: [{ homeTeamId: { in: scope.teamIds } }, { awayTeamId: { in: scope.teamIds } }] }
+                    : { competitionId: scope.competitionId }),
+                status: kind === "settled" ? "FINISHED" : { in: kind === "live" ? LIVE_STATUSES : UPCOMING_STATUSES },
+                utcDate: kind === "upcoming" ? { gt: now } : undefined,
             },
-            include: { homeTeam: true, awayTeam: true },
-            orderBy: { utcDate: "asc" },
-            take: limit,
-        });
-    },
-
-    async findLive(): Promise<MatchWithTeams[]> {
-        return prisma.match.findMany({
-            where: { status: { in: LIVE_STATUSES } },
-            include: { homeTeam: true, awayTeam: true },
-            orderBy: { utcDate: "asc" },
-        });
-    },
-
-    async findRecentlyFinished(limit = 5): Promise<MatchWithTeams[]> {
-        return prisma.match.findMany({
-            where: { status: "FINISHED" },
-            include: { homeTeam: true, awayTeam: true },
-            orderBy: { utcDate: "desc" },
+            include: { homeTeam: true, awayTeam: true, predictions: { where: { userId } } },
+            orderBy: [{ utcDate: kind === "settled" ? "desc" : "asc" }, { id: "asc" }],
             take: limit,
         });
     },

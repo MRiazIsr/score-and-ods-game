@@ -2,6 +2,7 @@
 
 import { Competition, Match, MatchdayTab, tabKey } from "@/app/server/modules/competitions/types";
 import { useState, useEffect, useCallback, useTransition, useRef, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { getCompetitionMatches } from "@/app/actions/matches";
 import { Spinner } from "@/app/client/components/ui/Spinner";
@@ -18,7 +19,9 @@ interface Props {
     matchTabs: MatchdayTab[];
 }
 
-function defaultTab(tabs: MatchdayTab[], activeMatchDay: number): MatchdayTab | null {
+function defaultTab(tabs: MatchdayTab[], activeMatchDay: number, asked: string | null): MatchdayTab | null {
+    const found = tabs.find((t) => tabKey(t) === asked);
+    if (found) return found;
     const md = tabs.find(
         (t) => t.kind === "matchday" && t.matchday === activeMatchDay,
     );
@@ -28,8 +31,10 @@ function defaultTab(tabs: MatchdayTab[], activeMatchDay: number): MatchdayTab | 
 
 export default function MatchesClient({ competition, matchTabs }: Props) {
     const t = useTranslations();
+    // Read here, not on the server: a page kept by the router would come back with its first address.
+    const askedTab = useSearchParams().get("tab");
     const [selectedTab, setSelectedTab] = useState<MatchdayTab | null>(() =>
-        defaultTab(matchTabs, competition.activeMatchDay),
+        defaultTab(matchTabs, competition.activeMatchDay, askedTab),
     );
     const [matches, setMatches] = useState<Match[]>([]);
     const [formByTeam, setFormByTeam] = useState<Record<number, TeamFormResult[]>>({});
@@ -69,6 +74,8 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
     const selectTab = (tab: MatchdayTab) => {
         setSelectedTab(tab);
         loadMatches(tab);
+        // "Back" from the page of a match returns to this round.
+        window.history.replaceState(null, "", `?tab=${encodeURIComponent(tabKey(tab))}`);
     };
 
     useEffect(() => {

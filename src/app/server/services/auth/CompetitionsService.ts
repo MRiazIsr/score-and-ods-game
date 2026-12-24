@@ -16,7 +16,8 @@ export interface TeamFormResult {
     result: "W" | "D" | "L";
     scored: number;
     conceded: number;
-    decidedBy: "P" | "OT" | null;
+    /** SO is an NHL shootout. */
+    decidedBy: "P" | "OT" | "SO" | null;
 }
 
 export class CompetitionsService {
