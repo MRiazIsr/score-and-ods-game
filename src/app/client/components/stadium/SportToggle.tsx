@@ -1,34 +1,17 @@
-"use client";
-
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-export type Sport = "football" | "hockey";
+const SPORTS = [
+    { id: "football", href: "/leagues" },
+    { id: "hockey", href: "/nhl" },
+] as const;
 
-interface SportToggleProps {
-    value: Sport;
-    onChange?: (value: Sport) => void;
-}
-
-export function SportToggle({ value, onChange }: SportToggleProps) {
-    const t = useTranslations();
-    const pill = (active: boolean, disabled: boolean): React.CSSProperties => ({
-        padding: "5px 10px",
-        borderRadius: "var(--r-sm)",
-        background: active ? "var(--card)" : "transparent",
-        boxShadow: active ? "0 1px 2px rgba(0,0,0,.08)" : "none",
-        fontSize: 12,
-        fontWeight: active ? 600 : 500,
-        color: active ? "var(--ink)" : disabled ? "var(--disabled-ink)" : "var(--ink2)",
-        border: "none",
-        cursor: disabled ? "not-allowed" : "pointer",
-        fontFamily: "inherit",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-    });
-
+/** Switches between the football leagues and the NHL section. */
+export function SportToggle({ active }: { active: (typeof SPORTS)[number]["id"] }) {
+    const t = useTranslations("sport");
     return (
-        <div
+        <nav
+            aria-label={t("label")}
             style={{
                 display: "inline-flex",
                 gap: 4,
@@ -37,20 +20,28 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
                 borderRadius: "var(--r-sm)",
             }}
         >
-            <button
-                type="button"
-                aria-pressed={value === "football"}
-                style={pill(value === "football", false)}
-                onClick={() => onChange?.("football")}
-            >
-                {t("sport.football")}
-            </button>
-            <button type="button" style={pill(false, true)} disabled aria-disabled="true" title={t("common.comingSoon")}>
-                {t("sport.hockey")}
-                <span className="eyebrow" style={{ padding: "1px 4px", borderRadius: "var(--r-sm)", background: "var(--line)" }}>
-                    {t("common.soon")}
-                </span>
-            </button>
-        </div>
+            {SPORTS.map(({ id, href }) => {
+                const current = id === active;
+                return (
+                    <Link
+                        key={id}
+                        href={href}
+                        aria-current={current ? "page" : undefined}
+                        className="tap"
+                        style={{
+                            padding: "5px 10px",
+                            borderRadius: "var(--r-sm)",
+                            background: current ? "var(--card)" : "transparent",
+                            boxShadow: current ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+                            fontSize: 12,
+                            fontWeight: current ? 600 : 500,
+                            color: current ? "var(--ink)" : "var(--ink2)",
+                        }}
+                    >
+                        {t(id)}
+                    </Link>
+                );
+            })}
+        </nav>
     );
 }

@@ -1,4 +1,4 @@
-import type { Competition, Match, MatchdayTab, ScoreBoardData, ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import type { Competition, Match, MatchdayTab, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
@@ -6,7 +6,7 @@ import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import { currentIsoWeek } from "@/app/server/services/isoWeek";
-import { calculatePoints, pointsBreakdown } from "@/app/server/services/ScoringService";
+import { scoreboardEntries } from "@/app/server/services/scoreboardEntries";
 
 export interface TeamFormResult {
     matchId: number;
@@ -128,59 +128,10 @@ export class CompetitionsService {
             userRepository.findAllForLeaderboard(userIds),
         ]);
 
-        type Agg = {
-            userId: string;
-            predictedCount: number;
-            predictedDifference: number;
-            predictedOutcome: number;
-            points: number;
-        };
-        const agg = new Map<string, Agg>();
-
-        for (const row of rows) {
-            const existing = agg.get(row.userId) ?? {
-                userId: row.userId,
-                predictedCount: 0,
-                predictedDifference: 0,
-                predictedOutcome: 0,
-                points: 0,
-            };
-            const kind = pointsBreakdown(row.predicted, row.actual);
-            if (kind === "exact") existing.predictedCount++;
-            else if (kind === "goalDiff") existing.predictedDifference++;
-            else if (kind === "outcome") existing.predictedOutcome++;
-            // Prefer cached points; fall back to live calc if null.
-            existing.points +=
-                row.pointsAwarded ?? calculatePoints(row.predicted, row.actual);
-            agg.set(row.userId, existing);
-        }
-
-        const entries: ScoreBoardEntry[] = [];
-        for (const user of users) {
-            const a = agg.get(user.id);
-            entries.push({
-                userId: user.id,
-                userName: user.username,
-                tag: user.tag,
-                predictedCount: a?.predictedCount ?? 0,
-                predictedDifference: a?.predictedDifference ?? 0,
-                predictedOutcome: a?.predictedOutcome ?? 0,
-                points: a?.points ?? 0,
-            });
-        }
-
-        entries.sort(
-            (a, b) =>
-                b.points - a.points ||
-                b.predictedCount - a.predictedCount ||
-                b.predictedDifference - a.predictedDifference ||
-                b.predictedOutcome - a.predictedOutcome,
-        );
-
         return {
             competitionId,
             competitionName: comp.name,
-            entries,
+            entries: scoreboardEntries(rows, users),
         };
     }
 

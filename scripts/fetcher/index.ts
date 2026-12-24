@@ -1,5 +1,5 @@
 /**
- * Fetcher entry point — runs one full sync cycle across all tracked competitions
+ * Fetcher entry point — runs one full sync cycle across all tracked competitions and NHL,
  * and exits. Designed to be invoked by a systemd-timer (hourly) on the VPS.
  *
  * Build: `npm run fetcher:build` → dist/fetcher/index.js
@@ -8,6 +8,7 @@
 import { createApiClient, describeError, loadConfig } from "./apiClient";
 import { syncCompetition } from "./syncCompetition";
 import { syncOdds } from "./syncOdds";
+import { getNhlSchedule, syncNhl } from "./syncNhl";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { prisma } from "@/app/server/db/client";
 import { betRepository } from "@/app/server/db/repositories/betRepository";
@@ -45,6 +46,13 @@ async function main(): Promise<number> {
     } catch (e) {
         failures++;
         console.error("[fetcher] bets failed:", e);
+    }
+
+    try {
+        await syncNhl(getNhlSchedule);
+    } catch (e) {
+        failures++;
+        console.error("[fetcher] nhl failed:", describeError(e));
     }
 
     console.log(`[fetcher] done; ${failures} failed`);

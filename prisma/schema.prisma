@@ -65,6 +65,7 @@ model User {
   betSlips            BetSlip[]
   ownedLeagues        PrivateLeague[]
   leagueMemberships   PrivateLeagueMember[]
+  nhlPredictions      NhlPrediction[]
 
   @@index([isDeleted])
   @@map("users")
@@ -357,4 +358,79 @@ model PrivateLeagueMember {
   @@id([leagueId, userId])
   @@index([userId])
   @@map("private_league_members")
+}
+
+// NHL is a separate section: its tables are not related to the football ones. Ids are the NHL's own.
+
+model NhlTeam {
+  id        Int      @id
+  name      String   @db.VarChar(128)
+  shortName String   @map("short_name") @db.VarChar(64)
+  abbrev    String   @db.VarChar(8)
+  logoUrl   String   @map("logo_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  homeGames NhlGame[] @relation("NhlHomeTeam")
+  awayGames NhlGame[] @relation("NhlAwayTeam")
+
+  @@map("nhl_teams")
+}
+
+model NhlGame {
+  id           Int         @id
+  /// 20262027
+  season       Int
+  /// 2 regular season, 3 playoffs
+  gameType     Int         @map("game_type")
+  /// Monday to Sunday by game_date, counted from the start of the regular season.
+  week         Int
+  /// The NHL's own date (US Eastern): a Sunday night game is already Monday in UTC.
+  gameDate     DateTime    @map("game_date") @db.Date
+  startsAt     DateTime    @map("starts_at")
+  status       MatchStatus
+  homeTeamId   Int         @map("home_team_id")
+  awayTeamId   Int         @map("away_team_id")
+  /// Final score, with overtime and the shootout goal.
+  homeScore    Int?        @map("home_score")
+  awayScore    Int?        @map("away_score")
+  /// Regulation time: predictions are scored against it.
+  homeScoreReg Int?        @map("home_score_reg")
+  awayScoreReg Int?        @map("away_score_reg")
+  /// REG, OT or SO
+  lastPeriod   String?     @map("last_period") @db.VarChar(8)
+  syncedAt     DateTime    @map("synced_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  homeTeam    NhlTeam         @relation("NhlHomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam    NhlTeam         @relation("NhlAwayTeam", fields: [awayTeamId], references: [id])
+  predictions NhlPrediction[]
+
+  @@index([season, week])
+  @@index([status])
+  @@map("nhl_games")
+}
+
+model NhlPrediction {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  gameId           Int       @map("game_id")
+  homeScore        Int       @map("home_score")
+  awayScore        Int       @map("away_score")
+  pointsAwarded    Int?      @map("points_awarded")
+  pointsRule       String?   @map("points_rule") @db.VarChar(16)
+  scoredActualHome Int?      @map("scored_actual_home")
+  scoredActualAway Int?      @map("scored_actual_away")
+  rulesVersion     Int?      @map("rules_version")
+  scoredAt         DateTime? @map("scored_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  user User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game NhlGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+  @@index([gameId])
+  @@map("nhl_predictions")
 }
