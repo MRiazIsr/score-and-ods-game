@@ -18,6 +18,7 @@ export interface CreateLeagueState {
     name?: string;
     /** What was ticked, so that an error does not lose it. */
     tournaments?: TournamentCode[];
+    isPublic?: boolean;
 }
 
 /** What a league button got back. A success either leaves the page or refreshes it. */
@@ -41,17 +42,19 @@ export async function createLeague(_: CreateLeagueState, formData: FormData): Pr
     const raw = formData.get("name")?.toString() ?? "";
     const name = cleanLeagueName(raw);
     const tournaments = tournamentCodes(formData.getAll("tournaments"));
-    if (!name) return { nameError: t("name"), name: raw, tournaments };
-    if (tournaments.length === 0) return { message: t("tournaments"), name: raw, tournaments };
+    const isPublic = formData.has("public");
+    const typed = { name: raw, tournaments, isPublic };
+    if (!name) return { nameError: t("name"), ...typed };
+    if (tournaments.length === 0) return { message: t("tournaments"), ...typed };
 
     let league: { id: string } | null;
     try {
-        league = await privateLeagueRepository.create(userId, name, tournaments);
+        league = await privateLeagueRepository.create(userId, name, tournaments, isPublic);
     } catch (err) {
         logError("actions/leagues.createLeague", err, { userId });
-        return { message: t("failed"), name: raw, tournaments };
+        return { message: t("failed"), ...typed };
     }
-    if (!league) return { message: t("tooMany"), name: raw, tournaments };
+    if (!league) return { message: t("tooMany"), ...typed };
     toLeague(league.id);
 }
 
@@ -68,6 +71,24 @@ export async function joinLeague(code: string): Promise<LeagueActionState> {
         return { message: t("failed") };
     }
     if (!result.ok) return { message: t(result.reason) };
+    toLeague(result.leagueId);
+}
+
+export async function joinPublicLeague(id: string): Promise<LeagueActionState> {
+    const t = await getTranslations("privateLeague.errors");
+    const userId = await playerId();
+    if (!userId) redirect(withNext("/login", "/leagues"));
+    if (!Id.safeParse(id).success) return { message: t("notAllowed") };
+
+    let result;
+    try {
+        result = await privateLeagueRepository.joinPublic(id, userId);
+    } catch (err) {
+        logError("actions/leagues.joinPublicLeague", err, { userId, leagueId: id });
+        return { message: t("failed") };
+    }
+    // Deleted, or private by now.
+    if (!result.ok) return { message: t(result.reason === "notFound" ? "notAllowed" : result.reason) };
     toLeague(result.leagueId);
 }
 
@@ -125,6 +146,10 @@ export async function setLeagueTournaments(id: string, codes: string[]): Promise
     const tournaments = tournamentCodes(Array.isArray(codes) ? codes : []);
     if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
     return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), refresh);
+}
+
+export async function setLeaguePublic(id: string, isPublic: boolean): Promise<LeagueActionState> {
+    return changeLeague("setLeaguePublic", [id], (me) => privateLeagueRepository.setPublic(id, me, isPublic === true), refresh);
 }
 
 export async function renameLeague(id: string, raw: string): Promise<LeagueActionState> {

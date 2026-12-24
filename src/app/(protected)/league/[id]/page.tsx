@@ -45,6 +45,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 avatar: league.avatarKey,
                 banner: league.bannerKey,
                 ownerId: league.ownerId,
+                isPublic: league.isPublic,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
