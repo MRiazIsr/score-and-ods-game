@@ -122,7 +122,7 @@ export const predictionRepository = {
      * Scoreboard rows: (userId, username, totals + breakdowns) for a competition.
      * Without `seasonId` covers every season, `kickoff` narrows by match date, `userIds` by player.
      * Computed on-the-fly for correctness; `points_awarded` is already cached.
-     * Breakdowns (exact/goalDiff/outcome) computed via ScoringService.breakdown from
+     * Breakdowns (exact/goalDiff/outcome) computed in scoreboardEntries from
      * predicted+actual scores since we store only pointsAwarded.
      */
     async findScoreboardRows(
