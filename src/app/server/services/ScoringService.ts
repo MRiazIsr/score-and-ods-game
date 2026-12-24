@@ -48,15 +48,38 @@ export function scorePrediction(predicted: ScoreTuple, actual: ScoreTuple): Scor
     return { points: SCORING_RULES.miss, rule: "miss" };
 }
 
+/** A stored prediction with the audit columns of its last scoring. */
+export interface ScoredPrediction {
+    homeScore: number;
+    awayScore: number;
+    pointsAwarded: number | null;
+    scoredActualHome: number | null;
+    scoredActualAway: number | null;
+    rulesVersion: number | null;
+}
+
+/** Columns to write for a finished match, or null when the stored points are up to date. */
+export function scoredColumns(p: ScoredPrediction, actual: ScoreTuple, now: Date, rulesVersion: number = RULES_VERSION) {
+    if (
+        p.pointsAwarded !== null &&
+        p.scoredActualHome === actual.home &&
+        p.scoredActualAway === actual.away &&
+        p.rulesVersion === rulesVersion
+    ) {
+        return null;
+    }
+    const { points, rule } = scorePrediction({ home: p.homeScore, away: p.awayScore }, actual);
+    return {
+        pointsAwarded: points,
+        pointsRule: rule,
+        scoredActualHome: actual.home,
+        scoredActualAway: actual.away,
+        rulesVersion,
+        scoredAt: now,
+    };
+}
+
 /** Back-compat wrapper — points only. */
 export function calculatePoints(predicted: ScoreTuple, actual: ScoreTuple): number {
     return scorePrediction(predicted, actual).points;
-}
-
-/** Back-compat wrapper — rule only. */
-export function pointsBreakdown(
-    predicted: ScoreTuple,
-    actual: ScoreTuple,
-): PointBreakdown {
-    return scorePrediction(predicted, actual).rule;
 }

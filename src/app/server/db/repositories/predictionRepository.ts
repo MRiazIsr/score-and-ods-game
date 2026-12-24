@@ -1,6 +1,7 @@
 import type { UserPrediction } from "@prisma/client";
 import { prisma } from "../client";
-import { scorePrediction, RULES_VERSION } from "@/app/server/services/ScoringService";
+import { scoredColumns, RULES_VERSION } from "@/app/server/services/ScoringService";
+import type { ScoreboardRow } from "@/app/server/services/scoreboardEntries";
 
 export type PredictionWithMatch = UserPrediction & {
     match: { utcDate: Date; status: string };
@@ -127,14 +128,7 @@ export const predictionRepository = {
     async findScoreboardRows(
         competitionId: number,
         { seasonId, kickoff, userIds }: { seasonId?: string; kickoff?: { gte: Date; lt: Date }; userIds?: string[] },
-    ): Promise<
-        Array<{
-            userId: string;
-            predicted: { home: number; away: number };
-            actual: { home: number; away: number };
-            pointsAwarded: number | null;
-        }>
-    > {
+    ): Promise<ScoreboardRow[]> {
         const rows = await prisma.userPrediction.findMany({
             where: {
                 match: {
@@ -245,33 +239,11 @@ export const predictionRepository = {
         const updates: ReturnType<typeof prisma.userPrediction.update>[] = [];
 
         for (const p of preds) {
-            const isFresh = p.pointsAwarded === null;
-            const drift =
-                p.scoredActualHome !== regHome ||
-                p.scoredActualAway !== regAway ||
-                p.rulesVersion !== rulesVersion;
-            if (!isFresh && !drift) continue;
-
-            const { points, rule } = scorePrediction(
-                { home: p.homeScore, away: p.awayScore },
-                { home: regHome, away: regAway },
-            );
-            if (isFresh) scored++;
+            const data = scoredColumns(p, { home: regHome, away: regAway }, now, rulesVersion);
+            if (!data) continue;
+            if (p.pointsAwarded === null) scored++;
             else rescored++;
-
-            updates.push(
-                prisma.userPrediction.update({
-                    where: { id: p.id },
-                    data: {
-                        pointsAwarded: points,
-                        pointsRule: rule,
-                        scoredActualHome: regHome,
-                        scoredActualAway: regAway,
-                        rulesVersion,
-                        scoredAt: now,
-                    },
-                }),
-            );
+            updates.push(prisma.userPrediction.update({ where: { id: p.id }, data }));
         }
 
         if (updates.length > 0) await prisma.$transaction(updates);

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ScoreBoardData, ScoreBoardEntry } from "@/app/server/modules/competitions/types";
 
 interface ScoreBoardTableProps {
-    data: ScoreBoardData;
+    data: Pick<ScoreBoardData, "entries">;
     currentUserId?: string;
 }
 
