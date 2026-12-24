@@ -27,7 +27,7 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         await wipe();
         await db.competition.create({ data: { id: 1, code: "PL", name: "PL", type: "LEAGUE" } });
         [owner, friend, stranger] = [await addUser("owner"), await addUser("friend"), await addUser("stranger")];
-        league = (await leagues.create(owner, "Friday", 1))!.id;
+        league = (await leagues.create(owner, "Friday", ["PL"]))!.id;
     });
     afterAll(async () => {
         await wipe();
@@ -65,6 +65,20 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect(await db.privateLeagueMember.count()).toBe(0);
     });
 
+    test("a league has several tournaments, and only the owner changes them", async () => {
+        const codes = async () => (await leagues.findForMember(league, owner))?.tournaments.map((x) => x.code).sort();
+        await leagues.join(await code(), friend);
+        expect(await codes()).toEqual(["PL"]);
+        expect(await leagues.setTournaments(league, friend, ["NHL"])).toBe(false);
+        expect(await leagues.setTournaments(league, owner, [])).toBe(false);
+        expect(await codes()).toEqual(["PL"]);
+        expect(await leagues.setTournaments(league, owner, ["PL", "NHL"])).toBe(true);
+        expect(await codes()).toEqual(["NHL", "PL"]);
+        expect(await leagues.setTournaments(league, owner, ["CL"])).toBe(true);
+        expect(await codes()).toEqual(["CL"]);
+        expect((await leagues.findAllForMember(friend))[0].tournaments.map((x) => x.code)).toEqual(["CL"]);
+    });
+
     test("a removed player cannot come back with the old link", async () => {
         const old = await code();
         await leagues.join(old, friend);
@@ -84,7 +98,7 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
     });
 
     test("a player can be in a limited number of leagues", async () => {
-        const made = await Promise.all(Array.from({ length: MAX_LEAGUES_PER_PLAYER + 1 }, () => leagues.create(friend, "x", 1)));
+        const made = await Promise.all(Array.from({ length: MAX_LEAGUES_PER_PLAYER + 1 }, () => leagues.create(friend, "x", ["PL"])));
         expect(made.filter(Boolean)).toHaveLength(MAX_LEAGUES_PER_PLAYER);
         expect(await leagues.join(await code(), friend)).toEqual({ ok: false, reason: "tooMany" });
     });

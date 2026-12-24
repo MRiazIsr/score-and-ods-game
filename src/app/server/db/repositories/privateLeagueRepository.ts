@@ -1,5 +1,6 @@
 import { randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prisma } from "../client";
 
 export const MAX_MEMBERS = 100;
@@ -12,7 +13,7 @@ const newCode = () => Array.from({ length: 10 }, () => CODE_ALPHABET[randomInt(C
 const visible = { user: { isDeleted: false, isBanned: false } };
 const player = { select: { id: true, username: true, tag: true } } as const;
 const withCounts = {
-    competition: { select: { id: true, name: true, code: true, emblemUrl: true } },
+    tournaments: { select: { code: true } },
     owner: player,
     _count: { select: { members: { where: visible } } },
 } satisfies Prisma.PrivateLeagueInclude;
@@ -26,12 +27,18 @@ const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
 
 export const privateLeagueRepository = {
     /** The new league with its owner as the first member, or null when the player is in too many. */
-    async create(ownerId: string, name: string, competitionId: number): Promise<{ id: string } | null> {
+    async create(ownerId: string, name: string, codes: TournamentCode[]): Promise<{ id: string } | null> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
             if ((await tx.privateLeagueMember.count({ where: { userId: ownerId } })) >= MAX_LEAGUES_PER_PLAYER) return null;
             return tx.privateLeague.create({
-                data: { ownerId, name, competitionId, inviteCode: newCode(), members: { create: { userId: ownerId } } },
+                data: {
+                    ownerId,
+                    name,
+                    inviteCode: newCode(),
+                    members: { create: { userId: ownerId } },
+                    tournaments: { create: codes.map((code) => ({ code })) },
+                },
                 select: { id: true },
             });
         });
@@ -94,6 +101,20 @@ export const privateLeagueRepository = {
 
     async delete(id: string, ownerId: string): Promise<boolean> {
         return (await prisma.privateLeague.deleteMany({ where: { id, ownerId } })).count === 1;
+    },
+
+    /** Points come from the predictions, so nothing is lost when a tournament goes away. */
+    async setTournaments(id: string, ownerId: string, codes: TournamentCode[]): Promise<boolean> {
+        if (codes.length === 0) return false;
+        return prisma.$transaction(async (tx) => {
+            // Locks the league, so that two changes at once cannot mix.
+            const [own] = await tx.$queryRaw<{ id: string }[]>`
+                SELECT "id" FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
+            if (!own) return false;
+            await tx.privateLeagueTournament.deleteMany({ where: { leagueId: id } });
+            await tx.privateLeagueTournament.createMany({ data: codes.map((code) => ({ leagueId: id, code })) });
+            return true;
+        });
     },
 
     /** Also replaces the invite link: the removed player knows the old one. */

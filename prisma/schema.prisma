@@ -332,19 +332,32 @@ model BetLeg {
 model PrivateLeague {
   id            String   @id @default(uuid()) @db.Uuid
   name          String   @db.VarChar(40)
-  competitionId Int      @map("competition_id")
+  /// Unused since leagues have several tournaments; dropped in a later release.
+  competitionId Int?     @map("competition_id")
   /// The owner is also a member and cannot leave, only delete the league.
   ownerId       String   @map("owner_id") @db.Uuid
   /// Last part of the invite link. Whoever knows it can join.
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
   createdAt     DateTime @default(now()) @map("created_at")
 
-  competition Competition           @relation(fields: [competitionId], references: [id])
+  competition Competition?          @relation(fields: [competitionId], references: [id])
   owner       User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members     PrivateLeagueMember[]
+  tournaments PrivateLeagueTournament[]
 
   @@index([ownerId])
   @@map("private_leagues")
+}
+
+model PrivateLeagueTournament {
+  leagueId String @map("league_id") @db.Uuid
+  /// PL, CL or NHL, see modules/leagues/tournaments.ts
+  code     String @db.VarChar(8)
+
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, code])
+  @@map("private_league_tournaments")
 }
 
 model PrivateLeagueMember {
