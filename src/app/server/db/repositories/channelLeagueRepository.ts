@@ -112,30 +112,21 @@ export const channelLeagueRepository = {
         });
     },
 
-    /**
-     * Ties the code to the first Telegram account that brings it, and gives the name of its league.
-     * The account's other codes are set aside (its id with "-"), so that the league named is the one bound.
-     */
+    /** Ties the code to the first Telegram account that brings it, and gives the name of its league. */
     async claimConnectCode(code: string, telegramId: string, now: Date): Promise<{ name: string } | null> {
         const codeHash = hash(code);
-        const aside = `-${telegramId}`;
-        return prisma.$transaction(async (tx) => {
-            const { count } = await tx.channelConnectCode.updateMany({
-                where: {
-                    codeHash,
-                    expiresAt: { gt: now },
-                    OR: [{ telegramId: null }, { telegramId: { in: [telegramId, aside] } }],
-                    league: { owner: { isBanned: false, isDeleted: false } },
-                },
-                data: { telegramId },
-            });
-            if (!count) return null;
-            await tx.channelConnectCode.updateMany({ where: { telegramId, codeHash: { not: codeHash } }, data: { telegramId: aside } });
-            const { league } = await tx.channelConnectCode.findUniqueOrThrow({
-                where: { codeHash }, select: { league: { select: { name: true } } },
-            });
-            return league;
+        const { count } = await prisma.channelConnectCode.updateMany({
+            where: {
+                codeHash,
+                expiresAt: { gt: now },
+                OR: [{ telegramId: null }, { telegramId }],
+                league: { owner: { isBanned: false, isDeleted: false } },
+            },
+            data: { telegramId, claimedAt: now },
         });
+        if (!count) return null;
+        const row = await prisma.channelConnectCode.findUnique({ where: { codeHash }, select: { league: { select: { name: true } } } });
+        return row?.league ?? null;
     },
 
     async bindChannel(telegramId: string, chat: { id: number; title: string; username: string | null }, now: Date):
@@ -144,7 +135,8 @@ export const channelLeagueRepository = {
             return await prisma.$transaction(async (tx) => {
                 const code = await tx.channelConnectCode.findFirst({
                     where: { telegramId, expiresAt: { gt: now } },
-                    orderBy: { expiresAt: "desc" },
+                    // The league that the bot named last.
+                    orderBy: { claimedAt: "desc" },
                 });
                 // Deleted first, so that two requests cannot both use it. A failure below brings it back.
                 if (!code || !(await tx.channelConnectCode.deleteMany({ where: { codeHash: code.codeHash } })).count) {
@@ -155,7 +147,7 @@ export const channelLeagueRepository = {
                     data: { chatId: chat.id, chatTitle: chat.title, chatUsername: chat.username, activeFrom: now, resultsFrom: now },
                 });
                 // Or a second choice would bind an older league that this account had opened.
-                await tx.channelConnectCode.deleteMany({ where: { telegramId: { in: [telegramId, `-${telegramId}`] } } });
+                await tx.channelConnectCode.deleteMany({ where: { telegramId } });
                 return { ok: true as const, name };
             });
         } catch (e) {

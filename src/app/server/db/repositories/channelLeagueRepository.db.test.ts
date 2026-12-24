@@ -116,17 +116,17 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect((await db.channelConnectCode.findMany()).map((c) => c.telegramId)).toEqual(["43"]);
     });
 
-    test("the league named last is the one that is bound", async () => {
+    test("the league named last is the one that is bound, and each link works again", async () => {
         const second = await addLeague();
         await db.channelLeague.update({ where: { id: second }, data: { name: "Theirs" } });
         const first = (await leagues.newConnectCode(league, owner, NOW))!;
-        const other = (await leagues.newConnectCode(second, owner, NOW))!;
-        expect(await leagues.claimConnectCode(first, "42", NOW)).toEqual({ name: "Ice" });
-        expect(await leagues.claimConnectCode(other, "42", NOW)).toEqual({ name: "Theirs" });
-        // A code that was set aside still belongs to its account.
-        expect(await leagues.claimConnectCode(first, "43", NOW)).toBeNull();
-        expect(await leagues.claimConnectCode(first, "42", NOW)).toEqual({ name: "Ice" });
-        expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: true, name: "Ice" });
+        // Made later, so it expires later: the time of the claim decides, not that.
+        const other = (await leagues.newConnectCode(second, owner, later(1)))!;
+        expect(await leagues.claimConnectCode(first, "42", later(2))).toEqual({ name: "Ice" });
+        expect(await leagues.claimConnectCode(other, "42", later(3))).toEqual({ name: "Theirs" });
+        expect(await leagues.claimConnectCode(first, "43", later(3))).toBeNull();
+        expect(await leagues.claimConnectCode(first, "42", later(4))).toEqual({ name: "Ice" });
+        expect(await leagues.bindChannel("42", chat, later(5))).toEqual({ ok: true, name: "Ice" });
         expect((await get(second)).chatId).toBeNull();
         expect(await db.channelConnectCode.count()).toBe(0);
     });

@@ -486,6 +486,8 @@ model ChannelConnectCode {
   leagueId   String   @map("league_id") @db.Uuid
   /// The Telegram account that brought the code first.
   telegramId String?  @map("telegram_id") @db.VarChar(32)
+  /// When that account last brought it: the latest one is the league the bot named last.
+  claimedAt  DateTime? @map("claimed_at")
   expiresAt  DateTime @map("expires_at")
 
   league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
