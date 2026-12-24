@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { joinLeague, type LeagueActionState } from "@/app/actions/leagues";
+import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { AuthShell } from "@/app/client/components/stadium/AuthShell";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
@@ -14,7 +16,7 @@ interface InviteClientProps {
     loginHref: string;
     signupHref: string;
     /** null when the link does not work (any more). */
-    league: { name: string; competition: string; owner: string; members: number } | null;
+    league: { name: string; tournaments: TournamentCode[]; owner: string; members: number } | null;
 }
 
 export default function InviteClient({ code, signedIn, loginHref, signupHref, league }: InviteClientProps) {
@@ -39,15 +41,13 @@ export default function InviteClient({ code, signedIn, loginHref, signupHref, le
 
     return (
         <AuthShell eyebrow={t("eyebrow")} headline={{ blue: t("blue"), italic: t("red") }}>
-            <div className="card mb-[18px] p-4">
-                <h2 className="font-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4, overflowWrap: "anywhere" }}>
-                    {league.name}
-                </h2>
-                <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 4 }}>
-                    {league.competition} · {tl("members", { count: league.members })}
-                    <br />
-                    {t("owner", { name: league.owner })}
-                </p>
+            <div className="mb-[18px]">
+                <LeagueBand
+                    heading="h2"
+                    name={league.name}
+                    text={`${tl("members", { count: league.members })} · ${t("owner", { name: league.owner })}`}
+                    tournaments={league.tournaments}
+                />
             </div>
             <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginBottom: 18 }}>{t("text")}</p>
             {signedIn ? (

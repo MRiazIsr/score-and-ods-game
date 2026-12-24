@@ -4,11 +4,12 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { createLeague } from "@/app/actions/leagues";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
+import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 
-export default function NewLeagueForm({ competitions }: { competitions: { id: number; name: string }[] }) {
+export default function NewLeagueForm() {
     const t = useTranslations("privateLeague");
     const [state, formAction, pending] = useActionState(createLeague, {});
 
@@ -33,37 +34,10 @@ export default function NewLeagueForm({ competitions }: { competitions: { id: nu
                     autoComplete="off"
                     required
                 />
-                <fieldset style={{ margin: "20px 0 24px" }}>
-                    <legend className="eyebrow" style={{ marginBottom: 6 }}>
-                        {t("competition")}
-                    </legend>
-                    <div className="grid gap-2">
-                        {competitions.map((c, i) => (
-                            <label
-                                key={c.id}
-                                className="flex cursor-pointer items-center gap-3"
-                                style={{
-                                    minHeight: 48,
-                                    padding: "10px 14px",
-                                    background: "var(--card)",
-                                    border: "1.5px solid var(--line)",
-                                    borderRadius: "var(--r-md)",
-                                    fontSize: 15,
-                                    fontWeight: 600,
-                                }}
-                            >
-                                <input
-                                    type="radio"
-                                    name="competition"
-                                    value={c.id}
-                                    defaultChecked={i === 0}
-                                    style={{ width: 18, height: 18, accentColor: "var(--brand)" }}
-                                />
-                                {c.name}
-                            </label>
-                        ))}
-                    </div>
-                </fieldset>
+                <div style={{ margin: "20px 0 24px" }}>
+                    {/* React empties the form after an answer: the key brings back what was ticked. */}
+                    <TournamentPicker key={state.tournaments?.join()} ticked={state.tournaments ?? ["PL"]} />
+                </div>
                 <SubmitButton buttonText={t("create")} pending={pending} />
             </form>
         </div>

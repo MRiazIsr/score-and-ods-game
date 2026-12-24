@@ -1,5 +1,6 @@
 import type { FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 import { logError } from "@/app/lib/errors";
+import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 
 /** The player's private leagues for the sidebar. A failure here must not take the page down. */
@@ -9,7 +10,7 @@ export async function getFriendLeagues(userId: string): Promise<FriendLeague[]> 
         return leagues.map((l) => ({
             id: l.id,
             name: l.name,
-            competition: l.competition.name,
+            tournaments: tournamentCodes(l.tournaments.map((x) => x.code)),
             members: l._count.members,
         }));
     } catch (err) {

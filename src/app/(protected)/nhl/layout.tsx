@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { SportToggle } from "@/app/client/components/stadium/SportToggle";
 import { PageHead } from "@/app/client/components/ui/PageHead";
+import { TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
 import { NhlTabs } from "./NhlTabs";
 
-const NHL = { code: "NHL", emblem: "https://assets.nhle.com/logos/nhl/svg/NHL_light.svg" };
+const NHL = { code: "NHL", emblem: TOURNAMENTS.NHL.emblem };
 
 export default async function NhlLayout({ children }: { children: ReactNode }) {
     const t = await getTranslations("nhl");
