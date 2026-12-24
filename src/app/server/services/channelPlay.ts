@@ -7,6 +7,7 @@ import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
 import { type NhlGameView, toNhlGameView } from "./nhlGames";
 import { mondayOf, nhlToday } from "./nhlWeek";
+import { keptTable } from "./tableCache";
 
 // What the mini app does. `account` is that of the Telegram player, null before the first save.
 
@@ -79,13 +80,18 @@ async function tablePart(period: "week" | "season", now: Date): Promise<TablePar
     return week ? { season, week: week.week } : null;
 }
 
+/** The top 100, and the player's own row when it is below them. Up to 30 seconds old. */
 export async function leagueTable(leagueId: string, account: User | null, period: "week" | "season", now: Date = new Date()) {
-    const part = await tablePart(period, now);
-    const { rows, me } = part
-        ? await channelTableRepository.table(leagueId, part, TABLE_LIMIT, account?.id)
-        : { rows: [], me: null };
+    const { rows, players } = await keptTable(leagueId, period, now, async () => {
+        const part = await tablePart(period, now);
+        return {
+            rows: part ? await channelTableRepository.table(leagueId, part) : [],
+            players: await channelTableRepository.playerCount(leagueId),
+        };
+    });
+    const me = rows.find((r) => r.userId === account?.id);
     // The id stays here; `mine` is what the client gets instead.
     const publicRow = ({ userId, place, name, points, exact }: TableRow) =>
         ({ place, name, points, exact, mine: userId === account?.id });
-    return { rows: rows.map(publicRow), me: me && publicRow(me), players: await channelTableRepository.playerCount(leagueId) };
+    return { rows: rows.slice(0, TABLE_LIMIT).map(publicRow), me: me && me.place > TABLE_LIMIT ? publicRow(me) : null, players };
 }

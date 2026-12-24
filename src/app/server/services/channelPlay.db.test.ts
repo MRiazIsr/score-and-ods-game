@@ -13,6 +13,8 @@ describe.skipIf(!url)("channelPlay", async () => {
     const { openLeague, savePicks, leagueTable } = await import("./channelPlay");
     const { userRepository } = await import("../db/repositories/userRepository");
     const { nhlRepository } = await import("../db/repositories/nhlRepository");
+    const { channelTableRepository: tables } = await import("../db/repositories/channelTableRepository");
+    const { forgetTables } = await import("./tableCache");
 
     const NOW = new Date("2026-12-24T12:00:00Z"); // Thursday
     const HOUR = 3_600_000;
@@ -248,6 +250,29 @@ describe.skipIf(!url)("channelPlay", async () => {
         const outside = await of(100);
         expect(outside.rows.some((r) => r.mine)).toBe(false);
         expect(outside.me).toEqual({ place: 101, name: "p100", points: 0, exact: 0, mine: true });
+    });
+
+    test("table: read once for all in 30 seconds, and again after an error or after hiding", async () => {
+        await addGame(1, HOUR);
+        await save(1);
+        const ann = await account();
+        const of = async (ms: number, user = ann) => (await leagueTable(league.id, user, "season", new Date(NOW.getTime() + ms))).rows;
+        const query = spyOn(tables, "table");
+        try {
+            query.mockRejectedValueOnce(new Error("boom"));
+            await expect(of(0)).rejects.toThrow("boom");
+            expect((await Promise.all([of(0), of(0, null)])).map(([row]) => row.mine)).toEqual([true, false]);
+            await of(29_999);
+            expect(query).toHaveBeenCalledTimes(2);
+            await of(30_000);
+            expect(query).toHaveBeenCalledTimes(3);
+
+            await db.channelLeaguePlayer.updateMany({ data: { hidden: true } });
+            forgetTables(league.id);
+            expect(await leagueTable(league.id, ann, "season", new Date(NOW.getTime() + 30_000))).toEqual({ rows: [], me: null, players: 0 });
+        } finally {
+            query.mockRestore();
+        }
     });
 
     test("table: this week or the season, without user ids", async () => {

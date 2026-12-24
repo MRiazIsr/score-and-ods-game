@@ -49,7 +49,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     const predict = (userId: string, gameId: number, pointsAwarded: number | null, pointsRule: string | null = null) =>
         db.nhlPrediction.create({ data: { userId, gameId, homeScore: 1, awayScore: 0, pointsAwarded, pointsRule } });
     const table = async (part: Parameters<typeof tables.table>[1] = season, leagueId = league) =>
-        (await tables.table(leagueId, part, 100)).rows.map((r) => [r.place, r.name, r.points, r.exact]);
+        (await tables.table(leagueId, part)).map((r) => [r.place, r.name, r.points, r.exact]);
 
     beforeEach(async () => {
         await wipe();
@@ -74,17 +74,44 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         expect(await tables.isPlayer(league, owner)).toBe(false);
     });
 
-    test("only the owner hides, and sees the hidden ones, newest first", async () => {
+    test("only the owner hides", async () => {
         const ann = await addPlayer("Ann");
         const bob = await addPlayer("Bob");
         expect(await tables.setHidden(league, ann, bob, true)).toBe(false);
         expect(await tables.setHidden(league, owner, owner, true)).toBe(false);
         expect(await tables.setHidden(league, owner, bob, true)).toBe(true);
-        expect(await tables.players(league, 10)).toEqual([
-            { userId: bob, name: "Bob", hidden: true },
-            { userId: ann, name: "Ann", hidden: false },
-        ]);
-        expect(await tables.players(league, 1)).toHaveLength(1);
+        expect((await table()).map((r) => r[1])).toEqual(["Ann"]);
+    });
+
+    test("for the admin: the hidden ones and the top of the season, then the newest of the others", async () => {
+        await addGame(1);
+        await addGame(2, 20252026);
+        await post(1);
+        await post(2);
+        const ids: Record<string, string> = {};
+        // In the order of joining.
+        for (const [name, points] of [["a", 0], ["best", 5], ["rude", 9], ["b", 0], ["second", 3], ["c", 0], ["quiet", 0], ["d", 0]] as const) {
+            ids[name] = await addPlayer(name);
+            if (points) await predict(ids[name], 1, points, "exact");
+        }
+        await predict(ids.d, 2, 50, "exact"); // last season
+        for (const name of ["rude", "quiet"]) await tables.setHidden(league, owner, ids[name], true);
+        for (const data of [{ isBanned: true }, { isDeleted: true }]) await addPlayer(`gone${data.isBanned}`, data);
+
+        const lists = async (limit: number) => {
+            const { first, newest } = await tables.playersForAdmin(league, SEASON, limit);
+            return [first.map((p) => [p.place, p.name, p.points, p.hidden]), newest.map((p) => p.name)];
+        };
+        const hidden = [[null, "rude", 9, true], [null, "quiet", 0, true]];
+        expect(await lists(2)).toEqual([[...hidden, [1, "best", 5, false], [2, "second", 3, false]], ["d", "c"]]);
+        expect(await lists(3)).toEqual([[...hidden, [1, "best", 5, false], [2, "second", 3, false], [3, "a", 0, false]], ["d", "c", "b"]]);
+        expect((await lists(6))[1]).toEqual([]);
+
+        const { first: [rude], newest: [last] } = await tables.playersForAdmin(league, SEASON, 2);
+        expect([rude.userId, last]).toEqual([ids.rude, { userId: ids.d, name: "d", hidden: false }]);
+        // Shown again, the player has the place back.
+        await tables.setHidden(league, owner, ids.rude, false);
+        expect((await lists(2))[0]).toEqual([hidden[1], [1, "rude", 9, false], [2, "best", 5, false]]);
     });
 
     test("only posted games of this league count", async () => {
@@ -140,7 +167,6 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         await addPlayer("Ann");
         await addPlayer("Bob");
         expect(await table()).toEqual([[1, "Ann", 0, 0], [2, "Bob", 0, 0]]);
-        expect((await tables.table(league, season, 1, best)).me).toBeNull();
         expect(await tables.playerCount(league)).toBe(2);
     });
 
@@ -158,14 +184,12 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         expect(await table(season)).toEqual([[1, "Ann", 8, 2]]);
     });
 
-    test("a player outside the limit still gets the own row", async () => {
+    test("the whole table, or only its first rows", async () => {
         const ids = [];
-        for (const name of ["a", "b", "c", "d"]) ids.push(await addPlayer(name));
-        const { rows, me } = await tables.table(league, season, 2, ids[3]);
-        expect(rows.map((r) => r.name)).toEqual(["a", "b"]);
-        expect(me).toEqual({ userId: ids[3], place: 4, name: "d", points: 0, exact: 0 });
-        expect((await tables.table(league, season, 2, ids[1])).me).toBeNull();
-        expect((await tables.table(league, season, 2, owner)).me).toBeNull();
+        for (const name of ["a", "b", "c"]) ids.push(await addPlayer(name));
+        const row = (i: number) => ({ userId: ids[i], place: i + 1, name: "abc"[i], points: 0, exact: 0 });
+        expect(await tables.table(league, season)).toEqual([row(0), row(1), row(2)]);
+        expect(await tables.table(league, season, 2)).toEqual([row(0), row(1)]);
     });
 
     test("a player without finished games is listed with 0", async () => {
@@ -239,12 +263,11 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             SELECT gen_random_uuid(), p.user_id, g.id, 1, 0, 1, 'outcome', now() FROM channel_league_players p CROSS JOIN nhl_games g`;
         await db.$executeRaw`ANALYZE users, channel_league_players, channel_league_games, nhl_predictions, nhl_games`;
         const start = performance.now();
-        const { rows, me } = await tables.table(league, season, 10, owner);
+        const rows = await tables.table(league, season);
         const ms = performance.now() - start;
         console.log(`table of 5000 players: ${Math.round(ms)} ms`);
-        expect(rows).toHaveLength(10);
+        expect(rows).toHaveLength(5000);
         expect(rows[0]).toMatchObject({ place: 1, points: 20 });
-        expect(me).toBeNull();
         expect(ms).toBeLessThan(1000);
     }, 30_000);
 });

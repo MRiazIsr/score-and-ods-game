@@ -7,7 +7,6 @@ import { z } from "zod";
 import { getSession } from "@/app/actions/auth";
 import { deleteChannelLeague, saveChannelSettings } from "@/app/actions/channelLeagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
-import { Chip } from "@/app/client/components/stadium/Chip";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
@@ -21,12 +20,12 @@ import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../ChannelSettingsForm";
 import { connectionOf } from "../connection";
-import { ConnectChannel, type DayOfGames, GameTicks, HidePlayer, PostNow } from "./ChannelLeagueClient";
+import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow } from "./ChannelLeagueClient";
 
 type ChannelParams = { params: Promise<{ id: string }> };
 
 const LAST_POSTS = 10;
-const NEWEST_PLAYERS = 100;
+const MAX_PLAYERS = 100;
 
 const findLeague = cache(async (id: string, userId: string) =>
     telegramConfig() && z.guid().safeParse(id).success ? channelLeagueRepository.findForOwner(id, userId) : null,
@@ -91,7 +90,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         plannedPosts(league, now),
         mode === "SELECTED" && state !== "new" ? gamesToSelect(id, now) : [],
         channelTableRepository.posts(id, LAST_POSTS),
-        channelTableRepository.players(id, NEWEST_PLAYERS),
+        nhlRepository.currentSeason().then((season) => channelTableRepository.playersForAdmin(id, season ?? 0, MAX_PLAYERS)),
         channelTableRepository.playerCount(id),
     ]);
 
@@ -155,6 +154,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         <div style={{ marginTop: 4 }}><Note>{t("connect.again")}</Note></div>
                     )}
                 </ConnectChannel>
+                {state === "connected" && <div style={{ marginTop: 4 }}><Note>{t("connect.move")}</Note></div>}
             </Section>
 
             {state !== "new" && (
@@ -212,33 +212,10 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                     </Section>
 
                     <Section title={t("players.heading")}>
-                        {players.length === 0 ? (
+                        {players.first.length === 0 ? (
                             <Note>{t("players.none")}</Note>
                         ) : (
-                            <>
-                                <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{t("players.count", { count: playing })}</p>
-                                <Note>{t("players.hint")}</Note>
-                                <details>
-                                    <summary className="cursor-pointer" style={{ padding: "12px 0", fontSize: 14, fontWeight: 600 }}>
-                                        {players.length === NEWEST_PLAYERS ? t("players.listNewest", { max: NEWEST_PLAYERS }) : t("players.list")}
-                                    </summary>
-                                    <ul>
-                                        {players.map((p, i) => (
-                                            <li
-                                                key={p.userId}
-                                                className="flex flex-wrap items-center justify-between gap-2"
-                                                style={{ padding: "8px 0", borderTop: i ? "1px solid var(--line-soft)" : "none" }}
-                                            >
-                                                <span className="flex min-w-0 flex-wrap items-center gap-2" style={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>
-                                                    {p.name}
-                                                    {p.hidden && <Chip>{t("players.hidden")}</Chip>}
-                                                </span>
-                                                <HidePlayer leagueId={id} player={p} />
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </details>
-                            </>
+                            <Players leagueId={id} {...players} count={playing} max={MAX_PLAYERS} />
                         )}
                     </Section>
                 </>

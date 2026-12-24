@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { connectChannel, postChannelNow, selectChannelGames, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
+import { Chip } from "@/app/client/components/stadium/Chip";
 import { Button, buttonClass } from "@/app/client/components/ui/Button";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { isFocusLost } from "@/app/client/lib/focus";
+import type { AdminPlayer } from "@/app/server/db/repositories/channelTableRepository";
 import type { Connection } from "../connection";
 
 export interface DayOfGames {
@@ -25,7 +27,7 @@ function ActionButton({ run, ...look }: ComponentProps<typeof Button> & { run: (
     const button = useRef<HTMLButtonElement>(null);
     const wasPending = useRef(false);
     useEffect(() => {
-        if (wasPending.current && !pending && isFocusLost()) button.current?.focus();
+        if (wasPending.current && !pending && isFocusLost()) button.current?.focus({ preventScroll: true });
         wasPending.current = pending;
     }, [pending]);
     return <Button ref={button} pending={pending} onClick={() => start(run)} {...look} />;
@@ -196,7 +198,64 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
     );
 }
 
-export function HidePlayer({ leagueId, player }: { leagueId: string; player: { userId: string; name: string; hidden: boolean } }) {
+type Row = Pick<AdminPlayer, "userId" | "name" | "hidden"> & Partial<AdminPlayer>;
+
+/** `max`: how many of the newest are asked for at most. */
+export function Players({ leagueId, first, newest, count, max }: { leagueId: string; first: Row[]; newest: Row[]; count: number; max: number }) {
+    const t = useTranslations("channels.players");
+    const heading = useRef<HTMLParagraphElement>(null);
+    const changed = useRef(false);
+
+    // A player hidden in the folded list moves to the first one, and the button that had the focus is gone.
+    useEffect(() => {
+        if (changed.current && isFocusLost()) heading.current?.focus({ preventScroll: true });
+        changed.current = false;
+    }, [first]);
+
+    const list = (rows: Row[]) => (
+        <ul>
+            {rows.map((p, i) => (
+                <li
+                    key={p.userId}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                    style={{ padding: "8px 0", borderTop: i ? "1px solid var(--line-soft)" : "none", fontSize: 14 }}
+                >
+                    <span className="flex min-w-0 flex-1 items-baseline gap-3">
+                        {p.place && <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 28 }}>{p.place}</span>}
+                        <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-2" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                                <bdi className="min-w-0">{p.name}</bdi>
+                                {p.hidden && <Chip>{t("hidden")}</Chip>}
+                            </span>
+                            {p.points !== undefined && <span className="block text-ink2" style={{ fontSize: 13 }}>{t("points", { count: p.points })}</span>}
+                        </span>
+                    </span>
+                    <HidePlayer leagueId={leagueId} player={p} onChange={() => { changed.current = true; }} />
+                </li>
+            ))}
+        </ul>
+    );
+
+    return (
+        <>
+            <p ref={heading} tabIndex={-1} style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{t("count", { count })}</p>
+            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("hint")}</p>
+            <p style={{ padding: "12px 0 4px", fontSize: 14, fontWeight: 600 }}>{t("season")}</p>
+            {/* A hundred rows would push the settings out of sight. Without an anchor, or it would scroll up with a player who gets hidden. */}
+            <div className="max-h-[460px] overflow-y-auto [overflow-anchor:none]">{list(first)}</div>
+            {newest.length > 0 && (
+                <details>
+                    <summary className="cursor-pointer" style={{ padding: "12px 0", fontSize: 14, fontWeight: 600 }}>
+                        {newest.length === max ? t("listNewest", { max }) : t("list")}
+                    </summary>
+                    {list(newest)}
+                </details>
+            )}
+        </>
+    );
+}
+
+function HidePlayer({ leagueId, player, onChange }: { leagueId: string; player: Row; onChange: () => void }) {
     const t = useTranslations("channels.players");
     const tErrors = useTranslations("channels.errors");
     const [error, setError] = useState<string>();
@@ -208,6 +267,7 @@ export function HidePlayer({ leagueId, player }: { leagueId: string; player: { u
                 variant="outline"
                 aria-label={t(`${change}Name`, { name: player.name })}
                 run={async () => {
+                    onChange();
                     const answer = await setChannelPlayerHidden(leagueId, player.userId, !player.hidden).catch(() => ({ message: tErrors("failed") }));
                     setError(answer?.message);
                 }}

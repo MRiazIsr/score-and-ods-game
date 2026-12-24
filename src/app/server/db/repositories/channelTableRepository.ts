@@ -2,6 +2,7 @@ import { ChannelPostKind, Prisma } from "@prisma/client";
 import { prisma } from "../client";
 
 export interface TableRow { userId: string; place: number; name: string; points: number; exact: number }
+export interface AdminPlayer { userId: string; name: string; hidden: boolean; place: number | null; points: number }
 export type TablePart = { season: number } | { season: number; week: number } | { day: string };
 
 const partFilter = (part: TablePart) => {
@@ -9,6 +10,29 @@ const partFilter = (part: TablePart) => {
     if ("week" in part) return Prisma.sql`n.season = ${part.season} AND n.week = ${part.week}`;
     return Prisma.sql`n.season = ${part.season}`;
 };
+
+/** Every player with points and place. The hidden ones are counted apart, so they take no place in the table. */
+const ranked = (leagueId: string, part: TablePart) => Prisma.sql`
+    SELECT p.user_id AS "userId", p.name, p.hidden,
+        COALESCE(SUM(s.points_awarded), 0)::int AS points,
+        COUNT(*) FILTER (WHERE s.points_rule = 'exact')::int AS exact,
+        ROW_NUMBER() OVER (PARTITION BY p.hidden ORDER BY
+            COALESCE(SUM(s.points_awarded), 0) DESC,
+            COUNT(*) FILTER (WHERE s.points_rule = 'exact') DESC,
+            COUNT(*) FILTER (WHERE s.points_rule = 'goalDiff') DESC,
+            COUNT(*) FILTER (WHERE s.points_rule = 'outcome') DESC,
+            p.joined_at, p.user_id)::int AS place
+    FROM channel_league_players p
+    JOIN users u ON u.id = p.user_id AND NOT u.is_banned AND NOT u.is_deleted
+    LEFT JOIN (
+        SELECT pr.user_id, pr.points_awarded, pr.points_rule
+        FROM channel_league_games g
+        JOIN nhl_games n ON n.id = g.game_id
+        JOIN nhl_predictions pr ON pr.game_id = g.game_id
+        WHERE g.league_id = ${leagueId}::uuid AND g.day IS NOT NULL AND ${partFilter(part)}
+    ) s ON s.user_id = p.user_id
+    WHERE p.league_id = ${leagueId}::uuid
+    GROUP BY p.league_id, p.user_id`;
 
 export const channelTableRepository = {
     /** Adds the player, or refreshes the name. Never un-hides. */
@@ -43,49 +67,34 @@ export const channelTableRepository = {
         });
     },
 
-    /** Best first. `userId` adds that player's own row when it is outside the limit. */
-    async table(leagueId: string, part: TablePart, limit: number, userId?: string):
-        Promise<{ rows: TableRow[]; me: TableRow | null }> {
-        const found = await prisma.$queryRaw<TableRow[]>`
-            WITH ranked AS (
-                SELECT p.user_id AS "userId", p.name,
-                    COALESCE(SUM(s.points_awarded), 0)::int AS points,
-                    COUNT(*) FILTER (WHERE s.points_rule = 'exact')::int AS exact,
-                    ROW_NUMBER() OVER (ORDER BY
-                        COALESCE(SUM(s.points_awarded), 0) DESC,
-                        COUNT(*) FILTER (WHERE s.points_rule = 'exact') DESC,
-                        COUNT(*) FILTER (WHERE s.points_rule = 'goalDiff') DESC,
-                        COUNT(*) FILTER (WHERE s.points_rule = 'outcome') DESC,
-                        p.joined_at, p.user_id)::int AS place
-                FROM channel_league_players p
-                JOIN users u ON u.id = p.user_id AND NOT u.is_banned AND NOT u.is_deleted
-                LEFT JOIN (
-                    SELECT pr.user_id, pr.points_awarded, pr.points_rule
-                    FROM channel_league_games g
-                    JOIN nhl_games n ON n.id = g.game_id
-                    JOIN nhl_predictions pr ON pr.game_id = g.game_id
-                    WHERE g.league_id = ${leagueId}::uuid AND g.day IS NOT NULL AND ${partFilter(part)}
-                ) s ON s.user_id = p.user_id
-                WHERE p.league_id = ${leagueId}::uuid AND NOT p.hidden
-                GROUP BY p.league_id, p.user_id
-            )
+    /** Best first: all of it, or the first `limit` rows. */
+    async table(leagueId: string, part: TablePart, limit?: number): Promise<TableRow[]> {
+        return prisma.$queryRaw`
+            WITH ranked AS (${ranked(leagueId, part)})
             SELECT "userId", place, name, points, exact FROM ranked
-            WHERE place <= ${limit} OR "userId" = ${userId ?? null}::uuid
-            ORDER BY place`;
-        return {
-            rows: found.filter((r) => r.place <= limit),
-            me: found.find((r) => r.userId === userId && r.place > limit) ?? null,
-        };
+            WHERE NOT hidden
+            ORDER BY place
+            LIMIT ${limit ?? null}::int`;
     },
 
-    /** For the admin: hidden ones too, newest first. */
-    async players(leagueId: string, limit: number): Promise<{ userId: string; name: string; hidden: boolean }[]> {
-        return prisma.channelLeaguePlayer.findMany({
-            where: { leagueId },
+    /**
+     * Those the admin may want to hide. `first`: the hidden ones, who have no place, then the top of the season's table.
+     * `newest`: the newest of the others.
+     */
+    async playersForAdmin(leagueId: string, season: number, limit: number):
+        Promise<{ first: AdminPlayer[]; newest: Pick<AdminPlayer, "userId" | "name" | "hidden">[] }> {
+        const first = await prisma.$queryRaw<AdminPlayer[]>`
+            WITH ranked AS (${ranked(leagueId, { season })})
+            SELECT "userId", name, hidden, CASE WHEN NOT hidden THEN place END AS place, points FROM ranked
+            WHERE hidden OR place <= ${limit}
+            ORDER BY hidden DESC, ranked.place`;
+        const newest = await prisma.channelLeaguePlayer.findMany({
+            where: { leagueId, hidden: false, user: { isBanned: false, isDeleted: false }, userId: { notIn: first.map((p) => p.userId) } },
             orderBy: [{ joinedAt: "desc" }, { userId: "asc" }],
             take: limit,
             select: { userId: true, name: true, hidden: true },
         });
+        return { first, newest };
     },
 
     /** Newest first. Predictions counts those of the league's players. */

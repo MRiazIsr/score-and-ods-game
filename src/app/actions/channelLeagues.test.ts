@@ -9,6 +9,7 @@ mock.module("next/cache", () => ({ revalidatePath: refreshed }));
 // Spies and not module mocks: the database tests in the same run need the real ones.
 const { channelLeagueRepository: leagues } = await import("@/app/server/db/repositories/channelLeagueRepository");
 const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
+const { keptTable } = await import("@/app/server/services/tableCache");
 const posting = await import("@/app/server/services/channelPosting");
 const actions = await import("./channelLeagues");
 
@@ -155,6 +156,21 @@ test("ticks, players and the league change for the owner only", async () => {
     expect(spies.hide).toHaveBeenCalledWith(ID, `u${user}`, PLAYER, true);
     await expect(calls.remove()).rejects.toMatchObject({ digest: expect.stringContaining("/channels;") });
     expect(spies.remove).toHaveBeenCalledWith(ID, `u${user}`);
+});
+
+test("a hidden player is gone from the mini app at once", async () => {
+    const now = new Date();
+    const load = mock(async () => ({ rows: [], players: 0 }));
+    const open = () => keptTable(ID, "season", now, load);
+    await open();
+    spies.hide.mockResolvedValue(false);
+    await calls.hide();
+    await open();
+    expect(load).toHaveBeenCalledTimes(1);
+    spies.hide.mockResolvedValue(true);
+    await calls.hide();
+    await open();
+    expect(load).toHaveBeenCalledTimes(2);
 });
 
 test("a bad player is refused", async () => {

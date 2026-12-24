@@ -14,6 +14,7 @@ import { channelLeagueRepository as leagues, type ChannelSettings } from "@/app/
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { postNow } from "@/app/server/services/channelPosting";
 import { isTimeZone } from "@/app/server/services/channelSchedule";
+import { forgetTables } from "@/app/server/services/tableCache";
 import { createBotApi } from "@/app/server/telegram/botApi";
 import { telegramConfig } from "@/app/server/telegram/config";
 
@@ -124,6 +125,7 @@ export async function setChannelPlayerHidden(id: string, userId: string, hidden:
     const result = await asPlayer("setChannelPlayerHidden", [id, userId], async (me) =>
         typeof hidden === "boolean" && channelTableRepository.setHidden(id, me, userId, hidden));
     if (result !== true) return result;
+    forgetTables(id);
     refresh();
     return null;
 }
