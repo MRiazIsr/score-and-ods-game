@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import type { FeedPrefs } from "@/app/server/modules/feed/types";
-import { applyChange } from "./feedPrefs";
+
+// feedPrefs.ts reads the session settings through its actions; the Docker build has none when it runs the tests.
+process.env.SESSION_PASSWORD ??= "test-only-password-with-32-characters";
+process.env.SESSION_COOKIE_NAME ??= "test_session";
+const { applyChange } = await import("./feedPrefs");
 
 const prefs: FeedPrefs = { hidden: ["CL"], teams: { football: [1], hockey: [1, 2] } };
 
