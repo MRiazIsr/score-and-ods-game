@@ -530,6 +530,8 @@ model ChannelPost {
   leagueId  String          @map("league_id") @db.Uuid
   kind      ChannelPostKind
   day       DateTime        @db.Date
+  /// 0 is the first games post of the day; "post now" can add more. Results always have 0.
+  part      Int             @default(0)
   messageId Int?            @map("message_id")
   /// NULL: sent with an unknown result.
   sentAt    DateTime?       @map("sent_at")
@@ -537,6 +539,6 @@ model ChannelPost {
 
   league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
 
-  @@id([leagueId, kind, day])
+  @@id([leagueId, kind, day, part])
   @@map("channel_posts")
 }

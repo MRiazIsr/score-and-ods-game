@@ -97,7 +97,7 @@ export const channelTableRepository = {
             ) AS predictions
             FROM channel_posts c
             WHERE c.league_id = ${leagueId}::uuid
-            ORDER BY c.day DESC, c.kind DESC
+            ORDER BY c.day DESC, c.kind DESC, c.part DESC
             LIMIT ${limit}`;
     },
 };

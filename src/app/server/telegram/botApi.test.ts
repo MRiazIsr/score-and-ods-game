@@ -68,6 +68,18 @@ test("a connection that was never opened is a refusal, in Node and in Bun", asyn
     }
 });
 
+test("when every address of the host failed to connect, it is a refusal", async () => {
+    // Node tries IPv4 and IPv6 in turn and gives the code of the first attempt.
+    const attempt = (code: string, syscall: string) => Object.assign(new Error(), { code, syscall });
+    const all = (...errors: Error[]) =>
+        failing(new TypeError("fetch failed", { cause: Object.assign(new AggregateError(errors), { code: "ETIMEDOUT" }) }));
+    const connects = [attempt("ETIMEDOUT", "connect"), attempt("EHOSTUNREACH", "connect")];
+    expect(await send(all(...connects))).toEqual({ kind: "refused", gone: false, description: "ETIMEDOUT" });
+    expect(await send(all(...connects, attempt("ETIMEDOUT", "read")))).toEqual({ kind: "unknown" });
+    expect(await send(all())).toEqual({ kind: "unknown" });
+    expect(await send(failing(new TypeError("fetch failed", { cause: attempt("ETIMEDOUT", "connect") })))).toEqual({ kind: "unknown" });
+});
+
 test("a timeout, a broken connection, 5xx and an unreadable answer are unknown, and the reason is logged", async () => {
     const withCode = (code: string) => new TypeError(`fetch failed bot${TOKEN}`, { cause: Object.assign(new Error(), { code }) });
     const cases: [ReturnType<typeof createBotApi>, string][] = [

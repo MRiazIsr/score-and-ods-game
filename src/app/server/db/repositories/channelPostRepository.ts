@@ -10,6 +10,9 @@ type OpenGame = GameWithTeams & { channels: Pick<ChannelLeagueGame, "selectedAt"
 /** `predictions`: one that has no points yet, if there is one. */
 type PostedGame = ChannelLeagueGame & { game: GameWithTeams & { predictions: NhlPrediction[] } };
 
+/** One message of a league. */
+export interface PostKey { kind: ChannelPostKind; day: string; part: number }
+
 const withTeams = { homeTeam: true, awayTeam: true };
 
 export const channelPostRepository = {
@@ -32,6 +35,7 @@ export const channelPostRepository = {
     async days(leagueId: string, kind: ChannelPostKind, since: string): Promise<string[]> {
         const posts = await prisma.channelPost.findMany({
             where: { leagueId, kind, day: { gte: new Date(since) } },
+            distinct: ["day"],
             orderBy: { day: "asc" },
             select: { day: true },
         });
@@ -45,14 +49,18 @@ export const channelPostRepository = {
         });
     },
 
-    /** Takes the day and the games for one post. Returns the games it got; none: nothing is taken. Null: the day has a post. */
-    async claimGames({ id: leagueId, ownerId }: ChannelLeague, day: string, games: GameWithTeams[]): Promise<GameWithTeams[] | null> {
+    /**
+     * Takes the games for one post of the day: the first one, or with `more` also a further one. Returns the games it got.
+     * "already": the day has a post, and this one is not needed or its games are taken. "nothing": no games, no post.
+     */
+    async claimGames({ id: leagueId, ownerId }: ChannelLeague, day: string, games: GameWithTeams[], more: boolean):
+        Promise<{ part: number; games: GameWithTeams[] } | "already" | "nothing"> {
         return prisma.$transaction(async (tx) => {
-            // The ticks change under the same lock; without it the two can deadlock.
+            // One claim at a time. The ticks change under the same lock.
             await lockPlayer(tx, ownerId);
             const post = { leagueId, kind: "GAMES" as const, day: new Date(day) };
-            // Waits for a parallel claim of the same day. Skips only on the key of the post.
-            if (!(await tx.channelPost.createMany({ data: post, skipDuplicates: true })).count) return null;
+            const last = (await tx.channelPost.aggregate({ where: post, _max: { part: true } }))._max.part;
+            if (last !== null && !more) return "already";
             // In one statement: a tick can appear or vanish after the games were read, and another day can take a game.
             // AT TIME ZONE: a date in raw SQL would be written in the zone of the session.
             const rows = games.map((g) => Prisma.sql`(${leagueId}::uuid, ${g.id}, ${day}::date, ${g.startsAt}::timestamptz AT TIME ZONE 'UTC')`);
@@ -62,9 +70,11 @@ export const channelPostRepository = {
                 ON CONFLICT (league_id, game_id) DO UPDATE SET day = EXCLUDED.day, posted_start = EXCLUDED.posted_start
                 WHERE g.day IS NULL
                 RETURNING g.game_id AS "gameId"`;
-            if (!taken.length) await tx.channelPost.deleteMany({ where: post });
+            if (!taken.length) return last === null ? "nothing" : "already";
+            const part = last === null ? 0 : last + 1;
+            await tx.channelPost.create({ data: { ...post, part } });
             const ids = new Set(taken.map((t) => t.gameId));
-            return games.filter((g) => ids.has(g.id));
+            return { part, games: games.filter((g) => ids.has(g.id)) };
         });
     },
 
@@ -74,20 +84,18 @@ export const channelPostRepository = {
         return count === 1;
     },
 
-    async markSent(leagueId: string, kind: ChannelPostKind, day: string, messageId: number, sentAt: Date): Promise<void> {
+    async markSent(leagueId: string, { kind, day, part }: PostKey, messageId: number, sentAt: Date): Promise<void> {
         // updateMany: the league may have been deleted meanwhile.
-        await prisma.channelPost.updateMany({ where: { leagueId, kind, day: new Date(day) }, data: { messageId, sentAt } });
+        await prisma.channelPost.updateMany({ where: { leagueId, kind, day: new Date(day), part }, data: { messageId, sentAt } });
     },
 
-    /** Undoes a claim, so that the next run tries again. Ticks stay. */
-    async release(leagueId: string, kind: ChannelPostKind, day: string): Promise<void> {
-        const where = { leagueId, day: new Date(day) };
+    /** Undoes a claim, so that it can be tried again. `gameIds`: the games it took; other parts of the day keep theirs. Ticks stay. */
+    async release(leagueId: string, { kind, day, part }: PostKey, gameIds: number[]): Promise<void> {
+        const where = { leagueId, gameId: { in: gameIds } };
         await prisma.$transaction([
-            prisma.channelPost.deleteMany({ where: { ...where, kind } }),
-            ...(kind === "GAMES" ? [
-                prisma.channelLeagueGame.deleteMany({ where: { ...where, selectedAt: null } }),
-                prisma.channelLeagueGame.updateMany({ where, data: { day: null, postedStart: null } }),
-            ] : []),
+            prisma.channelPost.deleteMany({ where: { leagueId, kind, day: new Date(day), part } }),
+            prisma.channelLeagueGame.deleteMany({ where: { ...where, selectedAt: null } }),
+            prisma.channelLeagueGame.updateMany({ where, data: { day: null, postedStart: null } }),
         ]);
     },
 };

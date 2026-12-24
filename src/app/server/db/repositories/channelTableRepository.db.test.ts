@@ -203,6 +203,29 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         expect(await tables.posts(league, 1)).toHaveLength(1);
     });
 
+    test("posts: both parts of a day, the later one first, with the predictions of the whole day", async () => {
+        const ann = await addPlayer("Ann");
+        for (const id of [1, 2]) {
+            await addGame(id);
+            await post(id);
+            await predict(ann, id, null);
+        }
+        const day = new Date(DAY);
+        await db.channelPost.createMany({
+            data: [
+                { leagueId: league, kind: "GAMES", day, sentAt: NOW },
+                { leagueId: league, kind: "GAMES", day, part: 1 },
+                { leagueId: league, kind: "GAMES", day, part: 2, sentAt: NOW },
+            ],
+        });
+        expect((await tables.posts(league, 10)).map((p) => [p.kind, p.day, p.sentAt, p.predictions])).toEqual([
+            ["GAMES", DAY, NOW, 2], ["GAMES", DAY, null, 2], ["GAMES", DAY, NOW, 2],
+        ]);
+        // Without the first part the order shows.
+        await db.channelPost.deleteMany({ where: { part: 0 } });
+        expect((await tables.posts(league, 10)).map((p) => p.sentAt)).toEqual([NOW, null]);
+    });
+
     test("5000 players with 20 games each take less than a second", async () => {
         for (let id = 1; id <= 20; id++) {
             await addGame(id);

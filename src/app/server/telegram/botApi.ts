@@ -12,8 +12,8 @@ export interface BotApi {
     botId: number;
 }
 
-/** Status 0: no answer, and the description is the code of the failure. */
-interface Answer { status: number; result?: Record<string, unknown>; description: string }
+/** Status 0: no answer, and the description is the code of the failure. `unsent`: nothing left this machine. */
+interface Answer { status: number; result?: Record<string, unknown>; description: string; unsent?: boolean }
 
 const TIMEOUT_MS = 15_000;
 /** The connection was never opened, so nothing was sent. */
@@ -24,6 +24,13 @@ function failureCode(e: unknown): string {
     const error = e as { name?: string; code?: unknown; cause?: { code?: unknown } } | null;
     // Node has the code in the cause, Bun in the error. A timeout has only a number there.
     return [error?.cause?.code, error?.code, error?.name].find((c) => typeof c === "string") as string | undefined ?? "no answer";
+}
+
+function neverConnected(e: unknown): boolean {
+    if (NOT_CONNECTED.includes(failureCode(e))) return true;
+    // Node tries every address of the host, and the code is only that of the first attempt.
+    const cause = (e as Error | null)?.cause;
+    return cause instanceof AggregateError && cause.errors.length > 0 && cause.errors.every((attempt) => attempt?.syscall === "connect");
 }
 
 export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi {
@@ -42,7 +49,7 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
             }
             return { status: res.status, result: body?.result, description: body?.description ?? `HTTP ${res.status}` };
         } catch (e) {
-            return { status: 0, description: failureCode(e) };
+            return { status: 0, description: failureCode(e), unsent: neverConnected(e) };
         }
     };
 
@@ -50,12 +57,12 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
         botId: Number(token.split(":")[0]),
 
         async sendPost(chatId, html, button) {
-            const { status, result, description } = await call("sendMessage", {
+            const { status, result, description, unsent } = await call("sendMessage", {
                 chat_id: chatId, text: html, parse_mode: "HTML", link_preview_options: { is_disabled: true },
                 reply_markup: { inline_keyboard: [[button]] },
             });
             if (status === 200 && typeof result?.message_id === "number") return { kind: "sent", messageId: result.message_id };
-            if ((status >= 400 && status < 500) || (status === 0 && NOT_CONNECTED.includes(description))) {
+            if ((status >= 400 && status < 500) || unsent) {
                 return { kind: "refused", gone: status === 403 || /chat not found/i.test(description), description };
             }
             logError("telegram.sendPost", status ? `HTTP ${status}` : description, { chatId });
