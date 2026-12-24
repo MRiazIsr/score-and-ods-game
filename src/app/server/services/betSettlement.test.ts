@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Prisma } from "@prisma/client";
-import { MAX_PAYOUT, settleSlip, type SettleLeg } from "./betSettlement";
+import { MAX_PAYOUT, settle, settleSlip, type SettleLeg } from "./betSettlement";
 
 const leg = (odds: string, pick: SettleLeg["pick"], score: [number, number] | null, status: SettleLeg["status"] = "FINISHED"): SettleLeg => ({
     odds: new Prisma.Decimal(odds),
@@ -49,4 +49,13 @@ test("a cancelled match counts with odds 1.00", () => {
 test("the payout is capped but never below the stake", () => {
     expect(settleSlip(600_000, [won("2.00")])).toBe(MAX_PAYOUT);
     expect(settleSlip(1_500_000, [cancelled("2.00")])).toBe(1_500_000);
+});
+
+test("settle: void counts as 1.00, a lost pick decides at once, an open one waits", () => {
+    const d = (o: string) => new Prisma.Decimal(o);
+    expect(settle(100, [{ odds: d("2.30"), outcome: "won" }, { odds: d("1.82"), outcome: "void" }])).toBe(230);
+    expect(settle(100, [{ odds: d("1.82"), outcome: "void" }])).toBe(100);
+    expect(settle(100, [{ odds: d("2.30"), outcome: "open" }, { odds: d("1.82"), outcome: "lost" }])).toBe(0);
+    expect(settle(100, [{ odds: d("2.30"), outcome: "won" }, { odds: d("1.82"), outcome: "open" }])).toBeNull();
+    expect(settle(1_000_000, [{ odds: d("2.00"), outcome: "won" }])).toBe(MAX_PAYOUT);
 });
