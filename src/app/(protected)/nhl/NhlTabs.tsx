@@ -6,6 +6,7 @@ import { LinkTabs } from "@/app/client/components/ui/LinkTabs";
 
 const PAGES = [
     { href: "/nhl", key: "games" },
+    { href: "/nhl/bets", key: "bets" },
     { href: "/nhl/scoreboard", key: "scoreboard" },
 ] as const;
 

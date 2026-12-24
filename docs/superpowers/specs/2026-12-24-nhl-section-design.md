@@ -97,6 +97,7 @@ Same as in football unless listed here. The football rules are in `2026-12-22-od
 5. A separate NHL bank: 5000 coins for the season and 1000 for each week that opened for betting. A new season starts anew.
 6. A week opens, and grants its 1000 once, when the first of its games gets odds. Weeks before launch grant nothing.
 7. A game can be bet on when it has not started, and all three 3-way odds are present and not older than 3 hours.
+   Their age is the time the NHL gives with them, and they count only for the games of the day they are published for.
    So betting opens on the day of the game. The page says so, and lists only games with odds.
 8. A slip has picks from one week, at most one pick per game. In practice an express covers one game day.
 9. 1X2 and double chance are settled by the **regulation** score.

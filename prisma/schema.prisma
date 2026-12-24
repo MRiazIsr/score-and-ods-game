@@ -43,6 +43,18 @@ enum ChannelPostKind {
   RESULTS
 }
 
+/// OVER and UNDER go with a line, which differs by game.
+enum NhlBetPick {
+  HOME
+  DRAW
+  AWAY
+  HOME_DRAW
+  HOME_AWAY
+  DRAW_AWAY
+  OVER
+  UNDER
+}
+
 enum StandingTableType {
   TOTAL
   HOME
@@ -82,6 +94,7 @@ model User {
   nhlPredictions      NhlPrediction[]
   channelLeagues      ChannelLeague[]
   channelPlayerships  ChannelLeaguePlayer[]
+  nhlBetSlips         NhlBetSlip[]
 
   @@index([isDeleted])
   @@map("users")
@@ -431,6 +444,14 @@ model NhlGame {
   awayScoreReg Int?        @map("away_score_reg")
   /// REG, OT or SO
   lastPeriod   String?     @map("last_period") @db.VarChar(8)
+  /// The 3-way price is for regulation, the total for the final score.
+  oddsHome     Decimal?    @map("odds_home") @db.Decimal(6, 2)
+  oddsDraw     Decimal?    @map("odds_draw") @db.Decimal(6, 2)
+  oddsAway     Decimal?    @map("odds_away") @db.Decimal(6, 2)
+  totalLine    Decimal?    @map("total_line") @db.Decimal(3, 1)
+  oddsOver     Decimal?    @map("odds_over") @db.Decimal(6, 2)
+  oddsUnder    Decimal?    @map("odds_under") @db.Decimal(6, 2)
+  oddsAt       DateTime?   @map("odds_at")
   syncedAt     DateTime    @map("synced_at")
   createdAt    DateTime    @default(now()) @map("created_at")
   updatedAt    DateTime    @updatedAt @map("updated_at")
@@ -439,6 +460,7 @@ model NhlGame {
   awayTeam    NhlTeam         @relation("NhlAwayTeam", fields: [awayTeamId], references: [id])
   predictions NhlPrediction[]
   channels    ChannelLeagueGame[]
+  betLegs     NhlBetLeg[]
 
   @@index([season, week])
   @@index([status])
@@ -563,4 +585,53 @@ model ChannelPost {
 
   @@id([leagueId, kind, day, part])
   @@map("channel_posts")
+}
+
+/// A week that is open for betting. Each one grants `budget` to every player.
+model NhlBetRound {
+  id       String   @id @default(uuid()) @db.Uuid
+  season   Int
+  week     Int
+  budget   Int
+  openedAt DateTime @default(now()) @map("opened_at")
+
+  slips NhlBetSlip[]
+
+  @@unique([season, week])
+  @@map("nhl_bet_rounds")
+}
+
+model NhlBetSlip {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  roundId   String    @map("round_id") @db.Uuid
+  stake     Int
+  payout    Int? // null = not settled yet
+  settledAt DateTime? @map("settled_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  round NhlBetRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  legs  NhlBetLeg[]
+
+  @@index([userId, roundId])
+  @@index([roundId])
+  @@map("nhl_bet_slips")
+}
+
+model NhlBetLeg {
+  id     String     @id @default(uuid()) @db.Uuid
+  slipId String     @map("slip_id") @db.Uuid
+  gameId Int        @map("game_id")
+  pick   NhlBetPick
+  odds   Decimal    @db.Decimal(6, 2)
+  /// Only of OVER and UNDER: the line at the moment of the bet.
+  line   Decimal?   @db.Decimal(3, 1)
+
+  slip NhlBetSlip @relation(fields: [slipId], references: [id], onDelete: Cascade)
+  game NhlGame    @relation(fields: [gameId], references: [id])
+
+  @@unique([slipId, gameId])
+  @@index([gameId])
+  @@map("nhl_bet_legs")
 }

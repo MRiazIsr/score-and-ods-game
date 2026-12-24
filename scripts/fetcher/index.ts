@@ -8,10 +8,12 @@
 import { createApiClient, describeError, loadConfig } from "./apiClient";
 import { syncCompetition } from "./syncCompetition";
 import { syncOdds } from "./syncOdds";
+import { getNhlOdds, syncNhlOdds } from "./nhlOdds";
 import { getNhlSchedule, syncNhl } from "./syncNhl";
 import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { prisma } from "@/app/server/db/client";
 import { betRepository } from "@/app/server/db/repositories/betRepository";
+import { nhlBetRepository } from "@/app/server/db/repositories/nhlBetRepository";
 
 async function main(): Promise<number> {
     const config = loadConfig();
@@ -53,6 +55,21 @@ async function main(): Promise<number> {
     } catch (e) {
         failures++;
         console.error("[fetcher] nhl failed:", describeError(e));
+    }
+    try {
+        await syncNhlOdds(getNhlOdds);
+    } catch (e) {
+        failures++;
+        console.error("[fetcher] nhl odds failed:", describeError(e));
+    }
+    // Also without new odds: results came with the schedule.
+    try {
+        const opened = await nhlBetRepository.openWeeks();
+        const settled = await nhlBetRepository.settleSlips();
+        console.log(`[nhl bets] opened ${opened} weeks, settled ${settled} slips`);
+    } catch (e) {
+        failures++;
+        console.error("[fetcher] nhl bets failed:", e);
     }
 
     console.log(`[fetcher] done; ${failures} failed`);
