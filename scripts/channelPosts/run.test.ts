@@ -25,7 +25,7 @@ afterEach(() => {
 const printed = () => out.mock.calls.map((c) => c.join(" "));
 const failed = () => err.mock.calls.map((c) => Bun.inspect(c)).join("\n");
 
-const counts = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0 };
+const counts = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0, failed: 0 };
 let calls: string[] = [];
 const deps = (over: Partial<Parameters<typeof run>[1]> = {}): Parameters<typeof run>[1] => {
     calls = [];
@@ -57,7 +57,13 @@ test("a run with nothing due prints nothing", async () => {
 test("a run with something due prints one line of counts", async () => {
     expect(await run([], deps({ runDuePosts: async () => ({ ...counts, sent: 2, refused: 1, nothing: 3 }) }))).toBe(0);
     expect(await run([], deps({ runDuePosts: async () => ({ ...counts, unknown: 1 }) }))).toBe(0);
-    expect(printed()).toEqual(["[channels] sent 2, refused 1, unknown 0", "[channels] sent 0, refused 0, unknown 1"]);
+    expect(printed()).toEqual(["[channels] sent 2, refused 1, unknown 0, failed 0", "[channels] sent 0, refused 0, unknown 1, failed 0"]);
+});
+
+test("a league that failed is in the line, and the exit code is 1", async () => {
+    expect(await run([], deps({ runDuePosts: async () => ({ ...counts, sent: 2, failed: 1 }) }))).toBe(1);
+    expect(await run([], deps({ runDuePosts: async () => ({ ...counts, nothing: 3, failed: 1 }) }))).toBe(1);
+    expect(printed()).toEqual(["[channels] sent 2, refused 0, unknown 0, failed 1", "[channels] sent 0, refused 0, unknown 0, failed 1"]);
 });
 
 test("a crash is one error and exit code 1", async () => {
@@ -88,9 +94,12 @@ test("--set-webhook needs an https APP_ORIGIN", async () => {
 
 test("--check prints the username and whether it is the configured one", async () => {
     expect(await run(["--check"], deps())).toBe(0);
+    env.TELEGRAM_BOT_USERNAME = "My_Bot";
+    expect(await run(["--check"], deps())).toBe(0);
     env.TELEGRAM_BOT_USERNAME = "other_bot";
     expect(await run(["--check"], deps())).toBe(0);
     expect(printed()).toEqual([
+        "bot: @my_bot, equals TELEGRAM_BOT_USERNAME: yes",
         "bot: @my_bot, equals TELEGRAM_BOT_USERNAME: yes",
         "bot: @my_bot, equals TELEGRAM_BOT_USERNAME: no",
     ]);

@@ -25,7 +25,7 @@ describe.skipIf(!url)("channelPosting", async () => {
     const SEASON = 20262027;
     /** Moscow time, the zone of the leagues: "24 12:00" is 24 December. */
     const msk = (at: string) => new Date(`2026-12-${at.replace(" ", "T")}:00+03:00`);
-    const none = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0 };
+    const none = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0, failed: 0 };
 
     let owner: string;
     let messages: { chatId: number; html: string; button: { text: string; url: string } }[];
@@ -176,7 +176,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         await addGame(1, msk("25 03:00"));
         const answers = botThat((chatId) =>
             chatId === -1001 ? { kind: "refused", gone: true, description: "Forbidden" } : { kind: "sent", messageId: 5 });
-        expect(await runDuePosts(answers, msk("24 12:00"))).toEqual({ ...none, sent: 2, refused: 1 });
+        expect(await runDuePosts(answers, msk("24 12:00"))).toEqual({ ...none, sent: 2, refused: 1, failed: 1 });
         expect((await get(gone.id)).chatId).toBeNull();
         expect((await get(second.id)).chatId).toBe(BigInt(-1002));
         expect(messages.map((m) => m.chatId)).toEqual([-1001, -1002, -1004]);

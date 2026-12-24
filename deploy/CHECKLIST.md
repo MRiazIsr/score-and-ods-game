@@ -65,7 +65,7 @@ dig +short pickthescore.app
 3. Скопирует compose/systemd-units в `/opt/pckthscr/`
 4. `docker compose up -d postgres app`
 5. App применит миграции Prisma (`prisma migrate deploy`) на старте контейнера
-6. `systemctl enable --now fetcher.timer backup.timer`
+6. `systemctl enable --now fetcher.timer backup.timer channel-posts.timer`
 7. Healthcheck: `curl http://localhost:3000/api/health` изнутри контейнера
 
 Если упало — логи в GitHub Actions UI.
@@ -90,7 +90,7 @@ docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB -c "\dt"
 curl -k --resolve pickthescore.app:443:127.0.0.1 https://pickthescore.app/api/health
 
 # Systemd timers активны
-systemctl list-timers fetcher.timer backup.timer
+systemctl list-timers fetcher.timer backup.timer channel-posts.timer
 
 # Запустить первый фетчер вручную
 sudo systemctl start fetcher.service

@@ -18,9 +18,12 @@ export async function run(args: string[], deps: Pick<Deps, "runDuePosts"> & Part
         const bot = (deps.createBot ?? createBotApi)(config.token);
         const [mode, ...rest] = args;
         if (mode === undefined) {
-            const { sent, refused, unknown } = await deps.runDuePosts(bot);
+            const { sent, refused, unknown, failed } = await deps.runDuePosts(bot);
             // Silent when nothing was due: this runs 288 times a day.
-            if (sent + refused + unknown > 0) console.log(`[channels] sent ${sent}, refused ${refused}, unknown ${unknown}`);
+            if (sent + refused + unknown + failed > 0) {
+                console.log(`[channels] sent ${sent}, refused ${refused}, unknown ${unknown}, failed ${failed}`);
+            }
+            if (failed > 0) return 1;
         } else if (mode === "--set-webhook" && !rest.length) {
             const origin = process.env.APP_ORIGIN ?? "";
             if (!origin.startsWith("https://")) throw new Error("APP_ORIGIN must be set to an https address");
@@ -31,7 +34,9 @@ export async function run(args: string[], deps: Pick<Deps, "runDuePosts"> & Part
             }
         } else if (mode === "--check" && !rest.length) {
             const username = await bot.username();
-            console.log(`bot: @${username}, equals TELEGRAM_BOT_USERNAME: ${username === config.username ? "yes" : "no"}`);
+            // Telegram usernames do not depend on case.
+            const same = username.toLowerCase() === config.username.toLowerCase();
+            console.log(`bot: @${username}, equals TELEGRAM_BOT_USERNAME: ${same ? "yes" : "no"}`);
         } else {
             // A mistyped flag must not send posts.
             throw new Error(`unknown arguments: ${args.join(" ")}`);

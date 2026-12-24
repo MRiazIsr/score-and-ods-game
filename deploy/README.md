@@ -70,9 +70,10 @@ Before deleting an account by hand, do steps 1–3 for the leagues it owns (`WHE
 
 A bot posts games and results into channels. `channel-posts.timer` runs the posts every 5 minutes. The feature is off until all four settings have a value.
 
-- **View the log**: `journalctl -u channel-posts.service -n 100 --no-pager`. A run writes `[channels] sent …, refused …, unknown …` only when a post was due, and `[channels] off` while the feature is off.
+- **View the log**: `journalctl -u channel-posts.service -n 100 --no-pager`. A run writes `[channels] sent …, refused …, unknown …, failed …` only when a post was due or a league failed, and `[channels] off` while the feature is off. A run with a failed league ends with exit code 1; the error is in the lines above.
 - **Run the posts now**: `sudo systemctl start channel-posts.service`
 - **Stop the posts**: `sudo systemctl stop channel-posts.timer`. The next deploy starts it again. To keep the feature off, delete `TELEGRAM_BOT_TOKEN` on GitHub and in `/opt/pckthscr/.env`, then `docker compose up -d app`.
+- **After a rollback to an image without the script** (`dist/channelPosts/index.js`): `sudo systemctl disable --now channel-posts.timer`. Otherwise every run fails. The next deploy with the script enables it again.
 
 ### Settings
 

@@ -131,9 +131,9 @@ async function runLeague(league: ChannelLeague, bot: BotApi, now: Date): Promise
     return outcomes;
 }
 
-/** One run of the timer: everything that is due, one league after another. Counts one outcome per post, or "nothing" per league. */
-export async function runDuePosts(bot: BotApi, now?: Date): Promise<Record<PostOutcome, number>> {
-    const counts = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0 };
+/** One run of the timer: everything that is due, one league after another. Counts one outcome per post, or "nothing" per league. "failed": leagues with an error. */
+export async function runDuePosts(bot: BotApi, now?: Date): Promise<Record<PostOutcome | "failed", number>> {
+    const counts = { sent: 0, nothing: 0, already: 0, refused: 0, unknown: 0, failed: 0 };
     for (const { id } of await leagues.connected()) {
         try {
             // Read again: the leagues before it may have taken long, and this one may have changed.
@@ -143,6 +143,7 @@ export async function runDuePosts(bot: BotApi, now?: Date): Promise<Record<PostO
             const outcomes = await runLeague(league, bot, now ?? new Date());
             for (const outcome of outcomes.length ? outcomes : ["nothing" as const]) counts[outcome]++;
         } catch (e) {
+            counts.failed++;
             logError("channels.runDuePosts", e, { leagueId: id });
         }
     }
