@@ -1,7 +1,7 @@
 # One home page for all sports — design
 
 **Date:** 2026-12-24
-**Status:** Waiting for the owner's approval.
+**Status:** Approved by the owner on 2026-12-24.
 
 **Intent.** The game has several sports now, but the home page shows football only. The player should see the matches he wants, of any sport,
 and reach the statistics of a match from the league pages too, not only from the home page.
