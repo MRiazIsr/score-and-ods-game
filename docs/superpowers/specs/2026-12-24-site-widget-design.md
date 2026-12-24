@@ -1,7 +1,7 @@
 # A league as a widget on another website — design
 
 **Date:** 2026-12-24
-**Status:** Draft, waits for the approval of the owner.
+**Status:** Approved by the owner on 2026-12-24.
 **Builds on:** `2026-12-24-channel-shared-league-design.md`, `2026-12-24-miniapp-look-design.md`, `2026-12-24-league-prizes-design.md`.
 
 ## Intent
