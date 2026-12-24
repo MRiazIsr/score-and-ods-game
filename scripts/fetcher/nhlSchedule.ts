@@ -5,14 +5,18 @@ import { nhlWeek } from "@/app/server/services/nhlWeek";
 
 export interface NhlSchedulePage {
     seasonStart: string;
+    /** Last day of the regular season. */
+    seasonEnd: string;
     playoffEnd: string;
+    /** Last day of this page; empty when it has no days. */
+    lastDate: string;
     /** Date of the next page with games. */
     next: string | null;
     teams: NhlTeamRow[];
     games: NhlGameRow[];
     /** Every game id in the response, also of skipped games. */
     seenIds: number[];
-    /** False when a game had no readable id, so nothing may be concluded from its absence. */
+    /** False when games may be missing here (fewer than announced, or one without a readable id), so nothing may be concluded from an absence. */
     complete: boolean;
 }
 
@@ -22,9 +26,10 @@ const PLAYOFFS = 3;
 const DateText = z.iso.date();
 
 const PageSchema = z.object({
-    gameWeek: z.array(z.object({ date: DateText, games: z.array(z.unknown()) })),
+    gameWeek: z.array(z.object({ date: DateText, numberOfGames: z.number().nullish(), games: z.array(z.unknown()) })),
     nextStartDate: DateText.nullish(),
     regularSeasonStartDate: DateText,
+    regularSeasonEndDate: DateText,
     playoffEndDate: DateText,
 });
 
@@ -98,7 +103,8 @@ export function parseSchedule(data: unknown): NhlSchedulePage {
     const seenIds: number[] = [];
     let complete = true;
 
-    for (const { date, games: raw } of page.gameWeek) {
+    for (const { date, numberOfGames, games: raw } of page.gameWeek) {
+        if (numberOfGames !== raw.length) complete = false;
         for (const item of raw) {
             const head = IdSchema.safeParse(item);
             if (!head.success) {
@@ -136,5 +142,15 @@ export function parseSchedule(data: unknown): NhlSchedulePage {
         }
     }
 
-    return { seasonStart, playoffEnd: page.playoffEndDate, next: page.nextStartDate ?? null, teams: [...teams.values()], games, seenIds, complete };
+    return {
+        seasonStart,
+        seasonEnd: page.regularSeasonEndDate,
+        playoffEnd: page.playoffEndDate,
+        lastDate: page.gameWeek.at(-1)?.date ?? "",
+        next: page.nextStartDate ?? null,
+        teams: [...teams.values()],
+        games,
+        seenIds,
+        complete,
+    };
 }

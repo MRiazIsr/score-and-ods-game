@@ -15,8 +15,11 @@ const game = (over: Record<string, unknown> = {}, home?: number, away?: number) 
     homeTeam: team(6, "Boston", "Bruins", "BOS", home), awayTeam: team(2, "New York", "Islanders", "NYI", away), ...over,
 });
 const finished = (last: string, home: number, away: number, over = {}) => game({ gameState: "OFF", gameOutcome: { lastPeriodType: last }, ...over }, home, away);
-const page = (games: unknown[], date = "2026-12-26") =>
-    parseSchedule({ gameWeek: [{ date, games }], nextStartDate: "2027-01-02", regularSeasonStartDate: "2026-09-29", playoffEndDate: "2027-06-10" });
+const page = (games: unknown[], date = "2026-12-26", numberOfGames: number | undefined = games.length) =>
+    parseSchedule({
+        gameWeek: [{ date, numberOfGames, games }], nextStartDate: "2027-01-02",
+        regularSeasonStartDate: "2026-09-29", regularSeasonEndDate: "2027-04-10", playoffEndDate: "2027-06-10",
+    });
 
 test("regulation score", () => {
     expect(regulationScore(5, 2, "REG")).toEqual({ home: 5, away: 2 });
@@ -77,6 +80,13 @@ test("a broken game is skipped, but counts as seen", () => {
 test("a game without an id makes the page incomplete", () => {
     expect(page([game({ id: undefined }), game()]).complete).toBe(false);
     expect(page([null]).complete).toBe(false);
+});
+
+test("a page is complete only with as many games as it announces", () => {
+    expect(page([game()]).complete).toBe(true);
+    expect(page([game()], "2026-12-26", 2).complete).toBe(false);
+    const { lastDate, seasonEnd } = page([]);
+    expect([lastDate, seasonEnd]).toEqual(["2026-12-26", "2027-04-10"]);
 });
 
 test("a broken envelope throws", () => {

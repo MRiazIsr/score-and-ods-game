@@ -63,7 +63,7 @@ Google is optional locally: without its variables the button leads back to the s
 
 `scripts/fetcher/` syncs football-data.org into Postgres: competitions, seasons, teams, players, matches, standings and top scorers. It runs one full cycle over the competition IDs in `CompetitionsEntity.competitionsIdArray`, awards points on `FINISHED` matches in a batched transaction per match, then exits (exit code 1 if any competition or the NHL step failed, 2 on a fatal error).
 
-The NHL step comes last and has its own `nhl_*` tables: the weeks around today every hour, the whole season once a day. Predictions are scored against regulation time; NHL has no rounds, so a round is a week.
+The NHL step comes last and has its own `nhl_*` tables: the weeks around today every hour, and also the whole season once a day. Predictions are scored against regulation time; NHL has no rounds, so a round is a week.
 
 In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed inside the running `app` container, triggered by `deploy/fetcher.timer`: 5 minutes after boot and hourly thereafter, with `Persistent=true` so missed runs catch up.
 
