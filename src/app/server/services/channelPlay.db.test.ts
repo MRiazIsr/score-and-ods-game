@@ -71,6 +71,9 @@ describe.skipIf(!url)("channelPlay", async () => {
         expect(first.joined).toBe(false);
         expect(first.channel).toEqual({ title: "Ice", username: null });
         expect(first.games.map((g) => [g.id, g.home.name, g.away.name, g.pick])).toEqual([[1, "Бостон", "Айлендерс", null]]);
+        // Everything the browser gets of a game.
+        expect(Object.keys(first.games[0]).sort()).toEqual(["away", "final", "home", "id", "open", "pick", "points", "regulation", "startsAt", "status"]);
+        expect(Object.keys(first.games[0].home).sort()).toEqual(["logo", "name"]);
         expect(await counts()).toEqual([0, 0, 0]);
 
         const all = await Promise.all(Array.from({ length: 5 }, () =>

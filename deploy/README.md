@@ -42,10 +42,12 @@ Subsequent deploys are fully automatic via GitHub Actions.
 
 ## Pictures of private leagues (once)
 
-1. Hetzner Console → the project → Object Storage → Create Bucket: location **Nuremberg (nbg1)**, visibility **private**. The name must be unique across all of Hetzner. Object Storage is paid.
-2. The same project → Security → S3 Credentials → Generate credentials. The secret key is shown only once. The pair opens every bucket of the project, so a project of its own is the safest.
-3. GitHub → Settings → Secrets and variables → Actions: secrets `HETZNER_OBJECT_STORAGE_ACCESS_KEY` and `HETZNER_OBJECT_STORAGE_SECRET_KEY`, variable `HETZNER_OBJECT_STORAGE_BUCKET_AVATARS` with the name of the bucket.
-4. Run the deploy workflow again. "Pictures" appears in "Manage the league". For another location set `HETZNER_OBJECT_STORAGE_ENDPOINT` and `HETZNER_OBJECT_STORAGE_REGION` in `/opt/pckthscr/.env`.
+Done on 2026-12-24: the private bucket `pickthescore-league-pictures` in Nuremberg. To set it up again or to change the keys:
+
+1. Hetzner Console → the project → Security → S3 Credentials → Generate credentials. The secret key is shown only once. The pair opens every bucket of the project, so a project of its own is the safest.
+2. `bash deploy/setup-pictures.sh` on your computer. It creates the bucket if there is none (Object Storage is paid), tries it out, saves the GitHub secrets `HETZNER_OBJECT_STORAGE_ACCESS_KEY` and `HETZNER_OBJECT_STORAGE_SECRET_KEY` and the variable `HETZNER_OBJECT_STORAGE_BUCKET_AVATARS`, and starts a deploy.
+
+For another location set `HETZNER_OBJECT_STORAGE_ENDPOINT` and `HETZNER_OBJECT_STORAGE_REGION` in `/opt/pckthscr/.env`.
 
 Removing an offensive picture. The file has its own address, so clearing the columns alone does not hide it:
 

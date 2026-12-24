@@ -67,7 +67,7 @@ export default function Header() {
                 {/* left: logo + primary nav */}
                 <div className="flex items-center gap-3 lg:gap-6">
                     <Link href="/dashboard" aria-label={t("aria.homeLink")} className="tap">
-                        <AppLogo tone={/^\/nhl(\/|$)/.test(pathname) ? "hockey" : "football"} />
+                        <AppLogo tone={pathname === "/dashboard" ? "brand" : /^\/nhl(\/|$)/.test(pathname) ? "hockey" : "football"} />
                     </Link>
 
                     <nav className="hidden gap-1 md:flex" aria-label={t("nav.main")}>

@@ -1,10 +1,10 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { NhlGameCard } from "@/app/client/components/stadium/NhlGameCard";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { useHydrated } from "@/app/client/lib/useHydrated";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
-import { NhlGameCard } from "./NhlGameCard";
 
 /** Games by day in the player's time zone, which the server does not know: until hydration the days are UTC and hidden. */
 export function NhlGameList({ games }: { games: NhlGameView[] }) {

@@ -5,7 +5,7 @@ import { channelTableRepository, type TablePart, type TableRow } from "../db/rep
 import { isNhlGameOpen, nhlRepository } from "../db/repositories/nhlRepository";
 import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
-import { type NhlGameView, toNhlGameView } from "./nhlGames";
+import { toNhlGameView } from "./nhlGames";
 import { mondayOf, nhlToday } from "./nhlWeek";
 import { keptTable } from "./tableCache";
 
@@ -20,7 +20,7 @@ const OVER: MatchStatus[] = ["FINISHED", "CANCELED", "POSTPONED"];
 const TABLE_LIMIT = 100;
 
 /** Open games and those in play, then the last week's finished ones, newest first. */
-async function games(leagueId: string, userId: string | null, now: Date): Promise<NhlGameView[]> {
+async function games(leagueId: string, userId: string | null, now: Date) {
     const found = await channelLeagueRepository.postedGames(leagueId, userId, {
         OR: [{ status: { notIn: OVER } }, { startsAt: { gte: new Date(now.getTime() - PAST_MS) } }],
     });
@@ -29,8 +29,8 @@ async function games(leagueId: string, userId: string | null, now: Date): Promis
         const view = toNhlGameView(game, now);
         return {
             ...view,
-            home: { ...view.home, name: teamName(game.homeTeam) },
-            away: { ...view.away, name: teamName(game.awayTeam) },
+            home: { name: teamName(game.homeTeam), logo: view.home.logo },
+            away: { name: teamName(game.awayTeam), logo: view.away.logo },
         };
     });
 }

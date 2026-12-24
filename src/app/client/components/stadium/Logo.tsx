@@ -11,7 +11,7 @@ const TONES = {
 interface LogoProps {
     size?: number;
     label?: string;
-    /** `brand` is the original, for the pages before the sign-in. */
+    /** `brand` is the original, for the pages of no single sport: before the sign-in and home. */
     tone?: keyof typeof TONES;
 }
 

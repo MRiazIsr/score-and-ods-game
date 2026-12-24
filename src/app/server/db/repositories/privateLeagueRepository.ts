@@ -133,6 +133,10 @@ export const privateLeagueRepository = {
         });
     },
 
+    async rename(id: string, ownerId: string, name: string): Promise<boolean> {
+        return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { name } })).count === 1;
+    },
+
     /** Points come from the predictions, so nothing is lost when a tournament goes away. */
     async setTournaments(id: string, ownerId: string, codes: TournamentCode[]): Promise<boolean> {
         if (codes.length === 0) return false;

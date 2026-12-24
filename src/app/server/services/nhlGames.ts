@@ -3,6 +3,7 @@ import { isNhlGameOpen, type NhlGameWithPick } from "@/app/server/db/repositorie
 import { calculatePoints, type ScoreTuple } from "@/app/server/services/ScoringService";
 
 export interface NhlTeamView {
+    id: number;
     name: string;
     logo: string;
 }
@@ -35,8 +36,8 @@ export function toNhlGameView(game: NhlGameWithPick, now: Date = new Date()): Nh
         startsAt: game.startsAt.toISOString(),
         status: game.status,
         open: isNhlGameOpen(game, now),
-        home: { name: game.homeTeam.shortName, logo: game.homeTeam.logoUrl },
-        away: { name: game.awayTeam.shortName, logo: game.awayTeam.logoUrl },
+        home: { id: game.homeTeamId, name: game.homeTeam.shortName, logo: game.homeTeam.logoUrl },
+        away: { id: game.awayTeamId, name: game.awayTeam.shortName, logo: game.awayTeam.logoUrl },
         regulation,
         final: finished && by && homeScore !== null && awayScore !== null ? { home: homeScore, away: awayScore, by } : null,
         pick,

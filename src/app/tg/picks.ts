@@ -1,10 +1,9 @@
 import type { openLeague, PickInput, savePicks } from "@/app/server/services/channelPlay";
-import type { NhlGameView } from "@/app/server/services/nhlGames";
 
 export type League = Awaited<ReturnType<typeof openLeague>>;
 export type Results = Awaited<ReturnType<typeof savePicks>>;
 /** `gone`: the server refused a pick because the game is not in the league any more. */
-export type Game = NhlGameView & { gone?: boolean };
+export type Game = League["games"][number] & { gone?: boolean };
 
 /** null: the field is empty. */
 export interface Score { home: number | null; away: number | null }
