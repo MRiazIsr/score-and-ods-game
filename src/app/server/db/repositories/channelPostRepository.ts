@@ -1,7 +1,7 @@
 import { type ChannelLeague, type ChannelLeagueGame, type ChannelPostKind, type NhlGame, type NhlTeam, Prisma } from "@prisma/client";
 import { prisma } from "../client";
-import { lockPlayer } from "./channelLeagueRepository";
 import { isNhlGameOpen } from "./nhlRepository";
+import { lockPlayer } from "./privateLeagueRepository";
 
 export type GameWithTeams = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam };
 

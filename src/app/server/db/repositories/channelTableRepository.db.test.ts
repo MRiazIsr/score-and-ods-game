@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { PrismaClient } from "@prisma/client";
+import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
 const url = process.env.TEST_DATABASE_URL;
@@ -10,6 +11,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ datasourceUrl: url });
     const { channelTableRepository: tables } = await import("./channelTableRepository");
+    const { privateLeagueRepository: site } = await import("./privateLeagueRepository");
 
     const NOW = new Date("2026-12-24T12:00:00Z");
     const SEASON = 20262027;
@@ -28,9 +30,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     const addUser = async (username: string, data: { isBanned?: boolean; isDeleted?: boolean } = {}) =>
         (await db.user.create({ data: { username, ...data } })).id;
     const addLeague = async (code: string) =>
-        (await db.channelLeague.create({
-            data: { ownerId: owner, code, name: code, mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
-        })).id;
+        (await addChannelLeague(db, { ownerId: owner, code, name: code, mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" })).id;
     // One second apart: joins within one millisecond would be ordered by the random user id.
     let joins = 0;
     const addPlayer = async (name: string, data: { isBanned?: boolean; isDeleted?: boolean } = {}, leagueId = league) => {
@@ -108,7 +108,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         expect((await lists(6))[1]).toEqual([]);
 
         const { first: [rude], newest: [last] } = await tables.playersForAdmin(league, SEASON, 2);
-        expect([rude.userId, last]).toEqual([ids.rude, { userId: ids.d, name: "d", hidden: false }]);
+        expect([rude.userId, last]).toEqual([ids.rude, { userId: ids.d, name: "d", hidden: false, site: false }]);
         // Shown again, the player has the place back.
         await tables.setHidden(league, owner, ids.rude, false);
         expect((await lists(2))[0]).toEqual([hidden[1], [1, "rude", 9, false], [2, "best", 5, false]]);
@@ -187,7 +187,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     test("the whole table, or only its first rows", async () => {
         const ids = [];
         for (const name of ["a", "b", "c"]) ids.push(await addPlayer(name));
-        const row = (i: number) => ({ userId: ids[i], place: i + 1, name: "abc"[i], points: 0, exact: 0 });
+        const row = (i: number) => ({ userId: ids[i], place: i + 1, name: "abc"[i], points: 0, exact: 0, difference: 0, outcome: 0 });
         expect(await tables.table(league, season)).toEqual([row(0), row(1), row(2)]);
         expect(await tables.table(league, season, 2)).toEqual([row(0), row(1)]);
     });
@@ -248,6 +248,72 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         // Without the first part the order shows.
         await db.channelPost.deleteMany({ where: { part: 0 } });
         expect((await tables.posts(league, 10)).map((p) => p.sentAt)).toEqual([NOW, null]);
+    });
+
+    describe("members of the site", () => {
+        const addMember = async (username: string, tag?: string) => {
+            const userId = (await db.user.create({ data: { username, tag } })).id;
+            await db.privateLeagueMember.create({ data: { leagueId: league, userId, joinedAt: new Date(NOW.getTime() + ++joins * 1000) } });
+            return userId;
+        };
+
+        test("stand in the same table once they predicted a posted game", async () => {
+            for (const id of [1, 2]) await addGame(id);
+            await post(1);
+            await post(2, null); // ticked, not posted
+            const ann = await addPlayer("@ann");
+            const [bob, lazy] = [await addMember("bob"), await addMember("lazy")];
+            await predict(ann, 1, 1, "outcome");
+            await predict(bob, 1, 3, "exact");
+            await predict(bob, 2, 3, "exact");
+            await predict(lazy, 2, 3, "exact");
+            for (const part of [season, { all: true }, { day: DAY }] as const) expect(await table(part)).toEqual([[1, "bob", 3, 1], [2, "@ann", 1, 0]]);
+            expect(await tables.playerCount(league)).toBe(2);
+            expect((await tables.posts(league, 5)).length).toBe(0);
+            const { first } = await tables.playersForAdmin(league, SEASON, 5);
+            expect(first.map((p) => [p.name, p.site])).toEqual([["bob", true], ["@ann", false]]);
+            expect((await tables.playersForAdmin(league, 0, 0)).newest).toEqual([]);
+        });
+
+        test("have no name that Telegram would take for a mention", async () => {
+            await addGame(1);
+            await post(1);
+            for (const [name, tag] of [["one", "@ivan"], ["two", " @@ivan "], ["three", "@"], ["four", ""], ["five", "Big Bob"]]) await predict(await addMember(name, tag), 1, 0);
+            const names = (await table()).map((r) => String(r[1]).trim());
+            expect(names).toEqual(["ivan", "ivan", "three", "four", "Big Bob"]);
+        });
+
+        test("who also play in Telegram with the same account are there once", async () => {
+            await addGame(1);
+            await post(1);
+            const ann = await addPlayer("@ann");
+            await db.privateLeagueMember.create({ data: { leagueId: league, userId: ann } });
+            await predict(ann, 1, 3, "exact");
+            expect(await table()).toEqual([[1, "@ann", 3, 1]]);
+        });
+    });
+
+    describe("bans", () => {
+        test("a Telegram player is out, is not taken back by a save, and comes back after the ban is lifted", async () => {
+            const ann = await addPlayer("@ann");
+            expect(await site.ban(league, ann, owner)).toBe(false);
+            expect(await site.ban(league, owner, ann)).toBe(true);
+            expect(await site.bans(league, owner)).toEqual([{ userId: ann, name: "@ann" }]);
+            await tables.join(league, ann, "@ann");
+            expect(await tables.isPlayer(league, ann)).toBe(false);
+            const other = await addLeague("other");
+            await tables.join(other, ann, "@ann");
+            expect(await tables.isPlayer(other, ann)).toBe(true);
+            await site.unban(league, owner, ann);
+            await tables.join(league, ann, "@ann");
+            expect(await tables.isPlayer(league, ann)).toBe(true);
+        });
+
+        test("a save at the same moment does not bring the player back", async () => {
+            const ann = await addPlayer("@ann");
+            await Promise.all([tables.join(league, ann, "@ann"), site.ban(league, owner, ann), tables.join(league, ann, "@ann")]);
+            expect(await tables.isPlayer(league, ann)).toBe(false);
+        });
     });
 
     test("5000 players with 20 games each take less than a second", async () => {

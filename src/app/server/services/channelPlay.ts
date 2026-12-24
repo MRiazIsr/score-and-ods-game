@@ -1,4 +1,5 @@
 import type { ChannelLeague, MatchStatus, User } from "@prisma/client";
+import type { ScoreBoardEntry } from "@/app/server/modules/competitions/types";
 import type { TelegramUser } from "@/app/server/telegram/initData";
 import { channelLeagueRepository } from "../db/repositories/channelLeagueRepository";
 import { channelTableRepository, type TablePart, type TableRow } from "../db/repositories/channelTableRepository";
@@ -7,7 +8,7 @@ import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
 import { toNhlGameView } from "./nhlGames";
 import { mondayOf, nhlToday } from "./nhlWeek";
-import { keptTable } from "./tableCache";
+import { keptTable, type TablePeriod } from "./tableCache";
 
 // What the mini app does. `account` is that of the Telegram player, null before the first save.
 
@@ -71,7 +72,8 @@ export async function savePicks(league: League, user: TelegramUser, account: Use
     return results;
 }
 
-async function tablePart(period: "week" | "season", now: Date): Promise<TablePart | null> {
+async function tablePart(period: TablePeriod, now: Date): Promise<TablePart | null> {
+    if (period === "all") return { all: true };
     const season = await nhlRepository.currentSeason();
     if (season === null) return null;
     if (period === "season") return { season };
@@ -80,8 +82,8 @@ async function tablePart(period: "week" | "season", now: Date): Promise<TablePar
     return week ? { season, week: week.week } : null;
 }
 
-/** The top 100, and the player's own row when it is below them. Up to 30 seconds old. */
-export async function leagueTable(leagueId: string, account: User | null, period: "week" | "season", now: Date = new Date()) {
+/** One table for the mini app and the site: the top 100, and the player's own row when it is below them. Up to 30 seconds old. */
+async function topRows(leagueId: string, userId: string | undefined, period: TablePeriod, now: Date) {
     const { rows, players } = await keptTable(leagueId, period, now, async () => {
         const part = await tablePart(period, now);
         return {
@@ -89,9 +91,28 @@ export async function leagueTable(leagueId: string, account: User | null, period
             players: await channelTableRepository.playerCount(leagueId),
         };
     });
-    const me = rows.find((r) => r.userId === account?.id);
+    const me = rows.find((r) => r.userId === userId);
+    return { rows: rows.slice(0, TABLE_LIMIT), me: me && me.place > TABLE_LIMIT ? me : null, players };
+}
+
+/** For the mini app. */
+export async function leagueTable(leagueId: string, account: User | null, period: TablePeriod, now: Date = new Date()) {
+    const { rows, me, players } = await topRows(leagueId, account?.id, period, now);
     // The id stays here; `mine` is what the client gets instead.
     const publicRow = ({ userId, place, name, points, exact }: TableRow) =>
         ({ place, name, points, exact, mine: userId === account?.id });
-    return { rows: rows.slice(0, TABLE_LIMIT).map(publicRow), me: me && me.place > TABLE_LIMIT ? publicRow(me) : null, players };
+    return { rows: rows.map(publicRow), me: me && publicRow(me), players };
+}
+
+/** For the page of the league on the site: the same table, and the posted games a member can still predict. */
+export async function channelLeagueOnSite(leagueId: string, userId: string, period: TablePeriod, now: Date = new Date()) {
+    const [{ rows, me, players }, posted] = await Promise.all([
+        topRows(leagueId, userId, period, now),
+        channelLeagueRepository.postedGames(leagueId, userId, { startsAt: { gt: now } }),
+    ]);
+    const entries = rows.map((r): ScoreBoardEntry => ({
+        userId: r.userId, userName: "", tag: r.name, points: r.points,
+        predictedCount: r.exact, predictedDifference: r.difference, predictedOutcome: r.outcome,
+    }));
+    return { entries, below: me && { place: me.place, points: me.points }, players, games: posted.map((g) => toNhlGameView(g, now)).filter((g) => g.open) };
 }

@@ -8,6 +8,7 @@ import { getSession } from "@/app/actions/auth";
 import { deleteChannelLeague, saveChannelSettings } from "@/app/actions/channelLeagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
@@ -21,7 +22,7 @@ import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../ChannelSettingsForm";
 import { connectionOf } from "../connection";
-import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow } from "./ChannelLeagueClient";
+import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow, SwitchMode } from "./ChannelLeagueClient";
 
 type ChannelParams = { params: Promise<{ id: string }> };
 
@@ -85,7 +86,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         getTranslations("channels"),
         getLocale(),
         plannedPosts(league, now),
-        mode === "SELECTED" && state !== "new" ? gamesToSelect(id, now) : [],
+        mode === "SELECTED" ? gamesToSelect(id, now) : [],
         channelTableRepository.posts(id, LAST_POSTS),
         nhlRepository.currentSeason().then((season) => channelTableRepository.playersForAdmin(id, season ?? 0, MAX_PLAYERS)),
         channelTableRepository.playerCount(id),
@@ -165,6 +166,25 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 {state === "connected" && <div style={{ marginTop: 4 }}><Note>{t("connect.move")}</Note></div>}
             </Section>
 
+            <Section title={t("games.heading")}>
+                {mode === "ALL" ? (
+                    <Note>{t("games.all")}</Note>
+                ) : choiceDays.length ? (
+                    <>
+                        <div style={{ marginBottom: 14 }}><Note>{t(state === "new" ? "games.hintNew" : "games.hint")}</Note></div>
+                        <GameTicks leagueId={id} days={choiceDays} />
+                    </>
+                ) : (
+                    <Note>{t("games.none")}</Note>
+                )}
+                <SwitchMode leagueId={id} mode={mode} />
+            </Section>
+
+            <Section title={t("site.heading")}>
+                <Note>{t("site.text")}</Note>
+                <ButtonLink href={`/league/${id}`} variant="outline" size="sm" className="mt-3">{t("site.open")}</ButtonLink>
+            </Section>
+
             {state !== "new" && (
                 <>
                     <Section title={t("next.heading")}>
@@ -188,19 +208,6 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                             </div>
                         )}
                     </Section>
-
-                    {mode === "SELECTED" && (
-                        <Section title={t("games.heading")}>
-                            {choiceDays.length ? (
-                                <>
-                                    <div style={{ marginBottom: 14 }}><Note>{t("games.hint")}</Note></div>
-                                    <GameTicks leagueId={id} days={choiceDays} />
-                                </>
-                            ) : (
-                                <Note>{t("games.none")}</Note>
-                            )}
-                        </Section>
-                    )}
 
                     <Section title={t("posts.heading")}>
                         {posts.length === 0 && <Note>{t("posts.none")}</Note>}
@@ -227,7 +234,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         {players.first.length === 0 ? (
                             <Note>{t("players.none")}</Note>
                         ) : (
-                            <Players leagueId={id} {...players} count={playing} max={MAX_PLAYERS} />
+                            <Players leagueId={id} ownerId={league.ownerId} {...players} count={playing} max={MAX_PLAYERS} />
                         )}
                     </Section>
                 </>
