@@ -19,9 +19,10 @@ import { buttonClass, ButtonLink } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
-import type { PrizeSettings as PrizeSettingsData, PrizeView } from "@/app/server/services/prizes";
+import type { Marks, PrizeSettings as PrizeSettingsData, PrizeView, PrizeWinner } from "@/app/server/services/prizes";
 import { PrizeBoard } from "@/app/client/components/leagues/PrizeBoard";
 import { PrizeSettings } from "./PrizeSettings";
+import { PrizeWinners } from "./PrizeWinners";
 import type { Connection } from "../../channels/connection";
 import { NhlGameList } from "../../nhl/NhlGameList";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
@@ -52,6 +53,10 @@ interface LeagueClientProps {
     /** The running prizes, and for the owner what can be changed. */
     prizes: PrizeView;
     prizeSettings: PrizeSettingsData | null;
+    /** For the owner: everyone who has won, and whether the prize is handed over. */
+    winners: PrizeWinner[];
+    /** Cups and candies, by user id. */
+    marks: Record<string, Marks>;
     /** The tournament of the table, or the sum of all. */
     shown: TournamentCode | "all";
     period: ScoreBoardPeriod;
@@ -60,7 +65,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, channel, banned, prizes, prizeSettings, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -130,7 +135,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
             )}
 
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
-                <ScoreBoardTable data={{ entries }} currentUserId={me} />
+                <ScoreBoardTable data={{ entries }} currentUserId={me} marks={marks} />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
                     {channel?.below && <strong className="block text-ink">{t("channel.below", channel.below)}</strong>}
                     {t(channel ? "channel.scoringNote" : "scoringNote")}
@@ -139,10 +144,10 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                 </p>
             </div>
 
-            {prizes.length > 0 && (
+            {(prizes.periods.length > 0 || prizes.winners.length > 0 || prizes.won.length > 0) && (
                 <section aria-labelledby="prizes-heading" className="grid gap-3">
                     <h2 id="prizes-heading" className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{tPrizes("heading")}</h2>
-                    <PrizeBoard periods={prizes} />
+                    <PrizeBoard view={prizes} />
                 </section>
             )}
 
@@ -188,6 +193,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                             <PublicPicker ticked={league.isPublic} />
                         </SaveForm>
                         {prizeSettings && <PrizeSettings leagueId={league.id} settings={prizeSettings} />}
+                        {winners.length > 0 && <PrizeWinners leagueId={league.id} winners={winners} />}
                         {league.memberCount > league.members.length && (
                             <p className="text-ink2" style={{ fontSize: 13 }}>{t("channel.newest", { shown: league.members.length, count: league.memberCount })}</p>
                         )}

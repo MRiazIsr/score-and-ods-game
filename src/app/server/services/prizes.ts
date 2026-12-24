@@ -255,8 +255,8 @@ export async function prizeView(leagueId: string, locale: string, viewerId: stri
 }
 export type PrizeView = Awaited<ReturnType<typeof prizeView>>;
 
-/** A name in the form of a Telegram username, "@…" of 5 to 32 characters. */
-const USERNAME = /^@[A-Za-z]\w{4,31}$/;
+/** A name in the form of a Telegram username, "@…" of 4 to 32 characters. */
+const USERNAME = /^@[A-Za-z]\w{3,31}$/;
 
 /** For the owner: all winners, those still to be handed over first. */
 export async function prizeWinners(leagueId: string, ownerId: string, locale: string) {

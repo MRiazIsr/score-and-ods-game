@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { MarkList } from "@/app/client/components/leagues/PrizeMarks";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import { Spinner } from "@/app/client/components/ui/Spinner";
@@ -56,14 +57,14 @@ function Rows({ telegram, period }: { telegram: Telegram; period: string }) {
     );
 }
 
-function PlayerRow({ row: { place, name, points, mine } }: { row: Row }) {
+function PlayerRow({ row: { place, name, points, mine, marks } }: { row: Row }) {
     const t = useTranslations("app.table");
     // A background always: the rows stuck to the bottom would let the others show through.
     const cell = `border-t border-line px-3 py-2.5 align-top ${mine ? "bg-brand-soft font-bold text-brand" : "bg-[var(--card)]"}`;
     return (
         <tr>
             <td className={`${cell} font-display w-12 whitespace-nowrap font-bold`}>{place}</td>
-            <td className={cell} style={{ overflowWrap: "anywhere" }}><bdi>{name}</bdi>{mine && ` · ${t("you")}`}</td>
+            <td className={cell} style={{ overflowWrap: "anywhere" }}><bdi>{name}</bdi><MarkList marks={marks} />{mine && ` · ${t("you")}`}</td>
             <td className={`${cell} font-display w-14 text-right font-bold`}>{points}</td>
         </tr>
     );

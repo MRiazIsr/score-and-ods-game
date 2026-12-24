@@ -1028,7 +1028,14 @@
             "note": "How to get the prize",
             "noteHint": "Up to {max} characters, for the winners. Addresses do not become links.",
             "saveNote": "Save",
-            "noteSaved": "Saved."
+            "noteSaved": "Saved.",
+            "winners": "Winners",
+            "mark": "Mark handed over",
+            "unmark": "Undo",
+            "markName": "Mark “{prize}” for {name} as handed over",
+            "unmarkName": "Take back that {name} got “{prize}”",
+            "handed": "handed over on {date}",
+            "fromBottomPlace": "place {place}, the prize from the bottom"
         },
         "errors": {
             "places": "Places go from 1 to 100, and no place may have two prizes",
@@ -1039,6 +1046,15 @@
             "tournament": "Pick a tournament of the league",
             "seasonOver": "This season is over, and the next one is not there yet",
             "note": "Up to 200 characters"
+        },
+        "won": "You won",
+        "howTo": "How to get the prize",
+        "winners": "Winners · {period}",
+        "marks": {
+            "gold": "Gold cup",
+            "silver": "Silver cup",
+            "bronze": "Bronze cup",
+            "candy": "Candy"
         }
     }
 }

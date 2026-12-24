@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
-import { PrizeInput, removePrizes, savePrizeNote, savePrizes, type PrizeRefusal } from "@/app/server/services/prizes";
+import { markHanded, PrizeInput, removePrizes, savePrizeNote, savePrizes, type PrizeRefusal } from "@/app/server/services/prizes";
 import { forgetTables } from "@/app/server/services/tableCache";
 import type { LeagueActionState } from "./leagues";
 
@@ -53,4 +53,9 @@ export async function removeLeaguePrizes(leagueId: string, target: unknown): Pro
 export async function saveLeaguePrizeNote(leagueId: string, note: string): Promise<LeagueActionState> {
     return changePrizes("saveLeaguePrizeNote", leagueId, async (me) =>
         (await savePrizeNote(leagueId, me, String(note))) ? null : "note");
+}
+
+export async function setPrizeHandedOver(leagueId: string, awardId: string, handed: boolean): Promise<LeagueActionState> {
+    return changePrizes("setPrizeHandedOver", leagueId, async (me) =>
+        Id.safeParse(awardId).success && (await markHanded(leagueId, me, awardId, handed === true)) ? null : "notOwner");
 }

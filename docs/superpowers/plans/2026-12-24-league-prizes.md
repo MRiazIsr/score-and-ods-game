@@ -93,19 +93,19 @@ The site's table of a private league orders full ties by the date of joining too
 
 ### Step 1 (first pull request)
 
-- [ ] Schema and migration; `prizeRepository` (periods, note, ranking, games of a period) with database tests.
-- [ ] `services/prizes.ts`: what a change may do (validation, running period, split) and the view for players (periods, dates, holders, note), kept 30 seconds like the table.
-- [ ] `actions/prizes.ts` and the block "Prizes" in "Manage the league".
-- [ ] Section "Prizes" on the league page, tab in the mini app (`GET /api/tg/league/[code]/prizes`), one component for both.
-- [ ] Short table of the mini app: 20 places, the holder of the prize from the bottom, the viewer with the range of a shared place.
-- [ ] Terms and privacy in both languages.
+- [x] Schema and migration; `prizeRepository` (periods, note, ranking, games of a period) with database tests.
+- [x] `services/prizes.ts`: what a change may do (validation, running period, split) and the view for players (periods, dates, holders, note), kept 30 seconds like the table.
+- [x] `actions/prizes.ts` and the block "Prizes" in "Manage the league".
+- [x] Section "Prizes" on the league page, tab in the mini app (`GET /api/tg/league/[code]/prizes`), one component for both.
+- [x] Short table of the mini app: 20 places, the holder of the prize from the bottom, the viewer with the range of a shared place.
+- [x] Terms and privacy in both languages.
 
 ### Step 2 (second pull request)
 
-- [ ] `PrizeAward { leagueId, kind, from, to, tournament?, userId, name, place, fromBottom, prize, handedAt? }` and closing in one transaction per period; a second run finds it closed.
-- [ ] Closing runs at the end of the fetcher, after the points; its failure does not stop the sync.
-- [ ] Winners of the last closed period of each kind and "You won" for the winner; the owner's list with "Handed over".
-- [ ] Cups (collected, "×2") and candies next to names in the mini app and on the site.
+- [x] `PrizeAward { leagueId, kind, from, to, tournament?, userId, name, place, fromBottom, prize, handedAt? }` and closing in one transaction per period; a second run finds it closed.
+- [x] Closing runs at the end of the fetcher, after the points; its failure does not stop the sync.
+- [x] Winners of the last closed period of each kind and "You won" for the winner; the owner's list with "Handed over".
+- [x] Cups (collected, "×2") and candies next to names in the mini app and on the site.
 
 To mind: `winners` takes only those with a prediction that counts in the period. A week's channel table also lists players without one, with zero points,
 so the holder of the place from the bottom is picked from the ranking of the period, not from the last row of the table.

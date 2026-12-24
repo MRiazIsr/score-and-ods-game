@@ -10,7 +10,7 @@ import { playerName, teamName } from "./channelTexts";
 import { placeRange } from "./leaguePrizes";
 import { toNhlGameView } from "./nhlGames";
 import { mondayOf, nhlToday } from "./nhlWeek";
-import { runningPrizes } from "./prizes";
+import { leagueMarks, runningPrizes, type Marks } from "./prizes";
 import { keptTable, type TablePeriod } from "./tableCache";
 
 // What the mini app does. `account` is that of the Telegram player, null before the first save.
@@ -47,7 +47,7 @@ export async function openLeague(league: League, user: TelegramUser, account: Us
     return {
         channel: { title: league.chatTitle ?? league.name, username: league.chatUsername },
         joined,
-        prizes: await prizeRepository.hasPeriods(league.id, nhlToday(now)),
+        prizes: await prizeRepository.hasPeriods(league.id, nhlToday(now)) || await prizeRepository.hasAwards(league.id),
         games: await games(league.id, account?.id ?? null, now),
     };
 }
@@ -107,14 +107,14 @@ async function topRows(leagueId: string, userId: string | undefined, period: Tab
 
 /** For the mini app. `below`: the rows under the first ones, in the order of their places. */
 export async function leagueTable(leagueId: string, account: User | null, period: TablePeriod, now: Date = new Date()) {
-    const [{ rows, players }, prizes] = await Promise.all([fullTable(leagueId, period, now), runningPrizes(leagueId, now)]);
+    const [{ rows, players }, prizes, marks] = await Promise.all([fullTable(leagueId, period, now), runningPrizes(leagueId, now), leagueMarks(leagueId, now)]);
     // Prizes of own dates have no table of their own here.
     const bottomId = prizes.find((p) => p.kind === period.toUpperCase())?.bottomUserId;
     const mine = rows.findIndex((r) => r.userId === account?.id);
     const bottom = rows.findIndex((r) => r.userId === bottomId);
     // The id stays here; `mine` is what the client gets instead.
-    const publicRow = ({ userId, place, name, points, exact }: TableRow) =>
-        ({ place: String(place), name, points, exact, mine: userId === account?.id });
+    const publicRow = ({ userId, place, name, points, exact }: TableRow): { place: string; name: string; points: number; exact: number; mine: boolean; marks?: Marks } =>
+        ({ place: String(place), name, points, exact, mine: userId === account?.id, ...(marks[userId] && { marks: marks[userId] }) });
     const below = [...new Set([mine, bottom])].filter((i) => i >= SHORT_TABLE).sort((a, b) => a - b)
         // A shared place is a range for the player only: the other rows keep the one number, prizes go by it.
         .map((i) => i === mine && i !== bottom ? { ...publicRow(rows[i]), place: placeRange(rows, i) } : publicRow(rows[i]));
