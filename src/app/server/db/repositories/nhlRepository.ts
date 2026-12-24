@@ -134,10 +134,10 @@ export const nhlRepository = {
         });
     },
 
-    /** Predictions of all players that are not banned or deleted. */
+    /** Predictions of all players that are not banned or deleted. Without those of widgets: anybody can be many of them. */
     async visiblePicks(gameId: number): Promise<{ homeScore: number; awayScore: number }[]> {
         return prisma.nhlPrediction.findMany({
-            where: { gameId, user: { isBanned: false, isDeleted: false } },
+            where: { gameId, user: { isBanned: false, isDeleted: false, widgetLeagueId: null } },
             select: { homeScore: true, awayScore: true },
         });
     },

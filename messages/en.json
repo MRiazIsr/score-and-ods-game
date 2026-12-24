@@ -658,7 +658,7 @@
                 {
                     "heading": "The widget of a league on a website",
                     "body": [
-                        "The creator of a league may put its widget on their website. They answer for that website and for everything promised on it. A player of the widget plays in a league under one tag."
+                        "The creator of a league may put its widget on their website. They answer for that website and for everything promised on it. In the widget one person plays in a league only once."
                     ]
                 },
                 {
@@ -904,7 +904,8 @@
             "toTelegram": "Open the tab “Telegram”",
             "shownOn": "{count, plural, one {Visitors of {sites} see this table.} other {Visitors of these websites see this table: {sites}.}}",
             "notice": "Another website shows the table of this league: its visitors will see your name and points.",
-            "scoringNote": "The table has the members of the league and the players from the website. All picks of the members count, also those made before joining."
+            "scoringNote": "The table has the members of the league and the players from the website. All picks of the members count, also those made before joining.",
+            "deleteQuestion": "Players from the website are deleted with their picks and emails."
         }
     },
     "channels": {

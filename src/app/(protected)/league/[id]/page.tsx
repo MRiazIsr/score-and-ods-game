@@ -41,11 +41,11 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
     const { channel } = league;
-    const [locale, widget] = await Promise.all([getLocale(), !channel && userRepository.hasWidgetPlayers(league.id)]);
+    const [locale, hasWidgetPlayers] = await Promise.all([getLocale(), userRepository.hasWidgetPlayers(league.id)]);
     const board = async () => {
         if (channel) return channelLeagueOnSite(league.id, me, period);
         // Thousands can come through a widget: too many for leagueEntries.
-        if (widget) return { ...(await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown)), games: [] };
+        if (hasWidgetPlayers) return { ...(await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown)), games: [] };
         const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
         return { entries, below: null, players: entries.length, games: [] };
     };
@@ -75,13 +75,13 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
             entries={entries}
             below={below}
-            players={widget ? players : null}
+            players={players}
+            hasWidgetPlayers={hasWidgetPlayers}
             channel={channel && {
                 state: connectionOf(channel),
                 title: channel.chatTitle,
                 username: channel.chatUsername,
                 settings: telegramConfig() !== null,
-                players,
                 games,
             }}
             banned={banned}

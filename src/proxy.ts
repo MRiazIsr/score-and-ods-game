@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NEXT_PATH_HEADER } from "@/app/lib/auth/nextPath";
 import { logError } from "@/app/lib/errors";
-import { consumeRateLimit } from "@/app/lib/rateLimit";
+import { clientIpFromHeaders, consumeRateLimit } from "@/app/lib/rateLimit";
 import { frameAncestors } from "@/app/lib/widgetSites";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 
@@ -25,12 +25,15 @@ const WIDGET = /^\/widget\/(?:ru|en)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{1
  * shortcut: the widgets of all leagues together have no limit, add one or a cache in front when several busy websites have one
  */
 const WIDGETS_PER_MINUTE = 300;
+/** Of one address, or a single visitor could use up the ceiling of a league. */
+const WIDGETS_PER_ADDRESS = 60;
 
 /** Only the websites of the league may put its widget into a frame. On any doubt nobody may: the script then shows nothing. */
 async function widget(request: NextRequest) {
     const closed = (status: number) => new NextResponse(null, { status, headers: { "Content-Security-Policy": frameAncestors([]), "Cache-Control": "no-store" } });
     const id = WIDGET.exec(request.nextUrl.pathname)?.[1];
     if (!id) return closed(404);
+    if (!consumeRateLimit(`widget:${clientIpFromHeaders(request.headers)}`, WIDGETS_PER_ADDRESS, 60_000).allowed) return closed(429);
     try {
         const sites = await privateLeagueRepository.widgetSites(id);
         if (!sites.length) return closed(404);

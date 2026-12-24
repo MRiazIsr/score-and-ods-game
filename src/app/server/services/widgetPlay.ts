@@ -17,8 +17,8 @@ import { nhlToday } from "./nhlWeek";
 export interface WidgetLeague { id: string; name: string; tournaments: TournamentCode[]; channel: ChannelLeague | null }
 
 const SOON_MS = 7 * 24 * 3_600_000;
-/** Of each sport: more than two weeks of the NHL. */
-const GAMES_READ = 200;
+/** Of each tournament: the last week of the NHL and the next one, with room. */
+const GAMES_READ = 130;
 const OPEN: MatchStatus[] = ["SCHEDULED", "TIMED"];
 
 const isMatchOpen = (match: { status: MatchStatus; utcDate: Date }, now: Date) => OPEN.includes(match.status) && match.utcDate > now;

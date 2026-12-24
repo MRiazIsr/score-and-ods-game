@@ -13,7 +13,8 @@ export async function PUT(request: Request, params: Params) {
         const body = Body.safeParse(await readJson(request));
         if (!body.success || !player) return json({ error: "invalid" }, 400);
         await userRepository.setWidgetEmail(player.id, body.data.email);
-        forgetTables(league.id); // now the player can stand on a prize place
+        // Now the player can stand on a prize place. Not on every change: it makes the server count everything again.
+        if (!player.widgetEmail) forgetTables(league.id);
         return json({});
     });
 }

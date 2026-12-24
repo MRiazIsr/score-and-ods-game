@@ -4,8 +4,8 @@ import { type RefObject, useEffect, useState } from "react";
 
 const SOURCE = "pickthescore";
 const KEY = /^[\w-]{43}$/;
-/** A page without our script never answers. */
-const WAIT_MS = 2000;
+/** A busy page can take seconds to answer, and without the answer its player would be lost. One without our script never does. */
+const WAIT_MS = 10_000;
 
 export interface Host {
     /** Says who the player is. Made here, before the server knows it. */
@@ -34,7 +34,7 @@ export function useHost(): Host | null {
             if (source !== parent || source === window || data?.source !== SOURCE || data.type !== "key") return;
             found(KEY.test(data.key) ? data.key : newKey(), origin);
         };
-        const timer = setTimeout(() => found(newKey()), WAIT_MS);
+        const timer = setTimeout(() => found(newKey()), parent === window ? 0 : WAIT_MS);
         addEventListener("message", onMessage);
         parent.postMessage({ source: SOURCE, type: "ready" }, "*");
         return () => {

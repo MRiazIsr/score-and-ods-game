@@ -17,6 +17,9 @@ const EMPTY: Score = { home: null, away: null };
 
 export const isOpen = (game: Game, now: number) => game.open && !game.gone && Date.parse(game.startsAt) > now;
 
+/** For the widget, which shows only the first few: a game in play must not push an open one behind "Show more". */
+export const openFirst = (games: Game[], now: number) => [...games.filter((g) => isOpen(g, now)), ...games.filter((g) => !isOpen(g, now))];
+
 export const shownScore = (game: Game, typed: Typed): Score => typed[game.id] ?? game.pick ?? EMPTY;
 
 const isSame = (a: Score | null | undefined, b: Score | null | undefined) => a?.home === b?.home && a?.away === b?.away;

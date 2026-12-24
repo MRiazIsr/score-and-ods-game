@@ -62,7 +62,7 @@ export const predictionRepository = {
         return prisma.userPrediction.findMany({
             where: {
                 matchId,
-                user: { isDeleted: false, isBanned: false },
+                user: { isDeleted: false, isBanned: false, widgetLeagueId: null }, // anybody can be many players of a widget
             },
         });
     },

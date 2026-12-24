@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Input } from "@/app/client/components/ui/Input";
 import type { Failure } from "@/app/tg/useLeague";
 
@@ -10,6 +10,7 @@ export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)
 
 /** What a visitor enters with the first picks. The server checks it again. `prizes`: without them nobody is asked for an email. */
 export function useNewPlayer({ prizes, keep }: { prizes: boolean; keep: () => void }) {
+    const lang = useLocale();
     const t = useTranslations("app.join");
     const taken = useTranslations("app.failure")("taken");
     const [typed, setTyped] = useState<Record<Field, string>>({ name: "", tag: "", email: "" });
@@ -60,7 +61,7 @@ export function useNewPlayer({ prizes, keep }: { prizes: boolean; keep: () => vo
             {prizes && field("email", failure)}
             <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5 }}>
                 {t("seen")} {t("browser")}{" "}
-                <a href="/privacy" target="_blank" rel="noopener" className="underline">{t("privacy")}</a>
+                <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener" className="underline">{t("privacy")}</a>
             </p>
         </fieldset>
     );

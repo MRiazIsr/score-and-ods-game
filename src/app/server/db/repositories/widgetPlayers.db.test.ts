@@ -107,6 +107,8 @@ describe.skipIf(!url)("widget players", async () => {
         expect((await users.findAllForLeaderboard(undefined, { siteOnly: true })).map((u) => u.id)).toEqual([owner]);
         expect(await predictionRepository.findScoreboardRows(PL, {})).toEqual([]);
         expect(await nhlRepository.scoreboardRows({})).toEqual([]);
+        expect(await nhlRepository.visiblePicks(1)).toEqual([]);
+        expect(await predictionRepository.findVisibleUsersPredictionsForMatch(1)).toEqual([]);
         expect(await users.findByEmail("mark@example.com")).toBeNull();
     });
 

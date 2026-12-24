@@ -120,7 +120,7 @@ The league of a channel shows only the games posted in the channel, as everywher
 ### Tables and prizes
 
 1. A widget player is in the table of the league from the first saved pick, on the site, in the channel, in the mini app and in the widget. Not in the
-   tables of the whole site, football or NHL, and not in the list of members. They do not count towards the 100 members.
+   tables of the whole site, football or NHL, not in "how others picked" on the page of a match, and not in the list of members. They do not count towards the 100 members.
 2. The places for prizes are counted among those who can get one: everybody but widget players without an email. So a cup of the first place can stand beside
    the third row of the table. The Prizes tab says why.
 3. The same email may be entered by several players; nobody is told. When prizes are counted, only the best placed of them takes part. A refusal ("this email is taken") would tell strangers who plays here, and
@@ -169,6 +169,7 @@ One container with 1 CPU; measured for the mini app: about 8 visits a second wit
 - The frame loads only when the visitor scrolls near it (`loading="lazy"`).
 - What is the same for everybody without a key (league, games, table, prizes) is kept for 30 seconds in the app.
 - `widget.js` is a small file with an hour of browser cache.
+- One address loads 60 widget pages a minute, or a single visitor could use up the ceiling of a league.
 - Each league has a ceiling of widget page loads a minute. Above it the widget stays away from the page, like one that is switched off, so the site and the mini app go on.
   The number comes from a load test of the finished widget, which is part of this work.
 

@@ -5,7 +5,7 @@ import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput"
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { isFocusLost } from "@/app/client/lib/focus";
 import {
-    afterSave, changedPicks, countIncomplete, type Game, isIncomplete, isOpen, isWhole, type League, nextStart, type Results, type Score, shownScore, type Typed, withResults,
+    afterSave, changedPicks, countIncomplete, type Game, isIncomplete, isOpen, isWhole, type League, nextStart, openFirst, type Results, type Score, shownScore, type Typed, withResults,
 } from "./picks";
 import { type Access, type Answer, type Failure, request } from "./useLeague";
 
@@ -111,7 +111,7 @@ export function TgGames({ access, league, change, widget }: TgGamesProps) {
     ));
     const past = games.filter((g) => isPast(g, now));
     const current = games.filter((g) => !isPast(g, now));
-    const shown = widget && !more.open ? current.slice(0, FIRST_GAMES) : current;
+    const shown = !widget ? current : openFirst(current, now).slice(0, more.open ? undefined : FIRST_GAMES);
     const incompleteText = incomplete > 0 && t("games.incompleteCount", { count: incomplete });
 
     const pastGames = past.length > 0 && (
