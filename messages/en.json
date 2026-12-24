@@ -18,6 +18,7 @@
     "nav": {
         "dashboard": "Dashboard",
         "leagues": "Leagues",
+        "channels": "Channels",
         "bets": "Bets",
         "nhl": "NHL",
         "scoreboard": "Leaderboard",
@@ -679,6 +680,7 @@
                         "Your email, for sign-in and password recovery.",
                         "Your username, your tag (if you set one earlier), picks, virtual bets and points, the tournaments and favourite teams chosen for your home page.",
                         "Private leagues: name, avatar and banner, creator, members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
+                        "Telegram channel leagues: the Telegram id and name of everyone who predicts in one.",
                         "Your password only as a hash: we never see the password itself.",
                         "The id of your Google account, if you sign in with Google.",
                         "The server error log can contain the email or username typed at sign-in."
@@ -689,6 +691,7 @@
                     "body": [
                         "Your username, tag and points on the leaderboard, and your profit in the table of virtual bets.",
                         "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members.",
+                        "The Telegram name and points of those who play in a Telegram channel, in the table and posts of that channel.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
                     ]
@@ -801,6 +804,128 @@
             "deadText": "It was replaced, the league was deleted or there is a typo in the address. Ask the person who invited you for a new link.",
             "toLeagues": "To the leagues",
             "toHome": "Home page"
+        }
+    },
+    "channels": {
+        "title": "League for a Telegram channel",
+        "intro": "Your subscribers predict NHL scores right in Telegram. The bot posts the games, the results and the table in your channel.",
+        "free": "Free during the test.",
+        "yours": "Your leagues",
+        "newHeading": "New league",
+        "create": "Create the league",
+        "limit": "You have {max} leagues, which is the most. Delete one of them to create a new one.",
+        "back": "← Channel leagues",
+        "zoneNote": "Times on this page: {zone}.",
+        "state": {
+            "new": "Not connected",
+            "connected": "Connected",
+            "disconnected": "Disconnected"
+        },
+        "form": {
+            "name": "League name",
+            "namePlaceholder": "For example, Hockey at Night",
+            "nameHint": "Up to {max} characters. Subscribers see it.",
+            "mode": "Which games to post",
+            "ALL": "All games",
+            "ALLHint": "The bot posts every NHL game.",
+            "SELECTED": "Selected games",
+            "SELECTEDHint": "You tick the games on the page of the league.",
+            "timeZone": "Time zone of the channel",
+            "gamesTime": "Post with the games",
+            "resultsTime": "Post with the results",
+            "own": "For you it is {time}, {zone}",
+            "ownPrevious": "For you it is {time} the day before, {zone}",
+            "ownNext": "For you it is {time} the next day, {zone}",
+            "save": "Save the settings",
+            "saved": "Saved. The changes apply from the next post."
+        },
+        "connect": {
+            "heading": "Channel",
+            "new": "No channel is connected yet.",
+            "connected": "The league is connected to the channel “{channel}”.",
+            "disconnected": "The channel “{channel}” is disconnected: the bot can no longer post in it.",
+            "again": "The posts have stopped, but the players, predictions and the table are kept. Press “Connect a channel” and choose this or another channel in the bot.",
+            "move": "To change the channel, remove the bot from the administrators of this channel. Then refresh the page and press “Connect a channel”.",
+            "step1": "Press “Connect a channel”. Our Telegram bot opens in a new tab.",
+            "step2": "In the bot, press “Start”, then “Выбрать канал” (choose a channel). The bot gets the right to post messages.",
+            "step3": "Come back here and press “Refresh”. After that the first post comes out on schedule.",
+            "step3Selected": "Come back here, press “Refresh” and tick the games. The bot posts only those.",
+            "button": "Connect a channel",
+            "refresh": "Refresh",
+            "opened": "Choose the channel in the bot, then come back and press “Refresh”. The link works for 1 hour.",
+            "link": "Open the bot if no tab appeared"
+        },
+        "next": {
+            "heading": "Next post",
+            "at": "{day} at {time} the bot will post {count, plural, one {# game} other {# games}} by itself:",
+            "none": "There are no games in the next 7 days.",
+            "noneSelected": "No games are selected for the next 7 days. Tick them below.",
+            "notScheduled": "No post is scheduled in the next 7 days.",
+            "notByItself": "These games do not go out by themselves. Press “Post now”.",
+            "disconnected": "Posts will start again when you reconnect the channel.",
+            "now": "Post now",
+            "question": "Post {count, plural, one {# game} other {# games}} in the channel “{channel}”? Subscribers will see the post at once.",
+            "noRepeat": "The post goes out at once. It is not repeated {day} at {time}.",
+            "confirm": "Post"
+        },
+        "outcome": {
+            "sent": "The post is published.",
+            "already": "These games are already posted.",
+            "changed": "The list of games has changed. Check it and press again.",
+            "nothing": "There is nothing to post: these games have started or left the schedule.",
+            "refused": "Telegram did not accept the post. Check that the bot is an administrator of the channel with the right to post.",
+            "unknown": "We do not know if the post arrived. Check the channel."
+        },
+        "games": {
+            "heading": "Choice of games",
+            "hint": "Tick the games for the posts and press “Save the choice”. A game does not go out by itself if you tick it after the time of the post, or if its day already has a post. Then press “Post now”.",
+            "posted": "posted",
+            "postedDays": "Already posted: {count}",
+            "save": "Save the choice",
+            "saved": "The choice is saved.",
+            "none": "There are no games this week and next week."
+        },
+        "posts": {
+            "heading": "Last posts",
+            "none": "There have been no posts yet.",
+            "GAMES": "Games for {day}",
+            "RESULTS": "Results for {day}",
+            "sent": "sent {time}",
+            "unknown": "we do not know if the post arrived. Check the channel",
+            "predictions": "{count, plural, one {# prediction} other {# predictions}}"
+        },
+        "players": {
+            "heading": "Players",
+            "count": "Playing: {count}",
+            "none": "Nobody has made a prediction yet.",
+            "season": "Season table",
+            "points": "{count, plural, one {# point} other {# points}}",
+            "list": "Show the other players",
+            "listNewest": "Show the {max} newest players",
+            "hint": "A hidden player is not in the table or the posts. They can still predict and are not told that they are hidden.",
+            "hidden": "hidden",
+            "hide": "Hide",
+            "show": "Show",
+            "hideName": "Hide the player {name}",
+            "showName": "Show the player {name}"
+        },
+        "settings": "Settings",
+        "delete": {
+            "heading": "Deletion",
+            "button": "Delete the league",
+            "question": "Delete the league for good? The posts stop and the table disappears. Posts that are already in the channel stay there."
+        },
+        "errors": {
+            "name": "Enter a name of 2 to 40 characters",
+            "mode": "Choose which games to post",
+            "timeZone": "Choose a time zone from the list",
+            "gamesTime": "Enter a time, for example 12:00",
+            "resultsTime": "Enter a time, for example 09:00",
+            "tooMany": "You already have 3 leagues. Delete one of them to create a new one.",
+            "tooOften": "Too often. Wait a minute and try again.",
+            "signedOut": "You are no longer signed in. Refresh the page and sign in again.",
+            "notAllowed": "That did not work: the league has changed or you have no access to it. Refresh the page.",
+            "failed": "That did not work. Please try again."
         }
     }
 }

@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 2. builder — prisma generate + next build + fetcher bundle.
+# 2. builder — prisma generate + next build + script bundles.
 # ──────────────────────────────────────────────────────────────────────────────
 FROM oven/bun:1-alpine AS builder
 WORKDIR /app
@@ -43,11 +43,12 @@ RUN --mount=type=secret,id=session_password \
     export API_KEY="$(cat /run/secrets/api_key)" && \
     bun run build
 
-# Bundle fetcher to a single node-compatible .js file.
+# Bundle fetcher and channel posts, each to a single node-compatible .js file.
 RUN bun run fetcher:build
+RUN bun run channel-posts:build
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 3. runtime — minimal node image running Next.js server + carries fetcher binary.
+# 3. runtime — minimal node image running Next.js server + carries the script bundles.
 #    We keep node here (not bun) because we only `node server.js`; bun in runtime
 #    would just bloat the image without benefit.
 # ──────────────────────────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ COPY --from=builder --chown=app:app /app/node_modules/argon2 ./node_modules/argo
 COPY --from=builder --chown=app:app /app/node_modules/node-gyp-build ./node_modules/node-gyp-build
 COPY --from=builder --chown=app:app /app/node_modules/@phc ./node_modules/@phc
 
-# Bundled fetcher: esbuild inlines axios and its dependencies, so no node_modules are copied for it.
+# Bundled scripts: esbuild inlines axios and its dependencies, so no node_modules are copied for it.
 COPY --from=builder --chown=app:app /app/dist ./dist
 
 COPY --from=builder --chown=app:app /app/package.json ./package.json

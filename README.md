@@ -67,6 +67,19 @@ The NHL step comes last and has its own `nhl_*` tables: the weeks around today e
 
 In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed inside the running `app` container, triggered by `deploy/fetcher.timer`: 5 minutes after boot and hourly thereafter, with `Persistent=true` so missed runs catch up.
 
+## Telegram channel leagues
+
+The admin of a Telegram channel creates a league on `/channels`, connects the channel through the bot, and chooses the games and the times of the posts. The bot posts NHL games, results and the table; subscribers predict in a mini app.
+
+The feature is off (no link, `/channels` is 404) until all four variables are set:
+
+| Variable | Purpose |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | Token of the bot from BotFather; also checks the signature of the mini app's data |
+| `TELEGRAM_BOT_USERNAME` | Username of the bot without `@` |
+| `TELEGRAM_APP_NAME` | Short name of the mini app in BotFather, the last part of `t.me/<bot>/<app>` |
+| `TELEGRAM_WEBHOOK_SECRET` | Secret that Telegram sends with every webhook request |
+
 ## Deployment
 
 Push to `main` triggers `.github/workflows/deploy.yml`:
@@ -82,7 +95,7 @@ There is no admin UI: admin/ban flags are toggled directly in Postgres (see `dep
 
 ## Security headers
 
-`next.config.ts` sets `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy` on all routes. The whole `.app` zone is HSTS-preloaded in browsers. No `Content-Security-Policy` is set yet — remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
+`next.config.ts` sets `X-Content-Type-Options` and `Referrer-Policy` on all routes, and `X-Frame-Options: DENY` on all routes except `/tg`, the Telegram mini app. `/tg` has `Content-Security-Policy: frame-ancestors` with the addresses of Telegram Web instead, because Telegram Web opens it in a frame. The whole `.app` zone is HSTS-preloaded in browsers. No other `Content-Security-Policy` is set yet — remote crests and Next.js inline styles/scripts need one written and verified against a staging deploy first.
 
 ## History
 

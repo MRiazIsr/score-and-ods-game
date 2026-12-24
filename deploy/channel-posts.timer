@@ -1,0 +1,12 @@
+[Unit]
+Description=Trigger Pick The Score channel posts every 5 minutes
+
+[Timer]
+# No catch-up: the next run sends what is still due.
+OnCalendar=*:0/5
+AccuracySec=10s
+Unit=channel-posts.service
+Persistent=false
+
+[Install]
+WantedBy=timers.target

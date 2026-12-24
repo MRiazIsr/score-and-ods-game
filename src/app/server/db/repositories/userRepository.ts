@@ -5,6 +5,11 @@ import { prisma } from "../client";
 const activeUserWhere = { isDeleted: false };
 const visibleUserWhere = { isDeleted: false, isBanned: false };
 
+/** Not Telegram-only: players who came through a channel bot alone stay out of the site's own tables. */
+export const siteAccountWhere = {
+    OR: [{ telegramId: null }, { email: { not: null } }, { googleId: { not: null } }],
+} satisfies Prisma.UserWhereInput;
+
 const USERNAME_MAX_LEN = 64;
 /** What a player may choose; generated usernames can be longer. */
 const CHOSEN_USERNAME_MAX_LEN = 32;
@@ -55,6 +60,24 @@ export const userRepository = {
             select: { id: true },
         });
         return u !== null;
+    },
+
+    /** Also banned and deleted ones: the caller refuses them. */
+    async findByTelegramId(telegramId: string): Promise<User | null> {
+        return prisma.user.findUnique({ where: { telegramId } });
+    },
+
+    /** Parallel first saves give one account: the slower ones get the row of the first. */
+    async createWithTelegram(telegramId: string, seed: string): Promise<User> {
+        for (let attempt = 1; ; attempt++) {
+            const username = await this.generateUniqueUsername(seed);
+            try {
+                return await prisma.user.create({ data: { username, telegramId } });
+            } catch (err) {
+                if (isUniqueViolation(err, "telegram_id")) return prisma.user.findUniqueOrThrow({ where: { telegramId } });
+                if (attempt === 3 || !isUniqueViolation(err, "username")) throw err;
+            }
+        }
     },
 
     async create(data: Prisma.UserCreateInput): Promise<User> {
@@ -126,12 +149,13 @@ export const userRepository = {
     },
 
     /** Accounts that stopped before choosing a username appear only once they have a pick. */
-    async findAllForLeaderboard(ids?: string[]): Promise<User[]> {
+    async findAllForLeaderboard(ids?: string[], opts?: { siteOnly?: boolean }): Promise<User[]> {
         return prisma.user.findMany({
             where: {
                 ...visibleUserWhere,
                 id: ids && { in: ids },
                 OR: [{ usernameChosenAt: { not: null } }, { predictions: { some: {} } }],
+                AND: opts?.siteOnly ? siteAccountWhere : undefined,
             },
             orderBy: { createdAt: "asc" },
         });

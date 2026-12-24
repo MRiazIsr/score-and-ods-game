@@ -1,0 +1,280 @@
+"use client";
+
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { connectChannel, postChannelNow, selectChannelGames, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
+import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
+import { Chip } from "@/app/client/components/stadium/Chip";
+import { Button, buttonClass } from "@/app/client/components/ui/Button";
+import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
+import { isFocusLost } from "@/app/client/lib/focus";
+import type { AdminPlayer } from "@/app/server/db/repositories/channelTableRepository";
+import type { Connection } from "../connection";
+
+export interface DayOfGames {
+    title: string;
+    games: { id: number; time: string; teams: string; posted: boolean; ticked: boolean }[];
+}
+
+function ErrorText({ children }: { children?: string | null }) {
+    return <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: children ? 6 : 0 }}>{children}</p>;
+}
+
+/** Runs `run` at once, without a question. Gets the focus back that it lost while it was disabled. */
+function ActionButton({ run, ...look }: ComponentProps<typeof Button> & { run: () => void | Promise<void> }) {
+    const [pending, start] = useTransition();
+    const button = useRef<HTMLButtonElement>(null);
+    const wasPending = useRef(false);
+    useEffect(() => {
+        if (wasPending.current && !pending && isFocusLost()) button.current?.focus({ preventScroll: true });
+        wasPending.current = pending;
+    }, [pending]);
+    return <Button ref={button} pending={pending} onClick={() => start(run)} {...look} />;
+}
+
+/** The state of the channel, and the way to connect it. `children`: what to do, while it is not connected. */
+export function ConnectChannel({ leagueId, state, text, children }: { leagueId: string; state: Connection; text: string; children: ReactNode }) {
+    const t = useTranslations("channels.connect");
+    const tErrors = useTranslations("channels.errors");
+    const router = useRouter();
+    const [result, setResult] = useState<{ url?: string; message?: string }>({});
+    const status = useRef<HTMLParagraphElement>(null);
+    const connected = state === "connected";
+
+    const wasConnected = useRef(connected);
+
+    // The buttons are gone then, and the focus with them.
+    useEffect(() => {
+        if (connected && !wasConnected.current && isFocusLost()) status.current?.focus();
+        wasConnected.current = connected;
+    }, [connected]);
+
+    const open = async () => {
+        // Opened by the click itself: a browser blocks a tab that comes after the answer of the server.
+        const tab = window.open("", "_blank");
+        if (tab) tab.opener = null;
+        const answer = await connectChannel(leagueId).catch(() => ({ message: tErrors("failed") }));
+        setResult(answer);
+        if ("url" in answer) tab?.location.replace(answer.url);
+        else tab?.close();
+    };
+
+    return (
+        <>
+            <p ref={status} role="status" tabIndex={-1} style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45, overflowWrap: "anywhere" }}>{text}</p>
+            {!connected && (
+                <>
+                    {children}
+                    <div className="flex flex-wrap gap-2" style={{ marginTop: 14 }}>
+                        <ActionButton run={open}>{t("button")}</ActionButton>
+                        <ActionButton run={() => router.refresh()} variant="outline">{t("refresh")}</ActionButton>
+                    </div>
+                    <div role="status" style={{ fontSize: 14, lineHeight: 1.5, marginTop: result.url ? 12 : 0 }}>
+                        {result.url && (
+                            <>
+                                <p>{t("opened")}</p>
+                                <a href={result.url} target="_blank" rel="noreferrer" className={buttonClass({ variant: "outline", size: "sm" }, "mt-2")}>
+                                    {t("link")}
+                                </a>
+                            </>
+                        )}
+                    </div>
+                    <ErrorText>{result.message}</ErrorText>
+                </>
+            )}
+        </>
+    );
+}
+
+/** `day`: the one of plannedPosts, null when there is nothing to post. The outcome stays when the button goes. */
+export function PostNow({ leagueId, day, question, children }: { leagueId: string; day: string | null; question: string; children: ReactNode }) {
+    const t = useTranslations("channels.next");
+    const tOutcome = useTranslations("channels.outcome");
+    const [result, setResult] = useState<{ ok: boolean; message: string }>();
+    const outcome = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (result && isFocusLost()) outcome.current?.focus();
+    }, [result, day]);
+
+    return (
+        <div style={{ marginTop: day || result ? 14 : 0 }}>
+            {day && (
+                <LeagueAction
+                    label={t("now")}
+                    variant="brand"
+                    question={question}
+                    confirm={t("confirm")}
+                    action={async () => {
+                        setResult(undefined);
+                        // Without an answer from the server the post may have been sent all the same.
+                        setResult(await postChannelNow(leagueId, day).catch(() => ({ ok: false, message: tOutcome("unknown") })));
+                        return null;
+                    }}
+                >
+                    {children}
+                </LeagueAction>
+            )}
+            <div ref={outcome} tabIndex={-1} style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.45, marginTop: result && day ? 8 : 0 }}>
+                <p role="status" style={{ color: "var(--success)" }}>{result?.ok ? result.message : null}</p>
+                <p role="alert" style={{ color: "var(--loss-ink)" }}>{result && !result.ok ? result.message : null}</p>
+            </div>
+        </div>
+    );
+}
+
+export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGames[] }) {
+    const t = useTranslations("channels.games");
+    const tErrors = useTranslations("channels.errors");
+    const games = days.flatMap((d) => d.games);
+    const [ticked, setTicked] = useState(() => new Set(games.filter((g) => g.ticked).map((g) => g.id)));
+    const [pending, start] = useTransition();
+    const [result, setResult] = useState<{ error?: string }>();
+
+    const toggle = (id: number) => {
+        setResult(undefined);
+        const next = new Set(ticked);
+        if (!next.delete(id)) next.add(id);
+        setTicked(next);
+    };
+    const save = () => start(async () => {
+        // Only what is on the page: a game that has started meanwhile is not there any more.
+        const answer = await selectChannelGames(leagueId, games.filter((g) => !g.posted && ticked.has(g.id)).map((g) => g.id))
+            .catch(() => ({ message: tErrors("failed") }));
+        setResult({ error: answer?.message });
+    });
+
+    const done = days.filter((d) => d.games.every((g) => g.posted));
+    const list = (shown: DayOfGames[]) => (
+        <div className="grid gap-5" style={{ marginBottom: 18 }}>
+            {shown.map((day) => (
+                <fieldset key={day.title}>
+                    <legend className="font-display" style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{day.title}</legend>
+                    <div className="grid gap-x-6 sm:grid-cols-2">
+                        {day.games.map((g) => (
+                            <label key={g.id} className={`flex items-center gap-3 ${g.posted ? "" : "cursor-pointer"}`} style={{ minHeight: 44, fontSize: 14 }}>
+                                <input
+                                    type="checkbox"
+                                    checked={g.posted || ticked.has(g.id)}
+                                    disabled={g.posted || pending}
+                                    onChange={() => toggle(g.id)}
+                                    style={{ width: 18, height: 18, flexShrink: 0, accentColor: "var(--brand)" }}
+                                />
+                                <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 42 }}>{g.time}</span>
+                                <span style={{ minWidth: 0 }}>
+                                    {g.teams}
+                                    {g.posted && <span className="block text-ink2" style={{ fontSize: 12 }}>{t("posted")}</span>}
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+            ))}
+        </div>
+    );
+
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                save();
+            }}
+        >
+            {/* The posted days must not push the open games out of sight. */}
+            {done.length > 0 && (
+                <details style={{ marginBottom: 14 }}>
+                    <summary className="cursor-pointer" style={{ padding: "12px 0", fontSize: 14, fontWeight: 600 }}>
+                        {t("postedDays", { count: done.flatMap((d) => d.games).length })}
+                    </summary>
+                    {list(done)}
+                </details>
+            )}
+            {list(days.filter((d) => !done.includes(d)))}
+            <SubmitButton buttonText={t("save")} pending={pending} />
+            <p role="status" style={{ fontSize: 13, color: "var(--success)", marginTop: 8 }}>{result && !result.error ? t("saved") : null}</p>
+            <ErrorText>{result?.error}</ErrorText>
+        </form>
+    );
+}
+
+type Row = Pick<AdminPlayer, "userId" | "name" | "hidden"> & Partial<AdminPlayer>;
+
+/** `max`: how many of the newest are asked for at most. */
+export function Players({ leagueId, first, newest, count, max }: { leagueId: string; first: Row[]; newest: Row[]; count: number; max: number }) {
+    const t = useTranslations("channels.players");
+    const heading = useRef<HTMLParagraphElement>(null);
+    const changed = useRef(false);
+
+    // A player hidden in the folded list moves to the first one, and the button that had the focus is gone.
+    useEffect(() => {
+        if (changed.current && isFocusLost()) heading.current?.focus({ preventScroll: true });
+        changed.current = false;
+    }, [first]);
+
+    const list = (rows: Row[]) => (
+        <ul>
+            {rows.map((p, i) => (
+                <li
+                    key={p.userId}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                    style={{ padding: "8px 0", borderTop: i ? "1px solid var(--line-soft)" : "none", fontSize: 14 }}
+                >
+                    <span className="flex min-w-0 flex-1 items-baseline gap-3">
+                        {p.place && <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 28 }}>{p.place}</span>}
+                        <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-2" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                                <bdi className="min-w-0">{p.name}</bdi>
+                                {p.hidden && <Chip>{t("hidden")}</Chip>}
+                            </span>
+                            {p.points !== undefined && <span className="block text-ink2" style={{ fontSize: 13 }}>{t("points", { count: p.points })}</span>}
+                        </span>
+                    </span>
+                    <HidePlayer leagueId={leagueId} player={p} onChange={() => { changed.current = true; }} />
+                </li>
+            ))}
+        </ul>
+    );
+
+    return (
+        <>
+            <p ref={heading} tabIndex={-1} style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{t("count", { count })}</p>
+            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("hint")}</p>
+            <p style={{ padding: "12px 0 4px", fontSize: 14, fontWeight: 600 }}>{t("season")}</p>
+            {/* A hundred rows would push the settings out of sight. Without an anchor, or it would scroll up with a player who gets hidden. */}
+            <div className="max-h-[460px] overflow-y-auto [overflow-anchor:none]">{list(first)}</div>
+            {newest.length > 0 && (
+                <details>
+                    <summary className="cursor-pointer" style={{ padding: "12px 0", fontSize: 14, fontWeight: 600 }}>
+                        {newest.length === max ? t("listNewest", { max }) : t("list")}
+                    </summary>
+                    {list(newest)}
+                </details>
+            )}
+        </>
+    );
+}
+
+function HidePlayer({ leagueId, player, onChange }: { leagueId: string; player: Row; onChange: () => void }) {
+    const t = useTranslations("channels.players");
+    const tErrors = useTranslations("channels.errors");
+    const [error, setError] = useState<string>();
+    const change = player.hidden ? "show" : "hide";
+    return (
+        <div>
+            <ActionButton
+                size="sm"
+                variant="outline"
+                aria-label={t(`${change}Name`, { name: player.name })}
+                run={async () => {
+                    onChange();
+                    const answer = await setChannelPlayerHidden(leagueId, player.userId, !player.hidden).catch(() => ({ message: tErrors("failed") }));
+                    setError(answer?.message);
+                }}
+            >
+                {t(change)}
+            </ActionButton>
+            <ErrorText>{error}</ErrorText>
+        </div>
+    );
+}

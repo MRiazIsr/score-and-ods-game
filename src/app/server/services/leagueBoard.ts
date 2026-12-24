@@ -18,7 +18,7 @@ async function nhlRows(period: ScoreBoardPeriod, userIds: string[] | undefined, 
 
 /** The NHL table: of everybody, or of these players only. */
 export async function nhlEntries(period: ScoreBoardPeriod, userIds?: string[], now: Date = new Date()): Promise<ScoreBoardEntry[]> {
-    const [rows, users] = await Promise.all([nhlRows(period, userIds, now), userRepository.findAllForLeaderboard(userIds)]);
+    const [rows, users] = await Promise.all([nhlRows(period, userIds, now), userRepository.findAllForLeaderboard(userIds, { siteOnly: true })]);
     return scoreboardEntries(rows, users);
 }
 

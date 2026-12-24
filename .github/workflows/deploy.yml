@@ -93,6 +93,11 @@ jobs:
           GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          # Not secrets; the username and the short name of the bot's mini app.
+          TELEGRAM_BOT_USERNAME: ${{ vars.TELEGRAM_BOT_USERNAME }}
+          TELEGRAM_APP_NAME: ${{ vars.TELEGRAM_APP_NAME }}
           # Pictures of private leagues. Endpoint and region have defaults in docker-compose.yml.
           STORAGE_ACCESS_KEY: ${{ secrets.HETZNER_OBJECT_STORAGE_ACCESS_KEY }}
           STORAGE_SECRET_KEY: ${{ secrets.HETZNER_OBJECT_STORAGE_SECRET_KEY }}
@@ -116,6 +121,8 @@ jobs:
                GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}' \
                APP_ORIGIN='${APP_ORIGIN}' ODDS_API_KEY='${ODDS_API_KEY}' \
                RESEND_API_KEY='${RESEND_API_KEY}' MAIL_FROM='${MAIL_FROM}' \
+               TELEGRAM_BOT_TOKEN='${TELEGRAM_BOT_TOKEN}' TELEGRAM_WEBHOOK_SECRET='${TELEGRAM_WEBHOOK_SECRET}' \
+               TELEGRAM_BOT_USERNAME='${TELEGRAM_BOT_USERNAME}' TELEGRAM_APP_NAME='${TELEGRAM_APP_NAME}' \
                STORAGE_ACCESS_KEY='${STORAGE_ACCESS_KEY}' STORAGE_SECRET_KEY='${STORAGE_SECRET_KEY}' \
                STORAGE_BUCKET='${STORAGE_BUCKET}' \
                bash -s" <<'REMOTE'
@@ -140,7 +147,7 @@ jobs:
           mv .env.tmp .env
           chmod 600 .env
 
-          # 2b. Sync OAuth, odds, mail and storage runtime secrets into .env (idempotent upsert).
+          # 2b. Sync OAuth, odds, mail, Telegram and storage runtime settings into .env (idempotent upsert).
           # Empty values are skipped so we never blank an existing entry by accident.
           for kv in \
             "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" \
@@ -150,6 +157,10 @@ jobs:
             "ODDS_API_KEY=${ODDS_API_KEY}" \
             "RESEND_API_KEY=${RESEND_API_KEY}" \
             "MAIL_FROM=${MAIL_FROM}" \
+            "TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}" \
+            "TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET}" \
+            "TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}" \
+            "TELEGRAM_APP_NAME=${TELEGRAM_APP_NAME}" \
             "HETZNER_OBJECT_STORAGE_ACCESS_KEY=${STORAGE_ACCESS_KEY}" \
             "HETZNER_OBJECT_STORAGE_SECRET_KEY=${STORAGE_SECRET_KEY}" \
             "HETZNER_OBJECT_STORAGE_BUCKET_AVATARS=${STORAGE_BUCKET}"; do
@@ -166,7 +177,7 @@ jobs:
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "${ACTOR}" --password-stdin
 
           # 4. Install systemd units.
-          cp fetcher.service fetcher.timer backup.service backup.timer /etc/systemd/system/
+          cp fetcher.service fetcher.timer backup.service backup.timer channel-posts.service channel-posts.timer /etc/systemd/system/
           systemctl daemon-reload
 
           # 5. Pull + (re)start containers.
@@ -175,7 +186,7 @@ jobs:
           docker compose up -d app
 
           # 6. Enable timers.
-          systemctl enable --now fetcher.timer backup.timer
+          systemctl enable --now fetcher.timer backup.timer channel-posts.timer
 
           # 7. Wait for app health.
           for i in $(seq 1 30); do

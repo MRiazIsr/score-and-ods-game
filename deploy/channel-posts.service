@@ -1,0 +1,15 @@
+[Unit]
+Description=Pick The Score channel posts — games and results into Telegram channels
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/pckthscr
+# Runs the bundled script inside the already-running `app` container, like the fetcher.
+ExecStart=/usr/bin/docker compose -f /opt/pckthscr/docker-compose.yml exec -T app node /app/dist/channelPosts/index.js
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=4min

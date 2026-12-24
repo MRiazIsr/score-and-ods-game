@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { getSession } from "@/app/actions/auth";
 import { withNext } from "@/app/lib/auth/nextPath";
+import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
@@ -31,12 +31,6 @@ const refresh = () => revalidatePath("/league/[id]", "page");
 function toLeague(id: string): never {
     refresh();
     redirect(`/league/${id}`);
-}
-
-/** The signed-in player with a chosen username, or null. */
-async function playerId(): Promise<string | null> {
-    const session = await getSession();
-    return session.isLoggedIn && !session.needsUsername && session.user?.userId ? session.user.userId : null;
 }
 
 export async function createLeague(_: CreateLeagueState, formData: FormData): Promise<CreateLeagueState> {

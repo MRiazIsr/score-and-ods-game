@@ -11,6 +11,8 @@ describe.skipIf(!url)("nhlRepository", async () => {
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ datasourceUrl: url });
     const { nhlRepository: nhl } = await import("./nhlRepository");
+    const { userRepository } = await import("./userRepository");
+    const { RULES_VERSION } = await import("@/app/server/services/ScoringService");
 
     const NOW = new Date("2026-12-26T12:00:00Z");
     const START = new Date("2026-12-27T00:00:00Z");
@@ -33,7 +35,10 @@ describe.skipIf(!url)("nhlRepository", async () => {
     const wipe = async () => {
         await db.nhlGame.deleteMany();
         await db.nhlTeam.deleteMany();
-        await db.user.deleteMany();
+        await db.user.deleteMany(); // first: bet slips of other suites hold matches
+        await db.match.deleteMany();
+        await db.competition.deleteMany();
+        await db.team.deleteMany();
     };
     let user: string;
 
@@ -110,6 +115,79 @@ describe.skipIf(!url)("nhlRepository", async () => {
         await save([game(1, overtime(3, 2))]);
         expect(await nhl.scoreFinished(SEASON)).toBe(1);
         expect(await points()).toBe(2);
+    });
+
+    test("equal predictions are scored together, and a second run writes nothing", async () => {
+        const players = [user, await addUser("u2"), await addUser("u3"), await addUser("u4")];
+        await save([game(1)]);
+        for (const u of players.slice(0, 3)) await nhl.savePrediction(u, 1, 3, 2, NOW);
+        await nhl.savePrediction(players[3], 1, 0, 0, NOW);
+        await save([game(1, { status: "FINISHED", homeScore: 3, awayScore: 2, homeScoreReg: 3, awayScoreReg: 2, lastPeriod: "REG" })]);
+        expect(await nhl.scoreFinished(SEASON)).toBe(4);
+        expect(await Promise.all(players.map((u) => points(u)))).toEqual([3, 3, 3, 0]);
+        expect(await nhl.scoreFinished(SEASON)).toBe(0);
+    });
+
+    test("equal predictions of two games with different results get their own points", async () => {
+        const regulation = (id: number, home: number, away: number) =>
+            game(id, { status: "FINISHED", homeScore: home, awayScore: away, homeScoreReg: home, awayScoreReg: away, lastPeriod: "REG" });
+        const other = await addUser("u2");
+        await save([game(1), game(2)]);
+        for (const u of [user, other]) for (const id of [1, 2]) await nhl.savePrediction(u, id, 3, 2, NOW);
+        await save([regulation(1, 3, 2), regulation(2, 0, 1)]);
+        expect(await nhl.scoreFinished(SEASON)).toBe(4);
+        const awarded = await db.nhlPrediction.findMany({ orderBy: [{ gameId: "asc" }, { userId: "asc" }] });
+        expect(awarded.map((p) => [p.gameId, p.pointsAwarded, p.pointsRule, p.scoredActualHome, p.scoredActualAway])).toEqual([
+            [1, 3, "exact", 3, 2], [1, 3, "exact", 3, 2], [2, 0, "miss", 0, 1], [2, 0, "miss", 0, 1],
+        ]);
+    });
+
+    test("a prediction scored by older rules is scored again", async () => {
+        await save([game(1)]);
+        await nhl.savePrediction(user, 1, 2, 2, NOW);
+        await save([game(1, overtime(4, 3))]);
+        await nhl.scoreFinished(SEASON);
+        await db.nhlPrediction.updateMany({ data: { pointsAwarded: 7, rulesVersion: RULES_VERSION - 1 } });
+        expect(await nhl.scoreFinished(SEASON)).toBe(1);
+        expect(await db.nhlPrediction.findFirst()).toMatchObject({ pointsAwarded: 2, rulesVersion: RULES_VERSION });
+        expect(await nhl.scoreFinished(SEASON)).toBe(0);
+    });
+
+    test("a corrected score is scored again", async () => {
+        const players = [user, await addUser("u2"), await addUser("u3"), await addUser("u4")];
+        await save([game(1)]);
+        for (const u of players.slice(0, 3)) await nhl.savePrediction(u, 1, 3, 2, NOW);
+        await nhl.savePrediction(players[3], 1, 0, 0, NOW);
+        const regulation = (home: number, away: number) =>
+            save([game(1, { status: "FINISHED", homeScore: home, awayScore: away, homeScoreReg: home, awayScoreReg: away, lastPeriod: "REG" })]);
+        await regulation(3, 2);
+        await nhl.scoreFinished(SEASON);
+        await regulation(2, 2);
+        expect(await nhl.scoreFinished(SEASON)).toBe(4);
+        expect(await Promise.all(players.map((u) => points(u)))).toEqual([0, 0, 0, 2]);
+    });
+
+    test("a Telegram-only account is not in the site's table", async () => {
+        const email = await addUser("email", { email: "e@example.com", usernameChosenAt: NOW });
+        const google = await addUser("google", { googleId: "g1", usernameChosenAt: NOW });
+        const telegram = await addUser("telegram", { telegramId: "1", usernameChosenAt: NOW });
+        const both = await addUser("both", { telegramId: "2", email: "b@example.com", usernameChosenAt: NOW });
+        await save([game(1)]);
+        for (const u of [email, google, telegram, both]) await nhl.savePrediction(u, 1, 3, 2, NOW);
+        await save([game(1, overtime(4, 3))]);
+        expect((await nhl.scoreboardRows({ season: SEASON })).map((r) => r.userId).sort()).toEqual([email, google, both].sort());
+
+        // A football prediction is what would list an account without a chosen username.
+        await db.user.update({ where: { id: telegram }, data: { usernameChosenAt: null } });
+        await db.competition.create({ data: { id: 1, code: "PL", name: "PL", type: "LEAGUE" } });
+        const { id: seasonId } = await db.season.create({ data: { competitionId: 1, year: 2026 } });
+        await db.team.createMany({ data: [{ id: 1, name: "A" }, { id: 2, name: "B" }] });
+        await db.match.create({ data: { id: 1, competitionId: 1, seasonId, homeTeamId: 1, awayTeamId: 2, utcDate: START, status: "TIMED" } });
+        await db.userPrediction.create({ data: { userId: telegram, matchId: 1, homeScore: 1, awayScore: 0 } });
+        const ids = async (opts?: { siteOnly?: boolean }) =>
+            (await userRepository.findAllForLeaderboard([email, google, telegram, both], opts)).map((u) => u.id).sort();
+        expect(await ids({ siteOnly: true })).toEqual([email, google, both].sort());
+        expect(await ids()).toEqual([email, google, telegram, both].sort());
     });
 
     test("only games that have not started are cancelled", async () => {

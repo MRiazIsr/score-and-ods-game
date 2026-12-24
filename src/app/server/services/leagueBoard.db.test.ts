@@ -68,6 +68,15 @@ describe.skipIf(!url)("leagueBoard", async () => {
         expect(await of("week", new Date("2027-02-10T12:00:00Z"))).toBe(0); // a week without games
     });
 
+    test("players who came through a Telegram channel alone are not in the NHL table, members with an email or Google are", async () => {
+        await db.user.update({ where: { id: stranger }, data: { telegramId: "1" } });
+        await db.user.update({ where: { id: anna }, data: { telegramId: "2", email: "anna@example.com" } });
+        await db.user.update({ where: { id: boris }, data: { telegramId: "3", googleId: "g3" } });
+        const table = [[boris, 5], [anna, 0]];
+        expect(points(await nhlEntries("season", undefined, NOW))).toEqual(table);
+        expect(points(await leagueEntries(["NHL"], "season", [anna, boris], NOW))).toEqual(table);
+    });
+
     test("a tournament without a season does not break the sum", async () => {
         expect(points(await leagueEntries(["PL", "CL"], "season", [anna, boris], NOW))).toEqual([[anna, 3], [boris, 0]]);
         await db.nhlGame.deleteMany();
