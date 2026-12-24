@@ -133,8 +133,9 @@ the page on the site offers to connect again. The same or another channel can be
   and the games are grouped by date.
 - The page on the site shows which games the next post will have. So the admin sees at once if the chosen time is too close to the start of the games.
 - A game ticked after the time of the day's post is not posted by itself. "Post now" sends it.
-- "Post now" sends the games up to the next scheduled post. If there are none, it takes the first following day that has games, up to 7 days ahead,
-  and the scheduled post of that day is then not sent again. With no games in 7 days the page says so.
+- "Post now" sends the games up to the next scheduled post, also when today's post already went out: then it is a second post of the same day.
+  If there are none, it takes the first following day that has games, up to 7 days ahead, and the scheduled post of that day is then not sent again.
+  With no games in 7 days the page says so. A second click never sends anything else.
 - Only a posted game belongs to the league. So points start with the first post, and nobody joins with an advantage.
 - After the post, its set of games no longer changes.
 - A posted game that moves to another date stays in the league with its predictions, and the mini app shows the new time.
@@ -183,7 +184,7 @@ the page on the site offers to connect again. The same or another channel can be
 [ Вся таблица ]
 ```
 
-- One results post for each games post. Its time is the first results time chosen by the admin that comes at least 2 hours after the start of the last game
+- One results post a day, for all games posted that day. Its time is the first results time chosen by the admin that comes at least 2 hours after the start of the last game
   (the start as it was in the post, so a game moved by a month does not hold the results back).
   If a game is still being played then, the post waits until all are finished, cancelled or postponed, but at most 6 hours.
   It also waits until the points of the finished games are awarded, within the same 6 hours.
@@ -223,7 +224,7 @@ New tables; names are the builder's choice.
   Results are collected by that post, because the date of the game itself can change.
 - **League players:** league + user, display name, hidden, joined at.
 - **Posts:** league, kind (games / results), the scheduled day in the channel's time zone, state, message id, sent at.
-  Unique by league + kind + day. A results post points to its games post.
+  Unique by league + kind + day + part: a day can have an additional games post.
 
 A Telegram player is a row in `users` with `telegram_id`, a generated username and no email. Predictions stay in `nhl_predictions`.
 
