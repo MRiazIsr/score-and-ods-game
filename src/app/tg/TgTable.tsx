@@ -58,7 +58,8 @@ function Rows({ telegram, period }: { telegram: Telegram; period: string }) {
 
 function PlayerRow({ row: { place, name, points, mine } }: { row: Row }) {
     const t = useTranslations("app.table");
-    const cell = `border-t border-line px-3 py-2.5 align-top ${mine ? "bg-brand-soft font-bold text-brand" : ""}`;
+    // A background always: the rows stuck to the bottom would let the others show through.
+    const cell = `border-t border-line px-3 py-2.5 align-top ${mine ? "bg-brand-soft font-bold text-brand" : "bg-[var(--card)]"}`;
     return (
         <tr>
             <td className={`${cell} font-display w-12 whitespace-nowrap font-bold`}>{place}</td>

@@ -1016,7 +1016,7 @@
             "addPlace": "Add a place",
             "removePlace": "Remove prize {n}",
             "bottom": "Prize from the bottom (optional)",
-            "bottomPlace": "Place from the end",
+            "bottomPlace": "Place",
             "bottomHint": "1 is the last place, 2 the one before.",
             "seen": "The players already see these prizes. A change counts for them at once; periods that have ended keep their prizes.",
             "save": "Save the prizes",

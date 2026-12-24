@@ -13,7 +13,7 @@ export const PRIZES_MAX = 10;
 export const PLACE_MAX = 100;
 const HOLDERS_SHOWN = 5;
 
-const Row = z.object({ from: z.number().int(), to: z.number().int(), text: z.string().max(500) });
+const Row = z.object({ from: z.number().int(), to: z.number().int(), text: z.string() });
 export const PrizeInput = z.object({
     kind: z.enum(["WEEK", "SEASON", "DATES"]),
     tournament: z.enum(TOURNAMENT_CODES as [TournamentCode, ...TournamentCode[]]).optional(),
@@ -21,7 +21,7 @@ export const PrizeInput = z.object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
     rows: z.array(Row).max(50),
-    bottom: z.object({ place: z.number().int(), text: z.string().max(500) }).nullable(),
+    bottom: z.object({ place: z.number().int(), text: z.string() }).nullable(),
 });
 export type PrizeInput = z.infer<typeof PrizeInput>;
 export type PrizeRefusal = "places" | "text" | "empty" | "tooMany" | "dates" | "tournament" | "seasonOver";

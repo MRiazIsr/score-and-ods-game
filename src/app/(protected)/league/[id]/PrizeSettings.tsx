@@ -25,6 +25,9 @@ export function PrizeSettings({ leagueId, settings }: { leagueId: string; settin
     // A tournament stays chosen only while its season runs.
     const tournament = settings.seasonTournaments.find((code) => code === chosen) ?? settings.seasonTournaments[0];
     const period = settings.periods.find((p) => p.kind === kind && (kind !== "SEASON" || p.tournament === tournament));
+    // The fields are emptied when the period goes away. Not when it appears: the form would lose its "saved".
+    const [seen, setSeen] = useState({ id: period?.id, gone: 0 });
+    if (seen.id !== period?.id) setSeen({ id: period?.id, gone: period ? seen.gone : seen.gone + 1 });
 
     return (
         <section aria-labelledby="prizes-settings-heading">
@@ -45,8 +48,7 @@ export function PrizeSettings({ leagueId, settings }: { leagueId: string; settin
                         />
                     )}
                     <PeriodForm
-                        // Another period, or saved prizes: the fields start anew.
-                        key={`${kind} ${tournament} ${JSON.stringify(period)}`}
+                        key={`${kind} ${tournament} ${seen.gone}`}
                         leagueId={leagueId}
                         kind={kind}
                         tournament={kind === "SEASON" ? tournament : undefined}
