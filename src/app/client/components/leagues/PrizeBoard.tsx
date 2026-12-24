@@ -32,7 +32,7 @@ export function PrizeBoard({ view: { periods, winners, won, note } }: { view: Pr
                     {note && <p className="mt-2"><span className="text-ink2" style={{ fontSize: 13 }}>{t("howTo")}: </span>{note}</p>}
                 </section>
             )}
-            {periods.length === 0 && <p className="text-ink2" style={{ fontSize: 14 }}>{t("none")}</p>}
+            {periods.length === 0 && <p className="tg-plate text-ink2" style={{ fontSize: 14 }}>{t("none")}</p>}
             {periods.map((period) => (
                 <section key={period.id} className="card p-4">
                     <h3 className="font-display" style={{ fontSize: 16, fontWeight: 700 }}>{title(period)}</h3>
@@ -79,7 +79,7 @@ export function PrizeBoard({ view: { periods, winners, won, note } }: { view: Pr
                     </ul>
                 </section>
             ))}
-            <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5 }}>{t("who")}</p>
+            <p className="tg-plate text-ink2" style={{ fontSize: 13, lineHeight: 1.5 }}>{t("who")}</p>
         </div>
     );
 }

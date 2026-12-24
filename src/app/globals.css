@@ -3,8 +3,9 @@
 @tailwind utilities;
 
 /* Color tokens: the only place these values are defined. Components and
-   tailwind.config.ts reference them as var(--name). */
-:root {
+   tailwind.config.ts reference them as var(--name). `data-look` marks a channel's own look of the mini app,
+   see lib/look.ts: it takes the light or the dark block and lays its own colors over it. */
+[data-look="light"], :root {
     /* surfaces and text */
     --paper: #F4F2EC;
     --card: #FFFFFF;
@@ -67,8 +68,10 @@
     --r-lg: 10px;
 }
 
+[data-look="light"] { color-scheme: light; }
+
 /* Dark theme. The attribute is set before the first paint, see lib/theme.ts. */
-:root[data-theme="dark"] {
+[data-look="dark"], :root[data-theme="dark"] {
     color-scheme: dark;
 
     --paper: #0F1311;
@@ -195,6 +198,22 @@
     --brand-fill: #1B3F52;
     --red-fill: #0F6A96;
 }
+
+/* A channel's own look. The background can be any color or a picture, so text never stands on it directly.
+   In the mini app <html> carries the look and the picture lies behind a see-through body. */
+:root[data-look] { background: var(--backdrop); }
+:root[data-look] body { background: transparent; }
+.tg-backdrop { background-position: center; background-size: cover; }
+[data-look] .tg-plate, [data-look] .tg-table > div > p {
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px 10px;
+    border-radius: var(--r-md);
+    background: var(--card);
+}
+[data-look] .tg-head { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+/* The button color can be close to the surface: the chosen tab and the main button keep a shape. */
+[data-look] [aria-pressed="true"], [data-look] .btn-primary:enabled { box-shadow: inset 0 0 0 1.5px var(--field-line); }
 
 /* The top of a league page: white on the league color, with its mark large in the corner. */
 .league-band {
