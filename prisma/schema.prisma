@@ -382,6 +382,9 @@ model PrivateLeague {
   lookAccent     String? @map("look_accent") @db.VarChar(7)
   lookButton     String? @map("look_button") @db.VarChar(7)
   backgroundKey  String? @map("background_key") @db.VarChar(64)
+  /// The advertising banner of the mini app. Shown when it has both the picture and the link.
+  promoKey       String? @map("promo_key") @db.VarChar(64)
+  promoUrl       String? @map("promo_url") @db.VarChar(500)
   /// Last part of the invite link. Whoever knows it can join.
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
   /// Listed for every signed-in player, who can join without the link. The table is for members only either way.

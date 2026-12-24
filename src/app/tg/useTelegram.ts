@@ -17,6 +17,7 @@ interface WebApp {
     enableClosingConfirmation?(): void;
     disableClosingConfirmation?(): void;
     openTelegramLink(url: string): void;
+    openLink(url: string): void;
     isVersionAtLeast(version: string): boolean;
     /** Since Bot API 6.1. A color is "#rrggbb" or a key of the theme. */
     setBackgroundColor(color: string): void;

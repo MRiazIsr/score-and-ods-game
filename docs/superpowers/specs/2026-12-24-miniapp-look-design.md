@@ -78,6 +78,12 @@ Everything else is a proposal of the builder, to be approved together with this 
 12. With a scheme no text stands directly on the background, color or picture: games, tables, headings, notes and the bar with "Save" have a solid surface.
 13. When the picture does not load, the background color stays. When the look cannot be read, the app shows the usual one. A look never stops a prediction.
 
+### Advertising banner (added on the owner's request, 2026-12-24)
+
+The owner of a channel can put one banner under the header, above all tabs: a picture, shown whole, and a link. It is there when it has both, and each is saved on its own.
+It is marked "Реклама" with the name of the site it leads to. Only `https://` links; `t.me` opens inside Telegram, everything else in the browser.
+The owner of the channel answers for the advertising, and the terms say so. Not included: several banners, dates, counting clicks.
+
 ### Computing the colors
 
 14. The background is used exactly as picked. From its lightness follows whether the surfaces are almost white with dark text or almost black with light text,

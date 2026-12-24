@@ -26,6 +26,7 @@ import ChannelSettingsForm from "../ChannelSettingsForm";
 import { connectionOf } from "../connection";
 import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow, SwitchMode } from "./ChannelLeagueClient";
 import { LookSettings } from "./LookSettings";
+import { PromoSettings } from "./PromoSettings";
 
 type ChannelParams = { params: Promise<{ id: string }> };
 
@@ -253,6 +254,12 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         face={face}
                         canUpload={isPictureStorageConfigured()}
                     />
+                </Section>
+            )}
+
+            {face && isPictureStorageConfigured() && (
+                <Section title={t("promo.heading")}>
+                    <PromoSettings leagueId={id} promo={face.promo} />
                 </Section>
             )}
 

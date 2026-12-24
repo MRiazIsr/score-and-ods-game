@@ -9,6 +9,7 @@ import type { LeagueActionState } from "@/app/actions/leagues";
 import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
+import { readPromoLink } from "@/app/lib/promoLink";
 import { consumeRateLimit } from "@/app/lib/rateLimit";
 import { channelLeagueRepository as leagues, type ChannelSettings } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
@@ -107,6 +108,17 @@ export async function setChannelMode(id: string, mode: ChannelGameMode): Promise
 export async function selectChannelGames(id: string, gameIds: number[]): Promise<LeagueActionState> {
     const result = await asPlayer("selectChannelGames", [id], async (me) =>
         GameIds.safeParse(gameIds).success && leagues.selectGames(id, me, gameIds, new Date()));
+    if (result !== true) return result;
+    refresh();
+    return null;
+}
+
+/** Where the advertising banner leads. An empty one takes the banner off the mini app. */
+export async function setPromoLink(id: string, raw: string): Promise<LeagueActionState> {
+    const t = await errorTexts();
+    const url = readPromoLink(String(raw));
+    if (!url && String(raw).trim()) return { message: t("promoLink") };
+    const result = await asPlayer("setPromoLink", [id], (me) => privateLeagueRepository.setPromoLink(id, me, url));
     if (result !== true) return result;
     refresh();
     return null;
