@@ -1,10 +1,10 @@
 import sharp from "sharp";
 import { PICTURE_SIZES, type PictureKind } from "@/app/lib/leaguePictures";
 
-/** More than any phone camera; stops a small file that unpacks into gigabytes. */
-const MAX_PIXELS = 50_000_000;
-
-sharp.concurrency(1); // the container has one CPU and little memory
+// The container has 768 MB for everything, and some pictures are unpacked as a whole.
+/** A usual 48 megapixel photo takes 146 MB. */
+const MAX_UNPACKED_BYTES = 150_000_000;
+sharp.concurrency(1);
 
 /** The type by content, not by name. Nothing else reaches the decoder, SVG above all. */
 function isKnownType(input: Buffer): boolean {
@@ -15,16 +15,32 @@ function isKnownType(input: Buffer): boolean {
     );
 }
 
-/** A new WebP cut around the center, upright and without hidden data such as the place. Null when the file is not a usable picture. */
-export async function toLeaguePicture(input: Buffer, kind: PictureKind): Promise<Buffer | null> {
-    if (!isKnownType(input)) return null;
+async function convert(input: Buffer, kind: PictureKind): Promise<Buffer | null> {
     try {
-        return await sharp(input, { limitInputPixels: MAX_PIXELS })
+        // Small defects are common in real photos and do no harm.
+        const picture = sharp(input, { failOn: "error" });
+        const { width, height, channels, depth } = await picture.metadata();
+        const bytesPerSample = depth === "uchar" ? 1 : 2;
+        if (width * height * channels * bytesPerSample > MAX_UNPACKED_BYTES) return null;
+        return await picture
             .autoOrient()
             .resize({ ...PICTURE_SIZES[kind], fit: "cover" })
             .webp({ quality: 82 })
             .toBuffer();
     } catch {
-        return null; // broken or too large
+        return null; // broken
     }
+}
+
+let last: Promise<unknown> = Promise.resolve();
+
+/**
+ * A new WebP cut around the center, upright and without hidden data such as the place. Null when the file is not a usable picture.
+ * One picture at a time: a few large ones at once would use up the memory of the container.
+ */
+export function toLeaguePicture(input: Buffer, kind: PictureKind): Promise<Buffer | null> {
+    if (!isKnownType(input)) return Promise.resolve(null);
+    const result = last.then(() => convert(input, kind));
+    last = result;
+    return result;
 }

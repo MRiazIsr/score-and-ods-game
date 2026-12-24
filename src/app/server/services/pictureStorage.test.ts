@@ -13,8 +13,10 @@ const realFetch = globalThis.fetch;
 let log: ReturnType<typeof spyOn>;
 let sent: Request[];
 const answer = (response: () => Response | Promise<Response>) => {
-    globalThis.fetch = mock(async (request: Request) => {
-        sent.push(request);
+    // Next.js wraps fetch, and out of a Request it makes a stream without a length, which S3 may refuse.
+    globalThis.fetch = mock(async (url: string, init: RequestInit) => {
+        expect(url).toBeString();
+        sent.push(new Request(url, init));
         return response();
     }) as unknown as typeof fetch;
 };
@@ -55,6 +57,14 @@ test("a refused upload is an error without the secret", async () => {
     const error = await putPicture(Buffer.from("x")).catch((e: Error) => e);
     expect(String(error)).toContain("403");
     expect(String(error)).not.toContain("SECRET");
+});
+
+test("an upload without an answer leaves no file behind", async () => {
+    let calls = 0;
+    answer(() => (calls++ === 0 ? Promise.reject(new Error("timeout")) : new Response(null, { status: 204 })));
+    await expect(putPicture(Buffer.from("x"))).rejects.toThrow("timeout");
+    expect(sent.map((r) => r.method)).toEqual(["PUT", "DELETE"]);
+    expect(sent[1].url).toBe(sent[0].url);
 });
 
 test("reads a picture, null when there is none, an error when the storage fails", async () => {

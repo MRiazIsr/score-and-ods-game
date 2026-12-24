@@ -41,8 +41,8 @@ export function LeagueBand({ name, text, tournaments, avatar, banner, eyebrow, h
             {bannerUrl && (
                 <>
                     <Image src={bannerUrl} alt="" fill unoptimized loading="eager" style={{ objectFit: "cover" }} />
-                    {/* Keeps the text readable on any picture. */}
-                    <span aria-hidden className="absolute inset-0" style={{ background: "rgba(11,15,10,0.6)" }} />
+                    {/* Keeps the text readable (4.5:1) even on a white picture. */}
+                    <span aria-hidden className="absolute inset-0" style={{ background: "rgba(11,15,10,0.65)" }} />
                 </>
             )}
             <div className="relative flex items-center gap-4">

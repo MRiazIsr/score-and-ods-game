@@ -23,14 +23,21 @@ async function send(method: "GET" | "PUT" | "DELETE", key: string, init: Request
     url.hostname = `${s.bucket}.${url.hostname}`; // Hetzner documents only this form
     url.pathname = `/${key}`;
     const client = new AwsClient({ accessKeyId: s.accessKeyId, secretAccessKey: s.secretAccessKey, region: s.region, service: "s3" });
-    return fetch(await client.sign(url, { ...init, method }), { signal: AbortSignal.timeout(10_000) });
+    const { headers } = await client.sign(url, { ...init, method });
+    // Not the signed Request itself: Next.js would send its body as a stream without a length, which S3 may refuse.
+    return fetch(url.href, { method, headers, body: init.body, signal: AbortSignal.timeout(10_000) });
 }
 
 /** Saves under a new name and returns it. A name never gets a second content, so pictures can be cached. */
 export async function putPicture(webp: Buffer): Promise<string> {
     const key = `${randomUUID()}.webp`;
-    const res = await send("PUT", key, { body: new Uint8Array(webp), headers: { "Content-Type": "image/webp" } });
-    if (!res.ok) throw new Error(`Picture storage answered ${res.status} to PUT`);
+    try {
+        const res = await send("PUT", key, { body: new Uint8Array(webp), headers: { "Content-Type": "image/webp" } });
+        if (!res.ok) throw new Error(`Picture storage answered ${res.status} to PUT`);
+    } catch (err) {
+        await removePicture(key); // it may be stored although the answer got lost
+        throw err;
+    }
     return key;
 }
 

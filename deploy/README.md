@@ -45,7 +45,14 @@ Subsequent deploys are fully automatic via GitHub Actions.
 3. GitHub → Settings → Secrets and variables → Actions: secrets `HETZNER_OBJECT_STORAGE_ACCESS_KEY` and `HETZNER_OBJECT_STORAGE_SECRET_KEY`, variable `HETZNER_OBJECT_STORAGE_BUCKET_AVATARS` with the name of the bucket.
 4. Run the deploy workflow again. "Pictures" appears in "Manage the league". For another location set `HETZNER_OBJECT_STORAGE_ENDPOINT` and `HETZNER_OBJECT_STORAGE_REGION` in `/opt/pckthscr/.env`.
 
-An offensive picture: `UPDATE private_leagues SET avatar_key = NULL, banner_key = NULL WHERE id = '...';` It can stay in caches for a day.
+Removing an offensive picture. The file has its own address, so clearing the columns alone does not hide it:
+
+1. `SELECT avatar_key, banner_key FROM private_leagues WHERE id = '...';`
+2. Hetzner Console → the bucket → delete the files with these names.
+3. Cloudflare → Caching → Purge → `https://pickthescore.app/league-image/<name>` for each.
+4. `UPDATE private_leagues SET avatar_key = NULL, banner_key = NULL WHERE id = '...';`
+
+Before deleting an account by hand, do steps 1–3 for the leagues it owns (`WHERE owner_id = '...'`): they go away together with the account, their files do not.
 
 ## Regular operations
 

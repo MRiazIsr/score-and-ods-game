@@ -44,3 +44,26 @@ test("refuses a small file that unpacks into a huge picture", async () => {
     expect(bomb.length).toBeLessThan(5 * 1024 * 1024);
     expect(await toLeaguePicture(bomb, "banner")).toBeNull();
 });
+
+test("refuses a picture within the pixel limit that still needs too much memory", async () => {
+    const deep = await sharp({ create: { width: 6000, height: 6000, channels: 4, background: "#cc0000" } })
+        .toColourspace("rgb16")
+        .png({ progressive: true, compressionLevel: 9 })
+        .toBuffer();
+    expect((await sharp(deep).metadata()).depth).toBe("ushort"); // 36 megapixels x 8 bytes
+    expect(await toLeaguePicture(deep, "avatar")).toBeNull();
+});
+
+test("a usual 48 megapixel photo is fine", async () => {
+    expect(await toLeaguePicture(await solid(8064, 6048).jpeg().toBuffer(), "banner")).not.toBeNull();
+});
+
+test("works on one picture at a time", async () => {
+    const input = await solid(4000, 3000).jpeg({ progressive: true }).toBuffer();
+    let most = 0;
+    const watch = setInterval(() => (most = Math.max(most, sharp.counters().process)), 1);
+    const outputs = await Promise.all(Array.from({ length: 5 }, () => toLeaguePicture(input, "avatar")));
+    clearInterval(watch);
+    expect(outputs.every(Boolean)).toBe(true);
+    expect(most).toBe(1);
+});
