@@ -26,6 +26,25 @@ export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "
 const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
     tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
 
+/** Joining twice is fine. */
+async function joinWhere(league: Prisma.Sql, userId: string): Promise<JoinResult> {
+    return prisma.$transaction(async (tx) => {
+        await lockPlayer(tx, userId);
+        // Locks the league: the member limit holds, and neither the link nor the flag can change meanwhile.
+        const [found] = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "private_leagues" WHERE ${league} FOR UPDATE`;
+        if (!found) return { ok: false, reason: "notFound" };
+
+        const leagueId = found.id;
+        if (await tx.privateLeagueMember.count({ where: { leagueId, userId } })) return { ok: true, leagueId };
+        if ((await tx.privateLeagueMember.count({ where: { leagueId } })) >= MAX_MEMBERS) return { ok: false, reason: "full" };
+        if ((await tx.privateLeagueMember.count({ where: { userId } })) >= MAX_LEAGUES_PER_PLAYER) {
+            return { ok: false, reason: "tooMany" };
+        }
+        await tx.privateLeagueMember.create({ data: { leagueId, userId } });
+        return { ok: true, leagueId };
+    });
+}
+
 /** The league if it is the player's, locked, so that two changes at once cannot mix. */
 async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
     const [own] = await tx.$queryRaw<{ avatar_key: string | null; banner_key: string | null }[]>`
@@ -35,7 +54,7 @@ async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string
 
 export const privateLeagueRepository = {
     /** The new league with its owner as the first member, or null when the player is in too many. */
-    async create(ownerId: string, name: string, codes: TournamentCode[]): Promise<{ id: string } | null> {
+    async create(ownerId: string, name: string, codes: TournamentCode[], isPublic = false): Promise<{ id: string } | null> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
             if ((await tx.privateLeagueMember.count({ where: { userId: ownerId } })) >= MAX_LEAGUES_PER_PLAYER) return null;
@@ -43,6 +62,7 @@ export const privateLeagueRepository = {
                 data: {
                     ownerId,
                     name,
+                    isPublic,
                     // Not read any more, but the previous release cannot open a league without it.
                     competitionId: codes.map((c) => TOURNAMENTS[c].competitionId).find((x) => x !== null) ?? TOURNAMENTS.PL.competitionId,
                     inviteCode: newCode(),
@@ -77,28 +97,26 @@ export const privateLeagueRepository = {
         });
     },
 
+    /** Public leagues the player is not in. */
+    async findPublic(userId: string): Promise<LeagueInvite[]> {
+        return prisma.privateLeague.findMany({
+            where: { isPublic: true, members: { none: { userId } }, owner: visible.user },
+            include: withCounts,
+            orderBy: [{ members: { _count: "desc" } }, { createdAt: "asc" }],
+            take: 50, // shortcut: only the largest ones, add search or pages when there are more public leagues
+        });
+    },
+
     async isMember(id: string, userId: string): Promise<boolean> {
         return (await prisma.privateLeagueMember.count({ where: { leagueId: id, userId } })) === 1;
     },
 
-    /** Joining twice is fine. */
     async join(inviteCode: string, userId: string): Promise<JoinResult> {
-        return prisma.$transaction(async (tx) => {
-            await lockPlayer(tx, userId);
-            // Locks the league: the member limit holds, and the link cannot be replaced meanwhile.
-            const [league] = await tx.$queryRaw<{ id: string }[]>`
-                SELECT "id" FROM "private_leagues" WHERE "invite_code" = ${inviteCode} FOR UPDATE`;
-            if (!league) return { ok: false, reason: "notFound" };
+        return joinWhere(Prisma.sql`"invite_code" = ${inviteCode}`, userId);
+    },
 
-            const leagueId = league.id;
-            if (await tx.privateLeagueMember.count({ where: { leagueId, userId } })) return { ok: true, leagueId };
-            if ((await tx.privateLeagueMember.count({ where: { leagueId } })) >= MAX_MEMBERS) return { ok: false, reason: "full" };
-            if ((await tx.privateLeagueMember.count({ where: { userId } })) >= MAX_LEAGUES_PER_PLAYER) {
-                return { ok: false, reason: "tooMany" };
-            }
-            await tx.privateLeagueMember.create({ data: { leagueId, userId } });
-            return { ok: true, leagueId };
-        });
+    async joinPublic(id: string, userId: string): Promise<JoinResult> {
+        return joinWhere(Prisma.sql`"id" = ${id}::uuid AND "is_public"`, userId);
     },
 
     /** The owner stays. */
@@ -131,6 +149,10 @@ export const privateLeagueRepository = {
             await tx.privateLeague.update({ where: { id }, data: kind === "avatar" ? { avatarKey: key } : { bannerKey: key } });
             return { replaced: kind === "avatar" ? own.avatar_key : own.banner_key };
         });
+    },
+
+    async setPublic(id: string, ownerId: string, isPublic: boolean): Promise<boolean> {
+        return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { isPublic } })).count === 1;
     },
 
     async rename(id: string, ownerId: string, name: string): Promise<boolean> {

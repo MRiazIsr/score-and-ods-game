@@ -4,7 +4,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNo
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeagueTournaments, type LeagueActionState } from "@/app/actions/leagues";
+import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeaguePublic, setLeagueTournaments, type LeagueActionState } from "@/app/actions/leagues";
 import { InviteBox } from "@/app/client/components/leagues/InviteBox";
 import { isFocusLost } from "@/app/client/lib/focus";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
@@ -13,6 +13,7 @@ import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
+import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { Button } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
@@ -21,7 +22,7 @@ import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
     /** The tournament of the table, or the sum of all. */
@@ -121,6 +122,9 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
                         >
                             <TournamentPicker ticked={league.tournaments} />
                         </SaveForm>
+                        <SaveForm save={(form) => setLeaguePublic(league.id, form.has("public"))} button={t("savePublic")} saved={t("publicSaved")}>
+                            <PublicPicker ticked={league.isPublic} />
+                        </SaveForm>
                         {league.members.length > 1 && (
                             <ul>
                                 {league.members.filter((m) => m.id !== me).map((m, i) => (
@@ -133,7 +137,7 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
                                         <LeagueAction
                                             label={t("remove")}
                                             ariaLabel={t("removeName", { name: m.name })}
-                                            question={t("removeQuestion", { name: m.name })}
+                                            question={t(league.isPublic ? "removeQuestionPublic" : "removeQuestion", { name: m.name })}
                                             confirm={t("remove")}
                                             action={() => removeLeagueMember(league.id, m.id)}
                                         />

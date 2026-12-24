@@ -53,6 +53,30 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect(await leagues.findAllForMember(stranger)).toEqual([]);
     });
 
+    test("a league is private until its owner opens it, and then anybody joins without the link", async () => {
+        const listed = async (id: string) => (await leagues.findPublic(id)).map((l) => l.id);
+        expect(await listed(stranger)).toEqual([]);
+        expect(await leagues.joinPublic(league, stranger)).toEqual({ ok: false, reason: "notFound" });
+        expect(await leagues.setPublic(league, stranger, true)).toBe(false);
+        expect(await leagues.setPublic(league, owner, true)).toBe(true);
+        expect([await listed(stranger), await listed(owner)]).toEqual([[league], []]);
+        expect(await leagues.findForMember(league, stranger)).toBeNull(); // the table is still for members only
+        expect(await leagues.joinPublic(league, stranger)).toEqual({ ok: true, leagueId: league });
+        expect(await listed(stranger)).toEqual([]);
+
+        expect(await leagues.setPublic(league, owner, false)).toBe(true);
+        expect(await listed(friend)).toEqual([]);
+        expect(await leagues.joinPublic(league, friend)).toEqual({ ok: false, reason: "notFound" });
+        expect(await members()).toEqual([owner, stranger]);
+    });
+
+    test("a league can be public from the start, but is not listed with a banned owner", async () => {
+        const open = (await leagues.create(owner, "Open", ["PL"], true))!.id;
+        expect((await leagues.findPublic(friend)).map((l) => l.id)).toEqual([open]);
+        await db.user.update({ where: { id: owner }, data: { isBanned: true } });
+        expect(await leagues.findPublic(friend)).toEqual([]);
+    });
+
     test("only the owner manages the league", async () => {
         await leagues.join(await code(), friend);
         expect(await leagues.delete(league, friend)).toBeNull();

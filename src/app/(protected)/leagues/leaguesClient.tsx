@@ -8,6 +8,7 @@ import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Competition, Match } from "@/app/server/modules/competitions/types";
 import { SportToggle } from "@/app/client/components/stadium/SportToggle";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
+import { PublicLeagues, type PublicLeague } from "@/app/client/components/leagues/PublicLeagues";
 import { ButtonLink } from "@/app/client/components/ui/Button";
 
 export interface LeagueSummary {
@@ -21,6 +22,7 @@ export interface LeagueSummary {
 interface LeaguesClientProps {
     leagues: LeagueSummary[];
     friendLeagues: FriendLeague[];
+    publicLeagues: PublicLeague[];
 }
 
 const TAB_KEYS = ["all", "cups"] as const;
@@ -41,7 +43,7 @@ function useFormatKickoff() {
     };
 }
 
-export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientProps) {
+export default function LeaguesClient({ leagues, friendLeagues, publicLeagues }: LeaguesClientProps) {
     const t = useTranslations();
     const [tab, setTab] = useState<Tab>("all");
     const [activeId, setActiveId] = useState<number | null>(leagues[0]?.competition.id ?? null);
@@ -141,8 +143,9 @@ export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientP
                         ))}
                     </div>
 
-                    <div style={{ marginTop: 20 }}>
+                    <div className="grid gap-5" style={{ marginTop: 20 }}>
                         <LeaguesSidebar leagues={friendLeagues} />
+                        <PublicLeagues leagues={publicLeagues} />
                     </div>
                 </div>
 
