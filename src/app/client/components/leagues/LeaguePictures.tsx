@@ -30,8 +30,8 @@ function PictureRow({ leagueId, kind, has }: { leagueId: string; kind: PictureKi
     const inputRef = useRef<HTMLInputElement>(null);
     // The pressed control is disabled while sending, and "Remove" goes away: both drop the focus.
     useEffect(() => {
-        if (result && isFocusLost()) inputRef.current?.focus();
-    }, [result]);
+        if (result && !pending && isFocusLost()) inputRef.current?.focus();
+    }, [result, pending]);
 
     const send = (file: File | null) =>
         start(async () => {

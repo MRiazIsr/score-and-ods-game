@@ -156,8 +156,8 @@ function TournamentForm({ leagueId, tournaments }: { leagueId: string; tournamen
     const saveRef = useRef<HTMLButtonElement>(null);
     // The button is disabled while saving, which drops the focus.
     useEffect(() => {
-        if (result && isFocusLost()) saveRef.current?.focus();
-    }, [result]);
+        if (result && !pending && isFocusLost()) saveRef.current?.focus();
+    }, [result, pending]);
     return (
         <form
             onChange={() => setResult(null)}
