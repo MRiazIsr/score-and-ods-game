@@ -54,9 +54,17 @@ describe.skipIf(!url)("mini app routes", async () => {
         await db.$disconnect();
     });
 
+    test("the look comes with the first answer", async () => {
+        const { id } = await db.channelLeague.findUniqueOrThrow({ where: { code: CODE } });
+        await db.privateLeague.update({ where: { id }, data: { lookBackground: "#0b1d33", lookAccent: "#e4002b", bannerKey: "b.webp" } });
+        const [, body] = await answer(await league.GET(request(1), params()));
+        expect(body.face).toEqual({ avatar: null, banner: "b.webp", look: { background: "#0b1d33", accent: "#e4002b", button: null, picture: null } });
+        await db.privateLeague.update({ where: { id }, data: { lookBackground: null, lookAccent: null, bannerKey: null } });
+    });
+
     test("200", async () => {
         expect(await answer(await league.GET(request(1), params()))).toEqual(
-            [200, { channel: { title: "Ice", username: null }, joined: false, games: [] }]);
+            [200, { channel: { title: "Ice", username: null }, joined: false, games: [], face: { avatar: null, banner: null, look: null } }]);
         expect(await answer(await put(1, { picks: [{ gameId: 5, home: 1, away: 0 }] }))).toEqual(
             [200, { results: [{ gameId: 5, result: "unknown" }] }]);
         expect(await answer(await table.GET(request(1, {}, "?period=week"), params()))).toEqual(

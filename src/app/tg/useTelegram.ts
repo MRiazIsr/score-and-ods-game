@@ -17,6 +17,11 @@ interface WebApp {
     enableClosingConfirmation?(): void;
     disableClosingConfirmation?(): void;
     openTelegramLink(url: string): void;
+    isVersionAtLeast(version: string): boolean;
+    /** Since Bot API 6.1. A color is "#rrggbb" or a key of the theme. */
+    setBackgroundColor(color: string): void;
+    /** A "#rrggbb" since Bot API 6.9. */
+    setHeaderColor(color: string): void;
 }
 
 declare global {
@@ -58,7 +63,9 @@ export function useTelegram(): Telegram | "loading" | "failed" {
             app.expand();
             if (app.initData) {
                 const applyTheme = () => {
-                    if (currentTheme() !== app.colorScheme) document.documentElement.dataset.theme = app.colorScheme;
+                    // A channel's own look is the same for everybody, see useLook.
+                    const wanted = (document.documentElement.dataset.look as Theme | undefined) ?? app.colorScheme;
+                    if (currentTheme() !== wanted) document.documentElement.dataset.theme = wanted;
                 };
                 applyTheme();
                 app.onEvent("themeChanged", applyTheme);

@@ -95,7 +95,7 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
 
     const days = (list: Game[], Heading: "h2" | "h3") => byDay(list).map(([day, dayGames]) => (
         <section key={day}>
-            <Heading className="font-display mb-2 text-base font-bold">{day}</Heading>
+            <Heading className="tg-plate font-display mb-2 text-base font-bold">{day}</Heading>
             <ul className="card divide-y divide-line">
                 {dayGames.map((game) => <GameRow key={game.id} game={game} typed={typed} joined={joined} now={now} onType={type} />)}
             </ul>
@@ -106,12 +106,12 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
 
     return (
         <div className="grid gap-5">
-            {games.length > 0 && <p className="text-ink2" style={{ fontSize: 13 }}>{t("games.zone")}</p>}
+            {games.length > 0 && <p className="tg-plate text-ink2" style={{ fontSize: 13 }}>{t("games.zone")}</p>}
             {!anyOpen && <EmptyState text={t("games.none")} />}
             {days(games.filter((g) => !isPast(g, now)), "h2")}
             {past.length > 0 && (
                 <>
-                    <h2 className="font-display text-lg font-bold">{t("games.past")}</h2>
+                    <h2 className="tg-plate font-display text-lg font-bold">{t("games.past")}</h2>
                     {days(past, "h3")}
                 </>
             )}

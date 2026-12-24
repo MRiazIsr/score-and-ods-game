@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/app/client/components/ui/Button";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { isFocusLost } from "@/app/client/lib/focus";
+import { pictureUrl } from "@/app/lib/leaguePictures";
 import type { League } from "./picks";
 import { Problem } from "./Problem";
 import { TgGames } from "./TgGames";
+import { TgHeader } from "./TgHeader";
 import { TgTable } from "./TgTable";
 import { useLeague } from "./useLeague";
+import { useLook } from "./useLook";
 import { type Telegram, useTelegram } from "./useTelegram";
 
 const TABS = ["games", "table", "rules"] as const;
@@ -42,6 +44,8 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
     useEffect(focusHeading, [tab, focusHeading]);
     // When an error goes, "Try again" goes with it, and the focus too.
     useEffect(() => failure ? focusHeading : undefined, [failure, focusHeading]);
+    const look = league?.face?.look;
+    useLook(look);
 
     const problem = failure && <Problem failure={failure} retry={load} />;
     if (!league) return problem ?? <Spinner />;
@@ -49,33 +53,21 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
     const { title, username } = league.channel;
     return (
         <div className="grid gap-4">
-            <header className="flex items-center justify-between gap-3">
-                <h1
-                    ref={heading}
-                    tabIndex={-1}
-                    className="font-display line-clamp-2 min-w-0"
-                    style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.25, overflowWrap: "anywhere" }}
-                >
-                    {title}
-                </h1>
-                {username && (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-shrink-0"
-                        onClick={() => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${username}`)}
-                    >
-                        {t("subscribe")}
-                    </Button>
-                )}
-            </header>
+            {look?.picture && <div aria-hidden className="tg-backdrop fixed inset-0 -z-10" style={{ backgroundImage: `url(${pictureUrl(look.picture)})` }} />}
+            <TgHeader
+                title={title}
+                avatar={league.face?.avatar ?? null}
+                banner={pictureUrl(league.face?.banner ?? null)}
+                headingRef={heading}
+                subscribe={username ? () => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${username}`) : undefined}
+            />
             {problem}
             <Segmented ariaLabel={t("tab.label")} options={TABS.map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
             {/* stays in the page: it holds the typed scores */}
             <div hidden={tab !== "games"}>
                 <TgGames telegram={telegram} league={league} change={change} />
             </div>
-            {tab === "table" && <TgTable telegram={telegram} />}
+            {tab === "table" && <div className="tg-table"><TgTable telegram={telegram} /></div>}
             {tab === "rules" && <Rules />}
         </div>
     );

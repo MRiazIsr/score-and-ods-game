@@ -1,6 +1,9 @@
+import type { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import type { openLeague, PickInput, savePicks } from "@/app/server/services/channelPlay";
 
-export type League = Awaited<ReturnType<typeof openLeague>>;
+/** The pictures and colors of the channel's own look. */
+export type Face = Awaited<ReturnType<typeof privateLeagueRepository.face>>;
+export type League = Awaited<ReturnType<typeof openLeague>> & { face?: Face };
 export type Results = Awaited<ReturnType<typeof savePicks>>;
 /** `gone`: the server refused a pick because the game is not in the league any more. */
 export type Game = League["games"][number] & { gone?: boolean };
