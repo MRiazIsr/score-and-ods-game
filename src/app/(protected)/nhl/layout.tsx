@@ -4,6 +4,8 @@ import { SportToggle } from "@/app/client/components/stadium/SportToggle";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { NhlTabs } from "./NhlTabs";
 
+const NHL = { code: "NHL", emblem: "https://assets.nhle.com/logos/nhl/svg/NHL_light.svg" };
+
 export default async function NhlLayout({ children }: { children: ReactNode }) {
     const t = await getTranslations("nhl");
     return (
@@ -12,7 +14,7 @@ export default async function NhlLayout({ children }: { children: ReactNode }) {
             <div>
                 <SportToggle active="hockey" />
             </div>
-            <PageHead eyebrow={t("label")} title={t("heading")} text={t("subheading")}>
+            <PageHead eyebrow={t("label")} title={t("heading")} text={t("subheading")} league={NHL}>
                 <NhlTabs />
             </PageHead>
             {children}

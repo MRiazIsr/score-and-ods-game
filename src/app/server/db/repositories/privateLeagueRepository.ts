@@ -12,7 +12,7 @@ const newCode = () => Array.from({ length: 10 }, () => CODE_ALPHABET[randomInt(C
 const visible = { user: { isDeleted: false, isBanned: false } };
 const player = { select: { id: true, username: true, tag: true } } as const;
 const withCounts = {
-    competition: { select: { id: true, name: true } },
+    competition: { select: { id: true, name: true, code: true, emblemUrl: true } },
     owner: player,
     _count: { select: { members: { where: visible } } },
 } satisfies Prisma.PrivateLeagueInclude;

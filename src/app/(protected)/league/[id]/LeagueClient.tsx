@@ -10,10 +10,10 @@ import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import type { ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
-import { PageHead } from "@/app/client/components/ui/PageHead";
+import { PageHead, type LeagueIdentity } from "@/app/client/components/ui/PageHead";
 
 interface LeagueClientProps {
-    league: { id: string; name: string; competition: string; ownerId: string; members: { id: string; name: string }[] };
+    league: { id: string; name: string; competition: string; identity: LeagueIdentity; ownerId: string; members: { id: string; name: string }[] };
     inviteUrl: string;
     board: ScoreBoardData;
     period: ScoreBoardPeriod;
@@ -42,6 +42,7 @@ export default function LeagueClient({ league, inviteUrl, board, period, me }: L
                     </Link>
                 }
                 title={league.name}
+                league={league.identity}
                 text={`${league.competition} · ${t("members", { count: league.members.length })}`}
             >
                 <PeriodToggle value={shownPeriod} onChange={changePeriod} />

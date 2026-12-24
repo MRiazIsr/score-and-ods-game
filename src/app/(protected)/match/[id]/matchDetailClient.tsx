@@ -9,6 +9,7 @@ import type { Match } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import type { CrowdBucket } from "@/app/server/services/auth/CrowdService";
 import { Chip } from "@/app/client/components/stadium/Chip";
+import { LeagueLogo } from "@/app/client/components/ui/PageHead";
 import { Stepper } from "@/app/client/components/stadium/Stepper";
 import { FormRibbon, type FormResult } from "@/app/client/components/stadium/FormRibbon";
 import { CrowdBars } from "@/app/client/components/stadium/CrowdBars";
@@ -111,13 +112,10 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
     const awayResults: FormResult[] = awayForm.map((f) => f.result);
 
     return (
-        <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
+        <div data-league={match.competition.code} style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-1 md:px-6 md:py-3.5"
-                style={{
-                    borderBottom: "1px solid var(--line)",
-                    background: "var(--card)",
-                }}
+                className="league-band flex flex-wrap items-center gap-x-3 gap-y-2 md:px-6"
+                style={{ borderRadius: 0, paddingBlock: 10, marginTop: -8 /* the gap under the site header */ }}
             >
                 <Link
                     href="/dashboard"
@@ -126,7 +124,10 @@ export default function MatchDetailClient({ match, season, homeForm, awayForm, c
                     {t("action.back")}
                 </Link>
                 <div style={{ flex: 1 }} />
-                <Chip>{match.competition.name}</Chip>
+                <span className="flex items-center gap-2.5 font-display" style={{ fontSize: 16, fontWeight: 700 }}>
+                    {match.competition.emblem && <LeagueLogo emblem={match.competition.emblem} className="h-11 w-11" />}
+                    {match.competition.name}
+                </span>
                 {round && <Chip>{round}</Chip>}
                 {isLive ? (
                     <Chip tone="live">{t("match.live")}</Chip>
