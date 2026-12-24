@@ -42,6 +42,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 id: league.id,
                 name: league.name,
                 competition: league.competition.name,
+                identity: { code: league.competition.code, emblem: league.competition.emblemUrl ?? "" },
                 ownerId: league.ownerId,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}

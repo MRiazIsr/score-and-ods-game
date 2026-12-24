@@ -111,7 +111,7 @@ export function CompetitionDropdown({
                     style={{
                         position: "absolute",
                         top: "calc(100% + 6px)",
-                        right: 0,
+                        left: 0,
                         minWidth: 220,
                         boxShadow: "0 12px 32px rgba(15,25,15,0.10)",
                         zIndex: 50,

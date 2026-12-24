@@ -24,6 +24,7 @@
     --brand-fill: #1E3A8A;
     --red-fill: #9D0010;
     --dark-fill: #0B0F0A;
+    --logo-fill: #9D0010; /* ours: stays red on league pages */
     --busy-fill: #4A5148;
 
     /* behind crests, which are drawn for a light background */
@@ -85,6 +86,7 @@
     --brand-fill: #2F4AA8;
     --red-fill: #B0142A;
     --dark-fill: #2B332D;
+    --logo-fill: #B0142A;
     --busy-fill: #4A5148;
 
     --plate: #E9E7E0;
@@ -111,6 +113,113 @@
     --error-line: #8A3A3E;
     --disabled-ink: #7C847B;
 }
+
+/* League palettes. A page marks itself with data-league, and the whole document follows, header included.
+   They come after the dark theme: the light block of a league applies in both themes, its dark block sets every color again. */
+/* Premier League: purple and magenta */
+:root:has([data-league="PL"]) {
+    --paper: #F6F1F8;
+    --line: #E4D9E9;
+    --line-soft: #F3EDF6;
+    --plate: #F6F1F8;
+    --brand: #4B1260;
+    --brand-soft: #EEDDF6;
+    --brand-ink: #B5004E;
+    --brand-fill: #4B1260;
+    --red-fill: #B5004E;
+}
+:root[data-theme="dark"]:has([data-league="PL"]) {
+    --paper: #140B19;
+    --card: #1F1426;
+    --line: #3D2C47;
+    --line-soft: #2C1E35;
+    --plate: #EDE6F0;
+    --brand: #D9B3F0;
+    --brand-soft: #3F2152;
+    --brand-ink: #FF9CC4;
+    --brand-fill: #5B2476;
+    --red-fill: #B5004E;
+}
+/* Champions League: night navy and blue, soft corners */
+:root:has([data-league="CL"]) {
+    --paper: #EEF1FA;
+    --line: #D3DAF0;
+    --line-soft: #EDF0FA;
+    --plate: #EEF1FA;
+    --brand: #14257A;
+    --brand-soft: #DCE3FB;
+    --brand-ink: #1246B5;
+    --brand-fill: #14257A;
+    --red-fill: #1246B5;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 18px;
+}
+:root[data-theme="dark"]:has([data-league="CL"]) {
+    --paper: #0A0E1F;
+    --card: #131A33;
+    --line: #2B3558;
+    --line-soft: #1E2743;
+    --plate: #E4E8F4;
+    --brand: #A9BBFF;
+    --brand-soft: #1F2C60;
+    --brand-ink: #8FBBFF;
+    --brand-fill: #20328F;
+    --red-fill: #1D5BD6;
+}
+/* NHL: ice and steel, sharp corners */
+:root:has([data-league="NHL"]) {
+    --paper: #E9F2F7;
+    --line: #C6DBE6;
+    --line-soft: #E6F0F5;
+    --plate: #E9F2F7;
+    --brand: #0B4A68;
+    --brand-soft: #D3E8F3;
+    --brand-ink: #0B5E85;
+    --brand-fill: #13232E;
+    --red-fill: #0B5E85;
+    --r-sm: 1px;
+    --r-md: 2px;
+    --r-lg: 3px;
+}
+:root[data-theme="dark"]:has([data-league="NHL"]) {
+    --paper: #0A1116;
+    --card: #131D24;
+    --line: #2B3B45;
+    --line-soft: #1D2A33;
+    --plate: #E1EBF0;
+    --brand: #A5D3EC;
+    --brand-soft: #173544;
+    --brand-ink: #8CCBEE;
+    --brand-fill: #1B3F52;
+    --red-fill: #0F6A96;
+}
+
+/* The top of a league page: white on the league color, with its mark large in the corner. */
+.league-band {
+    --ink: var(--on-fill);
+    --ink2: rgba(255,255,255,0.8);
+    position: relative;
+    overflow: hidden;
+    padding: 18px;
+    background: var(--brand-fill);
+    color: var(--ink);
+    border-radius: var(--r-lg);
+}
+.league-mark {
+    position: absolute;
+    top: 50%;
+    right: -24px;
+    width: 220px;
+    height: 220px;
+    object-fit: contain;
+    transform: translateY(-50%);
+    opacity: 0.14;
+    filter: brightness(0) invert(1); /* one-color logos become white */
+    pointer-events: none;
+}
+[data-league="NHL"] .league-mark { opacity: 0.3; filter: none; }
+@media (max-width: 639px) { .league-mark { display: none; } } /* it would lie under the text */
 
 /* The theme button shows where a press leads */
 .theme-sun { display: none; }

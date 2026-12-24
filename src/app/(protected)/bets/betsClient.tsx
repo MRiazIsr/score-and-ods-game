@@ -132,6 +132,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, current
             <PageHead
                 eyebrow={t("label")}
                 title={t("heading")}
+                league={competitions.find((c) => c.id === competitionId)}
                 text={data && t("subheading", { season: format.coins(data.seasonBudget), round: format.coins(data.roundBudget) })}
             >
                 <CompetitionDropdown competitions={competitions} selectedCompetitionId={competitionId} onSelect={selectCompetition} />
