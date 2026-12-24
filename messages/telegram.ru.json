@@ -1,0 +1,16 @@
+{
+    "post": {
+        "games": "НХЛ · игры {dates}",
+        "results": "НХЛ · итоги {dates}",
+        "footer": "Время: {zone}. Считаем счёт основного времени, без овертайма.",
+        "moved": "перенесён",
+        "cancelled": "отменён",
+        "running": "ещё не закончен",
+        "best": "Лучшие: {names}",
+        "table": "Таблица",
+        "players": "Играют: {count}",
+        "anonymous": "Игрок",
+        "gamesButton": "Сделать прогноз",
+        "resultsButton": "Вся таблица"
+    }
+}
