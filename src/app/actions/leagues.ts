@@ -9,12 +9,14 @@ import { withNext } from "@/app/lib/auth/nextPath";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
-import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
+import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 export interface CreateLeagueState {
     message?: string;
     nameError?: string;
     name?: string;
+    /** What was ticked, so that an error does not lose it. */
+    tournaments?: TournamentCode[];
 }
 
 /** What a league button got back. A success either leaves the page or refreshes it. */
@@ -35,18 +37,18 @@ export async function createLeague(_: CreateLeagueState, formData: FormData): Pr
 
     const raw = formData.get("name")?.toString() ?? "";
     const name = cleanLeagueName(raw);
-    if (!name) return { nameError: t("name"), name: raw };
-    const competitionId = Number(formData.get("competition"));
-    if (!CompetitionsEntity.competitionsIdArray.includes(competitionId)) return { message: t("competition"), name: raw };
+    const tournaments = tournamentCodes(formData.getAll("tournaments"));
+    if (!name) return { nameError: t("name"), name: raw, tournaments };
+    if (tournaments.length === 0) return { message: t("tournaments"), name: raw, tournaments };
 
     let league: { id: string } | null;
     try {
-        league = await privateLeagueRepository.create(userId, name, competitionId);
+        league = await privateLeagueRepository.create(userId, name, tournaments);
     } catch (err) {
-        logError("actions/leagues.createLeague", err, { userId, competitionId });
-        return { message: t("failed"), name: raw };
+        logError("actions/leagues.createLeague", err, { userId });
+        return { message: t("failed"), name: raw, tournaments };
     }
-    if (!league) return { message: t("tooMany"), name: raw };
+    if (!league) return { message: t("tooMany"), name: raw, tournaments };
     redirect(`/league/${league.id}`);
 }
 
@@ -103,4 +105,10 @@ export async function removeLeagueMember(id: string, userId: string): Promise<Le
 
 export async function replaceLeagueInvite(id: string): Promise<LeagueActionState> {
     return changeLeague("replaceLeagueInvite", [id], (me) => privateLeagueRepository.replaceInvite(id, me), refresh);
+}
+
+export async function setLeagueTournaments(id: string, codes: string[]): Promise<LeagueActionState> {
+    const tournaments = tournamentCodes(Array.isArray(codes) ? codes : []);
+    if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
+    return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), refresh);
 }

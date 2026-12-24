@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { LeagueAvatar } from "@/app/client/components/leagues/LeagueBand";
+import { TournamentLabels } from "@/app/client/components/leagues/TournamentLabels";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { SectionHead } from "./SectionHead";
 import { ButtonLink } from "@/app/client/components/ui/Button";
 
 export interface FriendLeague {
     id: string;
     name: string;
-    competition: string;
+    tournaments: TournamentCode[];
     members: number;
 }
 
@@ -32,11 +35,13 @@ export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
                                 className="flex items-center justify-between gap-3 hover:text-ink2"
                                 style={{ padding: "10px 0" }}
                             >
-                                <span style={{ minWidth: 0 }}>
+                                <LeagueAvatar name={l.name} className="h-10 w-10 text-[14px]" />
+                                <span style={{ flex: 1, minWidth: 0 }}>
                                     <span className="block" style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{l.name}</span>
                                     <span className="block text-ink2" style={{ fontSize: 13, marginTop: 2 }}>
-                                        {l.competition} · {t("privateLeague.members", { count: l.members })}
+                                        {t("privateLeague.members", { count: l.members })}
                                     </span>
+                                    <span className="mt-1.5 block"><TournamentLabels codes={l.tournaments} /></span>
                                 </span>
                                 <span aria-hidden style={{ color: "var(--brand)" }}>→</span>
                             </Link>

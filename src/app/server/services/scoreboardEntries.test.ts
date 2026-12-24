@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { scoreboardEntries, type ScoreboardRow } from "./scoreboardEntries";
+import { scoreboardEntries, sumEntries, type ScoreboardRow } from "./scoreboardEntries";
 
 const user = (id: string) => ({ id, username: `name-${id}`, tag: null });
 const row = (userId: string, predicted: [number, number], pointsAwarded: number | null): ScoreboardRow => ({
@@ -33,4 +33,16 @@ test("equal points are ordered by exact scores, then by goal differences", () =>
 test("a prediction that is not scored yet is counted live, an unknown player is left out", () => {
     const entries = scoreboardEntries([row("a", EXACT, null), row("gone", EXACT, 3)], [user("a")]);
     expect(entries.map((e) => [e.userId, e.points])).toEqual([["a", 3]]);
+});
+
+test("tables are summed by player and ordered again", () => {
+    const football = scoreboardEntries([row("a", EXACT, 3)], [user("a"), user("b")]);
+    const hockey = scoreboardEntries([row("b", DIFF, 2), row("b", DIFF, 2), row("c", OUTCOME, 1)], [user("b"), user("c")]);
+    expect(sumEntries([football, hockey]).map((e) => [e.userId, e.points, e.predictedCount, e.predictedDifference, e.predictedOutcome])).toEqual([
+        ["b", 4, 0, 2, 0],
+        ["a", 3, 1, 0, 0],
+        ["c", 1, 0, 0, 1],
+    ]);
+    expect(football.map((e) => e.points)).toEqual([3, 0]); // the tables themselves stay as they were
+    expect(sumEntries([])).toEqual([]);
 });

@@ -6,10 +6,11 @@ import { requireUser } from "@/app/lib/auth/requireUser";
 import { publicUrl } from "@/app/lib/oauth/url";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
-import { CompetitionsService } from "@/app/server/services/auth/CompetitionsService";
+import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
+import { leagueEntries } from "@/app/server/services/leagueBoard";
 import LeagueClient from "./LeagueClient";
 
-type LeagueParams = { params: Promise<{ id: string }>; searchParams: Promise<{ period?: string | string[] }> };
+type LeagueParams = { params: Promise<{ id: string }>; searchParams: Promise<{ period?: string | string[]; tournament?: string | string[] }> };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const findLeague = cache(async (id: string, userId: string) =>
@@ -28,26 +29,24 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const league = await findLeague((await params).id, me);
     if (!league) notFound();
 
-    const { period: raw } = await searchParams;
+    const { period: raw, tournament: asked } = await searchParams;
     const period: ScoreBoardPeriod = raw === "week" || raw === "all" ? raw : "season";
-    const board = await new CompetitionsService().getScoreBoardData(
-        league.competitionId,
-        period,
-        league.members.map((m) => m.userId),
-    );
+    const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
+    const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
+    const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
 
     return (
         <LeagueClient
             league={{
                 id: league.id,
                 name: league.name,
-                competition: league.competition.name,
-                identity: { code: league.competition.code, emblem: league.competition.emblemUrl ?? "" },
+                tournaments,
                 ownerId: league.ownerId,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
-            board={board}
+            entries={entries}
+            shown={shown}
             period={period}
             me={me}
         />

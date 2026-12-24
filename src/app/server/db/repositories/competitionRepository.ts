@@ -17,10 +17,6 @@ export const competitionRepository = {
         });
     },
 
-    async findManyByIds(ids: number[]): Promise<Competition[]> {
-        return prisma.competition.findMany({ where: { id: { in: ids } } });
-    },
-
     async upsert(data: {
         id: number;
         code: string;
