@@ -21,6 +21,7 @@
         "dashboard": "Dashboard",
         "leagues": "Leagues",
         "bets": "Bets",
+        "nhl": "NHL",
         "scoreboard": "Leaderboard",
         "scoreboardShort": "Table",
         "main": "Main sections",
@@ -434,6 +435,30 @@
             "cancelled": "If a match is cancelled, a single is refunded, and in an express the match counts with odds 1.00. If a match is postponed, the bet waits for the new date.",
             "final": "The odds are fixed when you place the bet. A placed bet cannot be cancelled or changed.",
             "coins": "You start the season with {season} coins, and every round adds {round} more. Each competition has its own bank, and it does not carry over to a new season."
+        }
+    },
+    "nhl": {
+        "label": "Hockey",
+        "heading": "NHL score predictions",
+        "subheading": "Regulation time counts: a 4–3 overtime win is a 3–3 draw.",
+        "tab": {
+            "label": "NHL pages",
+            "games": "Games",
+            "scoreboard": "Table"
+        },
+        "week": "Week {week} · {dates}",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "played": "Played games: {count}",
+        "noGames": "The NHL schedule is not loaded yet.",
+        "final": {
+            "OT": "{home}–{away} in overtime",
+            "SO": "{home}–{away} after a shootout"
+        },
+        "state": {
+            "POSTPONED": "Postponed",
+            "SUSPENDED": "Suspended",
+            "CANCELED": "Cancelled"
         }
     },
     "time": {

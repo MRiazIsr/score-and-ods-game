@@ -2,7 +2,7 @@
 
 import { useSession } from "@/app/lib/auth/SessionContext";
 import { useActionState, useRef, useState } from "react";
-import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
+import { ChartNoAxesColumn, House, Snowflake, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -18,6 +18,7 @@ function useNavItems() {
         { href: "/dashboard", label: t("dashboard"), short: t("dashboard"), Icon: House },
         { href: "/leagues", label: t("leagues"), short: t("leagues"), Icon: Trophy },
         { href: "/bets", label: t("bets"), short: t("bets"), Icon: Ticket },
+        { href: "/nhl", label: t("nhl"), short: t("nhl"), Icon: Snowflake },
         { href: "/scoreboard", label: t("scoreboard"), short: t("scoreboardShort"), Icon: ChartNoAxesColumn },
     ];
 }
@@ -82,7 +83,9 @@ export default function Header() {
                                         transition: "background 0.15s, color 0.15s",
                                     }}
                                 >
-                                    {item.label}
+                                    {/* five items with the long labels do not fit on a tablet */}
+                                    <span className="lg:hidden">{item.short}</span>
+                                    <span className="hidden lg:inline">{item.label}</span>
                                 </Link>
                             );
                         })}
