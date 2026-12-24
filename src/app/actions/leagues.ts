@@ -10,6 +10,7 @@ import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { removePicture } from "@/app/server/services/pictureStorage";
+import { forgetTables } from "@/app/server/services/tableCache";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 export interface CreateLeagueState {
@@ -118,7 +119,7 @@ const toLeagues = () => {
 };
 
 export async function leaveLeague(id: string): Promise<LeagueActionState> {
-    return changeLeague("leaveLeague", [id], (me) => privateLeagueRepository.leave(id, me), toLeagues);
+    return changeLeague("leaveLeague", [id], (me) => privateLeagueRepository.leave(id, me), () => { forgetTables(id); toLeagues(); });
 }
 
 export async function deleteLeague(id: string): Promise<LeagueActionState> {
@@ -135,11 +136,11 @@ export async function deleteLeague(id: string): Promise<LeagueActionState> {
 }
 
 export async function removeLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
-    return changeLeague("removeLeagueMember", [id, userId], (me) => privateLeagueRepository.removeMember(id, me, userId), refresh);
+    return changeLeague("removeLeagueMember", [id, userId], (me) => privateLeagueRepository.removeMember(id, me, userId), () => { forgetTables(id); refresh(); });
 }
 
 export async function banLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
-    return changeLeague("banLeagueMember", [id, userId], (me) => privateLeagueRepository.ban(id, me, userId), refresh);
+    return changeLeague("banLeagueMember", [id, userId], (me) => privateLeagueRepository.ban(id, me, userId), () => { forgetTables(id); refresh(); });
 }
 
 export async function unbanLeagueMember(id: string, userId: string): Promise<LeagueActionState> {

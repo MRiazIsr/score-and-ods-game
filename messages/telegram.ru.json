@@ -66,7 +66,7 @@
             "SO": "({home}:{away} Б)",
             "pick": "твой {home}:{away}",
             "noPick": "Без прогноза",
-            "consent": "Твоё имя в Telegram появится в таблице канала.",
+            "consent": "Твоё имя в Telegram увидят в таблице лиги: в канале и на сайте.",
             "save": "Сохранить",
             "saving": "Сохраняем…",
             "count": "{action}: {count, plural, one {# прогноз} few {# прогноза} many {# прогнозов} other {# прогноза}}",

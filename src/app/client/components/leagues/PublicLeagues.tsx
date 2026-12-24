@@ -6,6 +6,7 @@ import { joinPublicLeague } from "@/app/actions/leagues";
 import type { FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { Button } from "@/app/client/components/ui/Button";
+import { ChannelNotice } from "./ChannelNotice";
 import { LeagueAvatar } from "./LeagueBand";
 import { TournamentLabels } from "./TournamentLabels";
 
@@ -45,8 +46,9 @@ function PublicLeagueRow({ league }: { league: PublicLeague }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{league.name}</p>
                     <p className="text-ink2" style={{ fontSize: 13, margin: "2px 0 6px", overflowWrap: "anywhere" }}>
-                        {t("members", { count: league.members })} · @{league.owner}
+                        {t(league.channel ? "channel.playing" : "members", { count: league.members })} · @{league.owner}
                     </p>
+                    {league.channel && <ChannelNotice title={league.channel.title} />}
                     <TournamentLabels codes={league.tournaments} />
                 </div>
                 <Button size="sm" variant="brand" onClick={join} pending={pending} aria-label={t("joinName", { name: league.name })}>

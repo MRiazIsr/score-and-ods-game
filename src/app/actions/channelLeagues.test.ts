@@ -9,6 +9,8 @@ mock.module("next/cache", () => ({ revalidatePath: refreshed }));
 // Spies and not module mocks: the database tests in the same run need the real ones.
 const { channelLeagueRepository: leagues } = await import("@/app/server/db/repositories/channelLeagueRepository");
 const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
+const { privateLeagueRepository: site } = await import("@/app/server/db/repositories/privateLeagueRepository");
+const storage = await import("@/app/server/services/pictureStorage");
 const { keptTable } = await import("@/app/server/services/tableCache");
 const posting = await import("@/app/server/services/channelPosting");
 const actions = await import("./channelLeagues");
@@ -24,11 +26,12 @@ const spies = {
     find: spyOn(leagues, "findForOwner"),
     save: spyOn(leagues, "saveSettings"),
     select: spyOn(leagues, "selectGames"),
-    remove: spyOn(leagues, "delete"),
+    remove: spyOn(site, "delete"),
     code: spyOn(leagues, "newConnectCode"),
     hide: spyOn(tables, "setHidden"),
     post: spyOn(posting, "postNow"),
 };
+const pictures = spyOn(storage, "removePicture");
 const logged = spyOn(console, "error");
 const expectNoChange = () => Object.values(spies).forEach((spy) => expect(spy).not.toHaveBeenCalled());
 
@@ -60,19 +63,20 @@ beforeEach(() => {
     session = { isLoggedIn: true, user: { userId: `u${++user}` } };
     Object.values(spies).forEach((spy) => spy.mockReset());
     refreshed.mockClear();
+    pictures.mockReset().mockResolvedValue(undefined);
     logged.mockReset().mockImplementation(() => {});
     spies.create.mockResolvedValue({ id: ID });
     spies.find.mockResolvedValue(league);
     spies.save.mockResolvedValue(true);
     spies.select.mockResolvedValue(true);
-    spies.remove.mockResolvedValue(true);
+    spies.remove.mockResolvedValue(["a.webp"]);
     spies.code.mockResolvedValue("abcdefghij");
     spies.hide.mockResolvedValue(true);
     spies.post.mockResolvedValue("sent");
 });
 
 afterAll(() => {
-    [...Object.values(spies), logged].forEach((spy) => spy.mockRestore());
+    [...Object.values(spies), pictures, logged].forEach((spy) => spy.mockRestore());
     for (const [key, value] of Object.entries(oldEnv)) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
@@ -103,7 +107,8 @@ describe.each(Object.entries(ofLeague))("%s: a league", (_name, call) => {
     test("of another owner: a message", async () => {
         spies.find.mockResolvedValue(null);
         spies.code.mockResolvedValue(null);
-        for (const spy of [spies.save, spies.select, spies.remove, spies.hide]) spy.mockResolvedValue(false);
+        for (const spy of [spies.save, spies.select, spies.hide]) spy.mockResolvedValue(false);
+        spies.remove.mockResolvedValue(null);
         expect(await call()).toMatchObject({ message: "notAllowed" });
         expect(spies.post).not.toHaveBeenCalled();
     });
@@ -134,9 +139,11 @@ describe("settings", () => {
         expect(spies.create).toHaveBeenCalledWith(`u${user}`, settings as never);
     });
 
-    test("a fourth league: a message", async () => {
-        spies.create.mockResolvedValue(null);
-        expect(await calls.create()).toEqual({ message: "tooMany" });
+    test("too many leagues: a message", async () => {
+        for (const reason of ["tooMany", "tooManyLeagues"] as const) {
+            spies.create.mockResolvedValue(reason);
+            expect(await calls.create()).toEqual({ message: reason });
+        }
     });
 
     test("the owner saves", async () => {
@@ -170,6 +177,7 @@ test("ticks, players and the league change for the owner only", async () => {
     expect(spies.hide).toHaveBeenCalledWith(ID, `u${user}`, PLAYER, true);
     await expect(calls.remove()).rejects.toMatchObject({ digest: expect.stringContaining("/channels;") });
     expect(spies.remove).toHaveBeenCalledWith(ID, `u${user}`);
+    expect(pictures.mock.calls.map(([key]) => key)).toEqual(["a.webp"]);
 });
 
 test("a hidden player is gone from the mini app at once", async () => {

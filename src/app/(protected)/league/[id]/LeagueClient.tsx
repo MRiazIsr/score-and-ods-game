@@ -15,16 +15,35 @@ import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
 import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
-import { Button } from "@/app/client/components/ui/Button";
+import { Button, buttonClass, ButtonLink } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
 import { Segmented } from "@/app/client/components/ui/Segmented";
+import type { NhlGameView } from "@/app/server/services/nhlGames";
+import type { Connection } from "../../channels/connection";
+import { NhlGameList } from "../../nhl/NhlGameList";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
+interface ChannelSide {
+    state: Connection;
+    title: string | null;
+    username: string | null;
+    /** The page with the settings can be opened. */
+    settings: boolean;
+    /** From Telegram and from the site together. */
+    players: number;
+    /** The own row when it is below the table. */
+    below: { place: number; points: number } | null;
+    /** Posted games that can still be predicted. */
+    games: NhlGameView[];
+}
+
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
+    /** Of a league that is played in a Telegram channel. */
+    channel: ChannelSide | null;
     /** Those who cannot come back. Only the owner gets them. */
     banned: { userId: string; name: string }[];
     /** The tournament of the table, or the sum of all. */
@@ -35,8 +54,9 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, banned, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, channel, banned, shown, period, canUpload, me }: LeagueClientProps) {
     const t = useTranslations("privateLeague");
+    const tConnect = useTranslations("channels.connect");
     const router = useRouter();
     const [loading, start] = useTransition();
     const [view, setView] = useOptimistic({ period, shown });
@@ -66,7 +86,7 @@ export default function LeagueClient({ league, inviteUrl, entries, banned, shown
                     </Link>
                 }
                 name={league.name}
-                text={t("members", { count: league.members.length })}
+                text={channel ? t("channel.playing", { count: channel.players }) : t("members", { count: league.members.length })}
                 tournaments={league.tournaments}
                 avatar={league.avatar}
                 banner={league.banner}
@@ -85,14 +105,40 @@ export default function LeagueClient({ league, inviteUrl, entries, banned, shown
 
             {league.members.length === 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
 
+            {channel && (
+                <section aria-labelledby="channel-heading" className="card p-4">
+                    <h2 id="channel-heading" className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{t("channel.heading")}</h2>
+                    <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 6, overflowWrap: "anywhere" }}>
+                        {tConnect(channel.state, { channel: channel.title ?? "" })}
+                    </p>
+                    <div className="flex flex-wrap gap-2 [&:not(:empty)]:mt-3">
+                        {isOwner && channel.settings && <ButtonLink href={`/channels/${league.id}`} size="sm" variant="brand">{t("channel.settings")}</ButtonLink>}
+                        {channel.state === "connected" && channel.username && (
+                            <a href={`https://t.me/${channel.username}`} target="_blank" rel="noreferrer" className={buttonClass({ variant: "outline", size: "sm" })}>
+                                {t("channel.open")}
+                            </a>
+                        )}
+                    </div>
+                </section>
+            )}
+
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
                 <ScoreBoardTable data={{ entries }} currentUserId={me} />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
-                    {t("scoringNote")}
+                    {channel?.below && <strong className="block text-ink">{t("channel.below", channel.below)}</strong>}
+                    {t(channel ? "channel.scoringNote" : "scoringNote")}
                     {view.shown === "all" && ` ${t("sumNote")}`}
                     {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
                 </p>
             </div>
+
+            {channel && (
+                <section>
+                    <h2 className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{t("channel.games")}</h2>
+                    <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, margin: "4px 0 14px" }}>{t(channel.games.length ? "channel.gamesText" : "channel.noGames")}</p>
+                    <NhlGameList games={channel.games} />
+                </section>
+            )}
 
             {league.members.length > 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
 
@@ -117,16 +163,19 @@ export default function LeagueClient({ league, inviteUrl, entries, banned, shown
                             />
                         </SaveForm>
                         {canUpload && <LeaguePictures leagueId={league.id} has={{ avatar: league.avatar !== null, banner: league.banner !== null }} />}
-                        <SaveForm
+                        {!channel && <SaveForm
                             save={(form) => setLeagueTournaments(league.id, form.getAll("tournaments").map(String))}
                             button={t("saveTournaments")}
                             saved={t("tournamentsSaved")}
                         >
                             <TournamentPicker ticked={league.tournaments} />
-                        </SaveForm>
+                        </SaveForm>}
                         <SaveForm save={(form) => setLeaguePublic(league.id, form.has("public"))} button={t("savePublic")} saved={t("publicSaved")}>
                             <PublicPicker ticked={league.isPublic} />
                         </SaveForm>
+                        {league.memberCount > league.members.length && (
+                            <p className="text-ink2" style={{ fontSize: 13 }}>{t("channel.newest", { shown: league.members.length, count: league.memberCount })}</p>
+                        )}
                         {league.members.length > 1 && (
                             <ul>
                                 {league.members.filter((m) => m.id !== me).map((m, i) => (
@@ -188,7 +237,7 @@ export default function LeagueClient({ league, inviteUrl, entries, banned, shown
                             />
                             <LeagueAction
                                 label={t("delete")}
-                                question={t("deleteQuestion")}
+                                question={t(channel ? "channel.deleteQuestion" : "deleteQuestion")}
                                 confirm={t("delete")}
                                 action={() => deleteLeague(league.id)}
                             />

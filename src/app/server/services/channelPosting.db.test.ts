@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { type ChannelGameMode, type ChannelLeague, type Prisma, PrismaClient } from "@prisma/client";
+import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 import type { BotApi, SendResult } from "@/app/server/telegram/botApi";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -55,12 +56,10 @@ describe.skipIf(!url)("channelPosting", async () => {
         await db.team.deleteMany();
     };
     const addLeague = (data: Partial<Prisma.ChannelLeagueUncheckedCreateInput> = {}) =>
-        db.channelLeague.create({
-            data: {
+        addChannelLeague(db, {
                 ownerId: owner, code: "first", name: "Ice", mode: "ALL" as ChannelGameMode, timeZone: "Europe/Moscow",
                 gamesTime: "12:00", resultsTime: "09:00", chatId: -1001, activeFrom: msk("20 00:00"), resultsFrom: msk("20 00:00"), ...data,
-            },
-        });
+            });
     const addGame = (id: number, startsAt: Date, status: "TIMED" | "FINISHED" | "POSTPONED" = "TIMED") =>
         db.nhlGame.create({
             data: { id, season: SEASON, gameType: 2, week: 13, gameDate: startsAt, startsAt, status, homeTeamId: 1, awayTeamId: 2, syncedAt: startsAt },

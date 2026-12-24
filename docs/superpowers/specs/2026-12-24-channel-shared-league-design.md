@@ -35,7 +35,6 @@ Everything else is a proposal of the builder.
 - Connecting a channel to a league that already exists. Its points count all games, and the channel would change its history.
 - Football in a channel. It stays NHL only.
 - Joining a Telegram player and a site account into one. A person who plays in both places is two players.
-- Moving predictions into the league page. Members predict in the NHL section, as today.
 
 ## Anti-goals
 
@@ -69,8 +68,8 @@ Everything else is a proposal of the builder.
     So a member who never predicts, the admin included, does not stand in the channel's table with zero points.
 12. Points: the posted games of the league, regulation score, 3 / 2 / 1. Ties as now. Week and season everywhere, "all time" only on the site.
     A prediction made before joining counts, as in every league of the site.
-13. The league page lists the posted games that have not started, with the member's own prediction and a link to the NHL section,
-    because on the site a member can also predict games that do not count here. The note under the table says which games count.
+13. The league page has the posted games that have not started, as the usual cards, so a member predicts right there.
+    In the NHL section a member can also predict games that do not count here. The note under the table says which games count.
 14. The site shows the top 100 and the member's own place when it is lower, like the mini app.
 15. The owner can ban every player, from Telegram or from the site, by the rules of `2026-12-24-league-bans-design.md`. "Hide" stays as it is, for Telegram players only:
     it is not a strike, and the player does not learn of it. The list on the settings page has both kinds of players: the hidden ones, the top 100 of the season,
@@ -101,19 +100,19 @@ Everything else is a proposal of the builder.
 
 **How it is stored** (builder's call)
 
-1. *The channel league gets a required, unique reference to a private league* — **recommended**. Channel, times, posted games, posts and Telegram players stay
-   in their tables and working code. Name, owner and pictures come from the private league. The table is one SQL query over both kinds of players.
+1. *The channel league has the id of its private league and refers to it* — **chosen**. One key for bans, table and pages, and no additional column. Channel, times, posted games, posts and Telegram players stay
+   in their tables and working code. The table is one SQL query over both kinds of players.
 2. *Telegram players become ordinary members.* One list of players, but thousands of rows would pass through code made for 100 members,
    and the name and "hidden" of a Telegram player have no place there.
 3. *Move everything into `private_leagues`.* The cleanest table on paper, and a rewrite of the bot that was released today.
 
 ## Data
 
-- `channel_leagues`: + `league_id`, unique, not null, reference to `private_leagues`, deleted together with it.
+- `channel_leagues.id` refers to `private_leagues.id`, and is deleted together with it.
 - The migration makes a private league (NHL, owner as member, new invite code) for every channel league that exists.
-- `channel_leagues.name` and `owner_id` are no longer read. They are still written for one release, so that after a rollback posting and playing
-  go on; they are dropped later, as was done with `competition_id`. Creating a channel league does not work while rolled back, because the old code
-  does not know `league_id`. That is accepted: the feature is not in use yet.
+- `channel_leagues.name` and `owner_id` stay as copies. The owner of a league never changes, and both ways to rename write both names in one transaction.
+- After a rollback posting and playing go on. Creating a channel league does not work then, because the old code makes no private league.
+  That is accepted: the feature is not in use yet.
 - An owner who is in 30 leagues already still gets the league of the migration.
 
 ## Behaviour of the parts

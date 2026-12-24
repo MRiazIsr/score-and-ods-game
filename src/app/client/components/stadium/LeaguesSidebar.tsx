@@ -15,6 +15,8 @@ export interface FriendLeague {
     /** Name of the picture in the storage. */
     avatar: string | null;
     members: number;
+    /** Of a Telegram channel league: the title of the channel, if one is connected. `members` are then those who play. */
+    channel: { title: string | null } | null;
 }
 
 /** The player's private leagues and the way to a new one. */
@@ -41,7 +43,7 @@ export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
                                 <span style={{ flex: 1, minWidth: 0 }}>
                                     <span className="block" style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>{l.name}</span>
                                     <span className="block text-ink2" style={{ fontSize: 13, marginTop: 2 }}>
-                                        {t("privateLeague.members", { count: l.members })}
+                                        {t(l.channel ? "privateLeague.channel.playing" : "privateLeague.members", { count: l.members })}
                                     </span>
                                     <span className="mt-1.5 block"><TournamentLabels codes={l.tournaments} /></span>
                                 </span>
