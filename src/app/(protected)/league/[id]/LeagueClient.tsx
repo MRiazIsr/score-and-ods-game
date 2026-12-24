@@ -1,11 +1,12 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, setLeagueTournaments } from "@/app/actions/leagues";
 import { InviteBox } from "@/app/client/components/leagues/InviteBox";
+import { isFocusLost } from "@/app/client/lib/focus";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
@@ -76,7 +77,11 @@ export default function LeagueClient({ league, inviteUrl, entries, shown, period
 
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
                 <ScoreBoardTable data={{ entries }} currentUserId={me} />
-                <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>{t("scoringNote")}{view.shown === "all" && ` ${t("sumNote")}`}</p>
+                <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
+                    {t("scoringNote")}
+                    {view.shown === "all" && ` ${t("sumNote")}`}
+                    {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
+                </p>
             </div>
 
             {league.members.length > 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
@@ -142,6 +147,11 @@ function TournamentForm({ leagueId, tournaments }: { leagueId: string; tournamen
     const t = useTranslations("privateLeague");
     const [pending, start] = useTransition();
     const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+    const saveRef = useRef<HTMLButtonElement>(null);
+    // The button is disabled while saving, which drops the focus.
+    useEffect(() => {
+        if (result && isFocusLost()) saveRef.current?.focus();
+    }, [result]);
     return (
         <form
             onChange={() => setResult(null)}
@@ -156,7 +166,7 @@ function TournamentForm({ leagueId, tournaments }: { leagueId: string; tournamen
         >
             <TournamentPicker ticked={tournaments} />
             <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button type="submit" size="sm" variant="brand" pending={pending}>{t("saveTournaments")}</Button>
+                <Button ref={saveRef} type="submit" size="sm" variant="brand" pending={pending}>{t("saveTournaments")}</Button>
                 <span role="status" style={{ fontSize: 13, color: result?.ok ? "var(--win-ink)" : "var(--loss-ink)" }}>{result?.text}</span>
             </div>
         </form>

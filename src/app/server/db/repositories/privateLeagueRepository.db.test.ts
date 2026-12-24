@@ -12,6 +12,7 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
     const { privateLeagueRepository: leagues, MAX_LEAGUES_PER_PLAYER, MAX_MEMBERS } = await import("./privateLeagueRepository");
     const { CompetitionsService } = await import("@/app/server/services/auth/CompetitionsService");
 
+    const PL = 2021;
     let owner: string, friend: string, stranger: string, league: string;
     const wipe = async () => {
         await db.user.deleteMany();
@@ -25,7 +26,7 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
 
     beforeEach(async () => {
         await wipe();
-        await db.competition.create({ data: { id: 1, code: "PL", name: "PL", type: "LEAGUE" } });
+        await db.competition.create({ data: { id: PL, code: "PL", name: "PL", type: "LEAGUE" } });
         [owner, friend, stranger] = [await addUser("owner"), await addUser("friend"), await addUser("stranger")];
         league = (await leagues.create(owner, "Friday", ["PL"]))!.id;
     });
@@ -79,6 +80,11 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect((await leagues.findAllForMember(friend))[0].tournaments.map((x) => x.code)).toEqual(["CL"]);
     });
 
+    test("the previous release can still read a new league", async () => {
+        const id = (await leagues.create(owner, "Hockey", ["NHL"]))!.id;
+        expect((await db.privateLeague.findUniqueOrThrow({ where: { id } })).competitionId).toBe(PL); // it needs some competition
+    });
+
     test("a removed player cannot come back with the old link", async () => {
         const old = await code();
         await leagues.join(old, friend);
@@ -104,18 +110,18 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
     });
 
     test("the table has the members only, with points from before they joined", async () => {
-        const season = await db.season.create({ data: { competitionId: 1, year: 2026 } });
-        await db.competition.update({ where: { id: 1 }, data: { activeSeasonId: season.id } });
+        const season = await db.season.create({ data: { competitionId: PL, year: 2026 } });
+        await db.competition.update({ where: { id: PL }, data: { activeSeasonId: season.id } });
         await db.team.createMany({ data: [{ id: 1, name: "A" }, { id: 2, name: "B" }] });
         await db.match.create({
-            data: { id: 1, competitionId: 1, seasonId: season.id, homeTeamId: 1, awayTeamId: 2, utcDate: new Date(), status: "FINISHED", homeScoreFt: 2, awayScoreFt: 1 },
+            data: { id: 1, competitionId: PL, seasonId: season.id, homeTeamId: 1, awayTeamId: 2, utcDate: new Date(), status: "FINISHED", homeScoreFt: 2, awayScoreFt: 1 },
         });
         await db.userPrediction.createMany({
             data: [friend, stranger].map((userId) => ({ userId, matchId: 1, homeScore: 2, awayScore: 1, pointsAwarded: 3 })),
         });
         await leagues.join(await code(), friend);
-        const board = await new CompetitionsService().getScoreBoardData(1, "season", await members());
+        const board = await new CompetitionsService().getScoreBoardData(PL, "season", await members());
         expect(board.entries.map((e) => [e.userId, e.points])).toEqual([[friend, 3], [owner, 0]]);
-        expect((await new CompetitionsService().getScoreBoardData(1, "season")).entries).toHaveLength(3);
+        expect((await new CompetitionsService().getScoreBoardData(PL, "season")).entries).toHaveLength(3);
     });
 });

@@ -332,7 +332,7 @@ model BetLeg {
 model PrivateLeague {
   id            String   @id @default(uuid()) @db.Uuid
   name          String   @db.VarChar(40)
-  /// Unused since leagues have several tournaments; dropped in a later release.
+  /// Not read since leagues have several tournaments. Still written for a rollback; dropped in a later release.
   competitionId Int?     @map("competition_id")
   /// The owner is also a member and cannot leave, only delete the league.
   ownerId       String   @map("owner_id") @db.Uuid

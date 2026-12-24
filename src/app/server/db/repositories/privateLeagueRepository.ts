@@ -1,6 +1,6 @@
 import { randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
-import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prisma } from "../client";
 
 export const MAX_MEMBERS = 100;
@@ -35,6 +35,8 @@ export const privateLeagueRepository = {
                 data: {
                     ownerId,
                     name,
+                    // Not read any more, but the previous release cannot open a league without it.
+                    competitionId: codes.map((c) => TOURNAMENTS[c].competitionId).find((x) => x !== null) ?? TOURNAMENTS.PL.competitionId,
                     inviteCode: newCode(),
                     members: { create: { userId: ownerId } },
                     tournaments: { create: codes.map((code) => ({ code })) },

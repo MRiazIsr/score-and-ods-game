@@ -3,12 +3,13 @@ import { initials } from "@/app/client/lib/initials";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { TournamentLabels } from "./TournamentLabels";
 
+/** Its color is fixed: the avatar belongs to the league, not to the tournament on the page. */
 export function LeagueAvatar({ name, className }: { name: string; className: string }) {
     return (
         <span
             aria-hidden
             className={`flex flex-shrink-0 items-center justify-center font-display ${className}`}
-            style={{ background: "var(--brand-fill)", color: "var(--on-fill)", borderRadius: "var(--r-lg)", fontWeight: 700 }}
+            style={{ background: "#1E3A8A", color: "var(--on-fill)", borderRadius: "var(--r-lg)", fontWeight: 700 }}
         >
             {initials(name)}
         </span>
