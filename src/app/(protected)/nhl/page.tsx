@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/app/client/components/ui/Button";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
+import { weekDates } from "@/app/lib/weekDates";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { pageTitle } from "@/app/lib/pageTitle";
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
@@ -10,14 +11,6 @@ import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { NhlGameList } from "./NhlGameList";
 
 export const generateMetadata = pageTitle("nav.nhl");
-
-/** "21–27 Dec" */
-function weekDates(locale: string, start: string): string {
-    const monday = new Date(start);
-    const sunday = new Date(monday);
-    sunday.setUTCDate(monday.getUTCDate() + 6);
-    return new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).formatRange(monday, sunday);
-}
 
 export default async function NhlPage({ searchParams }: { searchParams: Promise<{ week?: string | string[] }> }) {
     const session = await requireUser();

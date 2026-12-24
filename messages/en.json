@@ -451,10 +451,12 @@
         "label": "Hockey",
         "heading": "NHL score predictions",
         "tableTitle": "NHL table",
+        "betsTitle": "NHL bets",
         "subheading": "Regulation time counts: a 4–3 overtime win is a 3–3 draw.",
         "tab": {
             "label": "NHL pages",
             "games": "Games",
+            "bets": "Bets",
             "scoreboard": "Table"
         },
         "week": "Week {week} · {dates}",
@@ -476,6 +478,25 @@
         "by": {
             "OT": "overtime",
             "SO": "shootout"
+        },
+        "bets": {
+            "intro": "{season} coins for the season and {round} more for every week with bets. Bets open on the day of the game.",
+            "noOdds": "Odds appear on the day of the game. There are none right now.",
+            "pick": {
+                "OVER": "Over {line}",
+                "UNDER": "Under {line}"
+            },
+            "label": {
+                "OVER": "more than {line} goals, with overtime",
+                "UNDER": "fewer than {line} goals, with overtime"
+            },
+            "rules": {
+                "OVER": "The two teams score more goals than the line. The line differs by game.",
+                "UNDER": "The two teams score fewer goals than the line.",
+                "time": "The winner and double chance count regulation time: a 4–3 overtime win is a draw.",
+                "total": "The total counts the final score: an overtime goal counts, a shootout adds one goal. If the goals equal the line, the stake returns.",
+                "coins": "You have {season} coins for the season, and every week with bets adds {round} more. The NHL has a bank of its own, and it does not go over to a new season."
+            }
         }
     },
     "time": {
@@ -622,7 +643,7 @@
                     "body": [
                         "You can make and change a pick until the match starts.",
                         "Points follow the score after regular time: 3 for the exact score, 2 for the goal difference, 1 for the outcome.",
-                        "Football fixtures and results come from football-data.org, NHL ones from the NHL, odds from The Odds API. They can be late or wrong. If a result is corrected, points and the virtual bank are recalculated."
+                        "Football fixtures and results come from football-data.org, NHL ones and the odds of NHL games from the NHL, odds of football from The Odds API. They can be late or wrong. If a result is corrected, points and the virtual bank are recalculated."
                     ]
                 },
                 {

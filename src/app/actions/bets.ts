@@ -3,33 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { BetPick } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
-import { z } from "zod";
+import type { z } from "zod";
 import { getSession } from "@/app/actions/auth";
 import { logError } from "@/app/lib/errors";
+import { placeBetsSchema } from "@/app/lib/placeBetsSchema";
 import { betRepository } from "@/app/server/db/repositories/betRepository";
 import { BetsService, type BetsData } from "@/app/server/services/BetsService";
 
-const PlaceBetsSchema = z.object({
-    roundId: z.guid(),
-    slips: z
-        .array(
-            z.object({
-                stake: z.number().int().min(1).max(2_147_483_647), // the column is a 32-bit integer
-                picks: z
-                    .array(
-                        z.object({
-                            matchId: z.number().int(),
-                            pick: z.enum(BetPick),
-                            odds: z.string().regex(/^\d{1,4}\.\d{2}$/),
-                        }),
-                    )
-                    .min(1)
-                    .max(50),
-            }),
-        )
-        .min(1)
-        .max(200), // more than every pick of a Champions League round
-});
+const PlaceBetsSchema = placeBetsSchema(BetPick);
 
 export type PlaceBetsInput = z.infer<typeof PlaceBetsSchema>;
 
