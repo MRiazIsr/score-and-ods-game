@@ -16,7 +16,6 @@ import { channelTableRepository } from "@/app/server/db/repositories/channelTabl
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { postNow } from "@/app/server/services/channelPosting";
 import { isTimeZone } from "@/app/server/services/channelSchedule";
-import { removePicture } from "@/app/server/services/pictureStorage";
 import { forgetTables } from "@/app/server/services/tableCache";
 import { createBotApi } from "@/app/server/telegram/botApi";
 import { telegramConfig } from "@/app/server/telegram/config";
@@ -44,7 +43,7 @@ const Settings = z.object({
 const GameIds = z.array(z.int().positive().max(2_147_483_647)).max(200);
 
 const errorTexts = () => getTranslations("channels.errors");
-const refresh = () => revalidatePath("/channels/[id]", "page");
+const refresh = () => revalidatePath("/league/[id]/telegram", "page");
 /** The league is also in the lists of the site, which the browser keeps. */
 const refreshLeagues = () => revalidatePath("/league/[id]", "page");
 const tooOften = (action: string, me: string) => !consumeRateLimit(`channels.${action}:${me}`, PER_MINUTE, 60_000).allowed;
@@ -81,7 +80,7 @@ export async function createChannelLeague(_: ChannelSettingsState, form: FormDat
     });
     if ("message" in result) return result;
     refreshLeagues();
-    redirect(`/channels/${result.id}`);
+    redirect(`/league/${result.id}/telegram`);
 }
 
 export async function saveChannelSettings(id: string, _: ChannelSettingsState, form: FormData): Promise<ChannelSettingsState> {
@@ -159,15 +158,4 @@ export async function setChannelPlayerHidden(id: string, userId: string, hidden:
     forgetTables(id);
     refresh();
     return null;
-}
-
-export async function deleteChannelLeague(id: string): Promise<LeagueActionState> {
-    const result = await asPlayer("deleteChannelLeague", [id], async (me) => {
-        const pictures = await privateLeagueRepository.delete(id, me);
-        await Promise.all((pictures ?? []).map(removePicture));
-        return pictures !== null;
-    });
-    if (result !== true) return result;
-    refreshLeagues();
-    redirect("/channels");
 }

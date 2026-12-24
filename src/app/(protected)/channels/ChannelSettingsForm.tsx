@@ -93,7 +93,8 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                 startTransition(() => submit(form));
             }}
         >
-            <Input
+            {/* The name of a league is changed in the tab of the league. */}
+            {settings ? <input type="hidden" name="name" value={settings.name} /> : <Input
                 id="channel-name"
                 name="name"
                 type="text"
@@ -104,7 +105,7 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                 error={state.errors?.name}
                 autoComplete="off"
                 required
-            />
+            />}
             <fieldset style={{ margin: "20px 0" }}>
                 <legend className="eyebrow" style={{ marginBottom: 6 }}>{t("form.mode")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">

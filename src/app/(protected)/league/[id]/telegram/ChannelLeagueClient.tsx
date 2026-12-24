@@ -12,7 +12,7 @@ import { Button, buttonClass } from "@/app/client/components/ui/Button";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { isFocusLost } from "@/app/client/lib/focus";
 import type { AdminPlayer } from "@/app/server/db/repositories/channelTableRepository";
-import type { Connection } from "../connection";
+import type { Connection } from "../../../channels/connection";
 
 export interface DayOfGames {
     title: string;
