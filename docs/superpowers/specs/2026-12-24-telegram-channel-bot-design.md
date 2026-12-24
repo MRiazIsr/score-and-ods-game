@@ -103,7 +103,7 @@ A private league has an invite link, a football competition and a list of up to 
 The time zone is preset to the one of the admin's browser, the times to 12:00 and 09:00. The hint "for you it is" is shown when the
 browser's time zone differs from the chosen one. The zone is stored by name (Europe/Moscow), so summer time does not shift the posts.
 All of this can be changed later, and applies from the next post. A change never sends a post at once: if the new time has already passed today,
-the next post comes tomorrow. The page says when, and "Post now" covers the games until then.
+the next post comes tomorrow. The same goes for the results. The page says when, and "Post now" covers the games until then.
 
 One channel has one league at a time. One player can have up to 3 channel leagues. A channel that is bound to a league of another
 player is refused, and the bot explains why. The bot checks with Telegram that the person really is an admin of the channel.
@@ -125,7 +125,8 @@ the page on the site offers to connect again. The same or another channel can be
 ```
 
 - One post a day at the time chosen by the admin. Not one per game: there can be 11 games on one evening.
-- The post has the games that start between this post and the next scheduled one, have not started and were not posted before.
+- The post has the games that start between this post and one hour after the next scheduled one, have not started and were not posted before.
+  The extra hour gives everybody time to predict a game that starts right after a post.
   This works for any time and any time zone, and no game falls between two posts. No games, no post.
 - *All games* mode takes all of them. In *selected games* mode the admin ticks games of the current and next week on the site, and only those are taken.
 - Times and dates in the post are in the channel's time zone, which is named in the post. If the games fall on two dates, the title has both ("игры 26–27 декабря")
