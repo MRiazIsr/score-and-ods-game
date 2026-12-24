@@ -6,7 +6,6 @@ import { predictionRepository } from "@/app/server/db/repositories/predictionRep
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { getFriendLeagues } from "@/app/server/services/friendLeagues";
-import { telegramConfig } from "@/app/server/telegram/config";
 import LeaguesClient, { type LeagueSummary } from "./leaguesClient";
 import type { Match } from "@/app/server/modules/competitions/types";
 
@@ -89,5 +88,5 @@ export default async function LeaguesPage() {
     ]);
     const leagues = summaries.filter((l): l is LeagueSummary => l !== null);
 
-    return <LeaguesClient leagues={leagues} friendLeagues={friendLeagues} channels={telegramConfig() !== null} />;
+    return <LeaguesClient leagues={leagues} friendLeagues={friendLeagues} />;
 }

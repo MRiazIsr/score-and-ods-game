@@ -118,7 +118,7 @@ export async function postChannelNow(id: string, day: string): Promise<{ ok: boo
     });
     if (typeof outcome !== "string") return { ok: false, message: outcome.message };
     refresh();
-    return { ok: outcome !== "refused" && outcome !== "unknown", message: t(outcome) };
+    return { ok: !["changed", "refused", "unknown"].includes(outcome), message: t(outcome) };
 }
 
 export async function setChannelPlayerHidden(id: string, userId: string, hidden: boolean): Promise<LeagueActionState> {

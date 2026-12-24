@@ -186,7 +186,7 @@ test("connecting gives the link to the bot, 10 times a minute", async () => {
 });
 
 describe("post now", () => {
-    test.each([["sent", true], ["already", true], ["nothing", true], ["refused", false], ["unknown", false]] as const)("%s has its own text", async (outcome, ok) => {
+    test.each([["sent", true], ["already", true], ["nothing", true], ["changed", false], ["refused", false], ["unknown", false]] as const)("%s has its own text", async (outcome, ok) => {
         spies.post.mockResolvedValue(outcome);
         expect(await calls.post()).toEqual({ ok, message: outcome });
         expect(spies.post).toHaveBeenCalledWith(league, "2026-12-26", expect.objectContaining({ botId: 1 }));

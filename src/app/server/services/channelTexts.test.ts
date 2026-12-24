@@ -56,24 +56,38 @@ ${TABLE}
 Играют: 214`);
     });
 
-    test("two dates are grouped", () => {
-        const text = gamesPost([nyr, game(4, "2026-12-26T23:00", "BOS", "NYI")], MSK);
+    test("an evening that goes past midnight is one night", () => {
+        const evening = [nyr, game(4, "2026-12-26T23:00", "BOS", "NYI")];
+        expect(gamesPost(evening, MSK)).toStartWith(`🏒 <b>НХЛ · ночь с 26 на 27 декабря</b>
+
+23:00  Бостон – Айлендерс
+03:00  Рейнджерс – Тампа-Бэй
+
+Время:`);
+        const newYear = [game(1, "2026-12-31T23:00", "BOS", "NYI"), game(2, "2027-01-01T03:00", "NYR", "TBL")];
+        expect(gamesPost(newYear, MSK)).toContain("ночь с 31 декабря на 1 января</b>");
+        expect(post({ games: [finished(game(4, "2026-12-26T23:00", "BOS", "NYI"), 1, 0), results[1]] })).toStartWith(`🏒 <b>НХЛ · итоги ночи с 26 на 27 декабря</b>
+
+Бостон – Айлендерс <b>1:0</b>
+Рейнджерс`);
+    });
+
+    test("other games on two dates are grouped", () => {
+        // An afternoon game on the second day.
+        const text = gamesPost([game(3, "2026-12-27T13:00", "NYR", "TBL"), game(4, "2026-12-26T23:00", "BOS", "NYI")], MSK);
         expect(text).toStartWith(`🏒 <b>НХЛ · игры 26–27 декабря</b>
 
 26 декабря
 23:00  Бостон – Айлендерс
 
 27 декабря
-03:00  Рейнджерс – Тампа-Бэй
+13:00  Рейнджерс – Тампа-Бэй
 
 Время:`);
-        const newYear = [game(1, "2026-12-31T23:00", "BOS", "NYI"), game(2, "2027-01-01T03:00", "NYR", "TBL")];
-        expect(gamesPost(newYear, MSK)).toContain("игры 31 декабря – 1 января</b>");
-        const ranged = post({ games: [finished(game(4, "2026-12-26T23:00", "BOS", "NYI"), 1, 0), results[1]] });
-        expect(ranged).toStartWith(`🏒 <b>НХЛ · итоги 26–27 декабря</b>
-
-Бостон – Айлендерс <b>1:0</b>
-Рейнджерс`);
+        // The clock goes round: 02:00 and 03:00 of different days must not look like one night.
+        const late = [game(1, "2026-12-31T02:00", "BOS", "NYI"), game(2, "2027-01-01T03:00", "NYR", "TBL")];
+        expect(gamesPost(late, MSK)).toContain("игры 31 декабря – 1 января</b>");
+        expect(post({ games: [finished(late[0], 1, 0), finished(late[1], 2, 1)] })).toContain("итоги 31 декабря – 1 января</b>");
     });
 
     test("moved, cancelled, still running", () => {

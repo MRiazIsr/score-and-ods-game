@@ -20,7 +20,6 @@ interface FeedProps {
     feed: HomeFeed;
     stats: UserStats;
     friendLeagues: FriendLeague[];
-    channels: boolean;
 }
 
 /** Can still be predicted, and is not yet. */
@@ -44,7 +43,7 @@ export default function DashboardClient({ teams, ...rest }: FeedProps & { teams:
     );
 }
 
-function Feed({ feed, stats, friendLeagues, channels }: FeedProps) {
+function Feed({ feed, stats, friendLeagues }: FeedProps) {
     const t = useTranslations();
     const { live, upcoming, settled } = feed;
 
@@ -89,7 +88,7 @@ function Feed({ feed, stats, friendLeagues, channels }: FeedProps) {
                 <div className={isNewcomer ? "max-lg:-order-1" : ""}>
                     {isNewcomer ? <Welcome /> : <StatsPanel stats={stats} />}
                 </div>
-                <LeaguesSidebar leagues={friendLeagues} channels={channels} />
+                <LeaguesSidebar leagues={friendLeagues} />
             </div>
 
             <div className={`grid gap-7 lg:col-start-1 ${showNextPick ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1"}`}>

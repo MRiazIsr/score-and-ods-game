@@ -2,6 +2,8 @@
     "post": {
         "games": "НХЛ · игры {dates}",
         "results": "НХЛ · итоги {dates}",
+        "gamesNight": "НХЛ · ночь с {from} на {to}",
+        "resultsNight": "НХЛ · итоги ночи с {from} на {to}",
         "footer": "Время: {zone}. Считаем счёт основного времени, без овертайма.",
         "moved": "перенесён",
         "cancelled": "отменён",

@@ -18,6 +18,7 @@
     "nav": {
         "dashboard": "Dashboard",
         "leagues": "Leagues",
+        "channels": "Channels",
         "bets": "Bets",
         "nhl": "NHL",
         "scoreboard": "Leaderboard",
@@ -856,7 +857,7 @@
         },
         "next": {
             "heading": "Next post",
-            "at": "Comes out {time} with {count, plural, one {# game} other {# games}}:",
+            "at": "{day} at {time} the bot will post {count, plural, one {# game} other {# games}} by itself:",
             "none": "There are no games in the next 7 days.",
             "noneSelected": "No games are selected for the next 7 days. Tick them below.",
             "notScheduled": "No post is scheduled in the next 7 days.",
@@ -864,12 +865,13 @@
             "disconnected": "Posts will start again when you reconnect the channel.",
             "now": "Post now",
             "question": "Post {count, plural, one {# game} other {# games}} in the channel “{channel}”? Subscribers will see the post at once.",
-            "otherDay": "The scheduled post of {day} will then not be sent.",
+            "noRepeat": "The post goes out at once. It is not repeated {day} at {time}.",
             "confirm": "Post"
         },
         "outcome": {
             "sent": "The post is published.",
             "already": "These games are already posted.",
+            "changed": "The list of games has changed. Check it and press again.",
             "nothing": "There is nothing to post: these games have started or left the schedule.",
             "refused": "Telegram did not accept the post. Check that the bot is an administrator of the channel with the right to post.",
             "unknown": "We do not know if the post arrived. Check the channel."

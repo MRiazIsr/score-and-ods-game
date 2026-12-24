@@ -423,6 +423,16 @@ describe.skipIf(!url)("channelPosting", async () => {
         expect(messages).toHaveLength(2);
     });
 
+    test("post now does not send games that the page did not show", async () => {
+        const league = await addLeague();
+        await addGame(1, msk("27 03:00"));
+        const shown = (await plannedPosts(league, msk("24 11:00"))).now!;
+        expect(shown.day).toBe("2026-12-26");
+        await addGame(2, msk("25 03:00")); // the page is still open
+        expect(await postNow(league, shown.day, bot, msk("24 13:00"))).toBe("changed");
+        expect(messages).toHaveLength(0);
+    });
+
     test("post now for a late game leaves the scheduled post of the next day alone", async () => {
         const league = await addLeague({ mode: "SELECTED" });
         for (const [id, at] of [[1, "25 03:00"], [2, "25 04:00"], [3, "26 03:00"]] as const) await addGame(id, msk(at));

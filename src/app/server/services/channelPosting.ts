@@ -156,14 +156,13 @@ export async function runDuePosts(bot: BotApi, now?: Date): Promise<Record<PostO
     return counts;
 }
 
-/** `day` is the one the page showed, from plannedPosts: a second click must not send the next day. */
-export async function postNow(league: ChannelLeague, day: string, bot: BotApi, now: Date = new Date()): Promise<PostOutcome> {
+/** `day` is the one the page showed, from plannedPosts: a second click must not send the next day. "changed": other games are next now than on the page. */
+export async function postNow(league: ChannelLeague, day: string, bot: BotApi, now: Date = new Date()): Promise<PostOutcome | "changed"> {
     if (league.chatId === null) return "refused";
     const [slot] = await openSlots(league, now, "now");
     if (slot?.day === day) return postGames(league, bot, slot, now, true);
-    if (slot) return "already";
-    // Nothing is left to send: because that day has its post, or because there are no games.
-    return (await posts.days(league.id, "GAMES", currentSlot(now, league).day)).includes(day) ? "already" : "nothing";
+    if ((await posts.days(league.id, "GAMES", day)).includes(day)) return "already";
+    return slot ? "changed" : "nothing";
 }
 
 /** For the admin page: the next scheduled post, and what "Post now" would send. Null: no games within 7 days. */

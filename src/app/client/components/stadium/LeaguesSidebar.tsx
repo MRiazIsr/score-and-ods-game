@@ -17,8 +17,8 @@ export interface FriendLeague {
     members: number;
 }
 
-/** The player's private leagues and the way to a new one. `channels`: also the way to the leagues of Telegram channels. */
-export function LeaguesSidebar({ leagues, channels }: { leagues: FriendLeague[]; channels: boolean }) {
+/** The player's private leagues and the way to a new one. */
+export function LeaguesSidebar({ leagues }: { leagues: FriendLeague[] }) {
     const t = useTranslations();
     return (
         <section>
@@ -55,11 +55,6 @@ export function LeaguesSidebar({ leagues, channels }: { leagues: FriendLeague[];
                 {t("privateLeague.create")}
             </ButtonLink>
             </div>
-            {channels && (
-                <Link href="/channels" className="tap mt-3 inline-block text-ink2 hover:text-ink" style={{ fontSize: 13, fontWeight: 600 }}>
-                    {t("channels.title")} →
-                </Link>
-            )}
         </section>
     );
 }

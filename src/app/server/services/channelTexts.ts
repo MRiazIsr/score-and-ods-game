@@ -2,7 +2,7 @@ import { createTranslator } from "next-intl";
 import ru from "../../../../messages/telegram.ru.json";
 import { UNSAFE } from "../../lib/leagueName";
 import type { TableRow } from "../db/repositories/channelTableRepository";
-import { localDay, zoneLabel } from "./channelSchedule";
+import { localDay, nextDay, zoneLabel } from "./channelSchedule";
 import type { ScoreTuple } from "./ScoringService";
 
 export interface PostGame { id: number; startsAt: Date; home: { abbrev: string; shortName: string }; away: { abbrev: string; shortName: string } }
@@ -59,6 +59,16 @@ const byStart = <T extends PostGame>(games: T[]) => [...games].sort((a, b) => a.
 const dayMonth = (at: Date, timeZone: string) =>
     new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone }).format(at);
 
+const clock = (at: Date, timeZone: string) =>
+    new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at);
+
+/** Whether games in order of start are one evening that goes past midnight. Their times alone then show the order. */
+function isNight(games: PostGame[], timeZone: string): boolean {
+    const [first, last] = [games[0].startsAt, games[games.length - 1].startsAt];
+    const end = clock(last, timeZone);
+    return nextDay(localDay(first, timeZone)) === localDay(last, timeZone) && end < "12:00" && end < clock(first, timeZone);
+}
+
 /** "27 декабря", "26–27 декабря" or "31 декабря – 1 января" of games in order of start. */
 function dateRange(games: PostGame[], timeZone: string): string {
     const first = games[0].startsAt;
@@ -71,18 +81,23 @@ function dateRange(games: PostGame[], timeZone: string): string {
     return `${dayMonth(first, timeZone)} – ${dayMonth(last, timeZone)}`;
 }
 
-const title = (key: "games" | "results", games: PostGame[], timeZone: string) =>
-    `🏒 <b>${t(key, { dates: dateRange(games, timeZone) })}</b>`;
+function title(key: "games" | "results", games: PostGame[], timeZone: string): string {
+    if (!isNight(games, timeZone)) return `🏒 <b>${t(key, { dates: dateRange(games, timeZone) })}</b>`;
+    const [first, last] = [games[0].startsAt, games[games.length - 1].startsAt];
+    const from = localDay(first, timeZone);
+    const sameMonth = from.slice(0, 7) === localDay(last, timeZone).slice(0, 7);
+    return `🏒 <b>${t(`${key}Night`, { from: sameMonth ? String(Number(from.slice(8))) : dayMonth(first, timeZone), to: dayMonth(last, timeZone) })}</b>`;
+}
 
 /** HTML for parse_mode "HTML". */
 export function gamesPost(games: PostGame[], timeZone: string): string {
     const sorted = byStart(games);
-    const time = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
+    const night = isNight(sorted, timeZone);
     const days = new Map<string, string[]>();
     for (const g of sorted) {
-        const date = dayMonth(g.startsAt, timeZone);
+        const date = night ? "" : dayMonth(g.startsAt, timeZone);
         if (!days.has(date)) days.set(date, []);
-        days.get(date)!.push(`${time.format(g.startsAt)}  ${matchUp(g)}`);
+        days.get(date)!.push(`${clock(g.startsAt, timeZone)}  ${matchUp(g)}`);
     }
     const groups = [...days].map(([date, lines]) => (days.size > 1 ? [date, ...lines] : lines).join("\n"));
     return [title("games", sorted, timeZone), ...groups, t("footer", { zone: zoneLabel(timeZone, "ru-RU") })].join("\n\n");

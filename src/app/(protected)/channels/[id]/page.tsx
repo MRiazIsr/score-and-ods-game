@@ -16,6 +16,7 @@ import { channelTableRepository } from "@/app/server/db/repositories/channelTabl
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
 import { postNowEffect } from "@/app/server/services/channelPlan";
 import { plannedPosts } from "@/app/server/services/channelPosting";
+import { localDay, nextDay } from "@/app/server/services/channelSchedule";
 import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../ChannelSettingsForm";
@@ -23,6 +24,8 @@ import { connectionOf } from "../connection";
 import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow } from "./ChannelLeagueClient";
 
 type ChannelParams = { params: Promise<{ id: string }> };
+
+const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 const LAST_POSTS = 10;
 const MAX_PLAYERS = 100;
@@ -57,22 +60,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const Note = ({ children }: { children: ReactNode }) => <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{children}</p>;
 
-const GameList = ({ days }: { days: DayOfGames[] }) => (
-    <div className="grid gap-3" style={{ margin: "10px 0" }}>
-        {days.map((day) => (
-            <div key={day.title}>
-                <p style={{ fontSize: 13, fontWeight: 700 }}>{day.title}</p>
-                <ul>
-                    {day.games.map((g) => (
-                        <li key={g.id} className="flex gap-3" style={{ fontSize: 14, padding: "3px 0" }}>
-                            <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 42 }}>{g.time}</span>
-                            <span>{g.teams}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
+const GameList = ({ games }: { games: { id: number; day: string; time: string; teams: string }[] }) => (
+    <ul className="grid gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: "max-content max-content 1fr", margin: "10px 0", fontSize: 14 }}>
+        {games.map((g) => (
+            <li key={g.id} className="contents">
+                <span className="text-ink2">{g.day}</span>
+                <span className="font-display text-ink2" style={{ fontWeight: 600 }}>{g.time}</span>
+                <span>{g.teams}</span>
+            </li>
         ))}
-    </div>
+    </ul>
 );
 
 export default async function ChannelLeaguePage({ params }: ChannelParams) {
@@ -100,15 +97,26 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
     const time = format({ hour: "2-digit", minute: "2-digit", timeZone });
     const dayAndTime = format({ day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone });
     const postDay = format({ day: "numeric", month: "long", timeZone: "UTC" });
+    const dayMonth = format({ day: "numeric", month: "long", timeZone });
+    const shortDay = format({ weekday: "short", day: "numeric", month: "short", timeZone });
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    const today = localDay(now, timeZone);
+    /** "today" and "tomorrow": the games of one evening go past midnight, and two dates confuse. */
+    const dayName = (at: Date, other: Intl.DateTimeFormat) => {
+        const ahead = [today, nextDay(today)].indexOf(localDay(at, timeZone));
+        return ahead < 0 ? other.format(at) : relative.format(ahead, "day");
+    };
 
     type Game = { id: number; startsAt: Date; posted?: boolean; ticked?: boolean } & Record<"home" | "away", { shortName: string }>;
+    const teams = (g: Game) => `${g.home.shortName} – ${g.away.shortName}`;
+    const listed = (games: Game[]) => games.map((g) => ({ id: g.id, day: dayName(g.startsAt, shortDay), time: time.format(g.startsAt), teams: teams(g) }));
     const byDay = (games: Game[]): DayOfGames[] => {
         const days = new Map<string, DayOfGames>();
         for (const g of games) {
             const title = dayTitle.format(g.startsAt);
             if (!days.has(title)) days.set(title, { title, games: [] });
             days.get(title)!.games.push({
-                id: g.id, time: time.format(g.startsAt), teams: `${g.home.shortName} – ${g.away.shortName}`, posted: !!g.posted, ticked: !!g.ticked,
+                id: g.id, time: time.format(g.startsAt), teams: teams(g), posted: !!g.posted, ticked: !!g.ticked,
             });
         }
         return [...days.values()];
@@ -123,8 +131,8 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
             const { at, games } = planned.scheduled;
             return (
                 <>
-                    <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>{t("next.at", { time: dayAndTime.format(at), count: games.length })}</p>
-                    <GameList days={byDay(games)} />
+                    <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>{t("next.at", { day: capitalized(dayName(at, dayMonth)), time: time.format(at), count: games.length })}</p>
+                    <GameList games={listed(games)} />
                 </>
             );
         }
@@ -164,7 +172,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         {notScheduled.length > 0 && (
                             <div style={{ marginTop: 14 }}>
                                 <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>{t("next.notByItself")}</p>
-                                <GameList days={byDay(notScheduled)} />
+                                <GameList games={listed(notScheduled)} />
                             </div>
                         )}
                         <PostNow
@@ -172,9 +180,13 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                             day={planned.now?.day ?? null}
                             question={t("next.question", { count: planned.now?.games.length ?? 0, channel })}
                         >
-                            {planned.now && replacesScheduled && <Note>{t("next.otherDay", { day: postDay.format(new Date(planned.now.day)) })}</Note>}
-                            {planned.now && <GameList days={byDay(planned.now.games)} />}
+                            {planned.now && !replacesScheduled && <GameList games={listed(planned.now.games)} />}
                         </PostNow>
+                        {replacesScheduled && planned.scheduled && (
+                            <div style={{ marginTop: 6 }}>
+                                <Note>{t("next.noRepeat", { day: dayName(planned.scheduled.at, dayMonth), time: time.format(planned.scheduled.at) })}</Note>
+                            </div>
+                        )}
                     </Section>
 
                     {mode === "SELECTED" && (

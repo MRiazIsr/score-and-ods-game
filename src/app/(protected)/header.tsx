@@ -2,7 +2,7 @@
 
 import { useSession } from "@/app/lib/auth/SessionContext";
 import { useActionState, useRef, useState } from "react";
-import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
+import { ChartNoAxesColumn, House, Send, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { usePathname } from "next/navigation";
 import Link, { useLinkStatus } from "next/link";
@@ -18,24 +18,26 @@ function PendingBar() {
     return pending && <span aria-hidden className="absolute inset-x-0 bottom-0 animate-pulse" style={{ height: 2, background: "var(--brand)" }} />;
 }
 
-function useNavItems() {
+function useNavItems(channels: boolean) {
     const t = useTranslations("nav");
     return [
         { href: "/dashboard", label: t("dashboard"), short: t("dashboard"), Icon: House },
         { href: "/leagues", label: t("leagues"), short: t("leagues"), Icon: Trophy },
+        ...(channels ? [{ href: "/channels", label: t("channels"), short: t("channels"), Icon: Send }] : []),
         { href: "/bets", label: t("bets"), short: t("bets"), Icon: Ticket },
         { href: "/scoreboard", label: t("scoreboard"), short: t("scoreboardShort"), Icon: ChartNoAxesColumn },
     ];
 }
 
-export default function Header() {
+/** `channels`: the leagues of Telegram channels are switched on. */
+export default function Header({ channels }: { channels: boolean }) {
     const [, logOut, pending] = useActionState(signOut, undefined);
     const session = useSession();
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const t = useTranslations();
-    const navItemsList = useNavItems();
+    const navItemsList = useNavItems(channels);
 
     const name =
         session?.user?.tag ||
@@ -43,7 +45,7 @@ export default function Header() {
         "Player";
     const initial = name.replace(/^@/, "").slice(0, 2).toUpperCase();
 
-    const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/") || (href === "/leagues" && /^\/(league|nhl|channels)(\/|$)/.test(pathname));
+    const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/") || (href === "/leagues" && /^\/(league|nhl)(\/|$)/.test(pathname));
 
     return (
         <>
