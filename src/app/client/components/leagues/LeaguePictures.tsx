@@ -22,7 +22,8 @@ export function LeaguePictures({ leagueId, has }: { leagueId: string; has: Recor
     );
 }
 
-function PictureRow({ leagueId, kind, has }: { leagueId: string; kind: PictureKind; has: boolean }) {
+/** One picture of the league, saved as soon as it is chosen. */
+export function PictureRow({ leagueId, kind, has }: { leagueId: string; kind: PictureKind; has: boolean }) {
     const t = useTranslations("privateLeague");
     const router = useRouter();
     const [pending, start] = useTransition();

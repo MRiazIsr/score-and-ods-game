@@ -238,6 +238,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload }: Loo
                     banner={banner?.url ?? pictureUrl(face.banner)}
                     look={draft}
                     picture={draft ? pictureShown : null}
+                    promo={face.promo}
                 />
                 <p className="text-ink2" style={{ fontSize: 13, marginTop: 8 }}>{t("pictures")}</p>
             </div>

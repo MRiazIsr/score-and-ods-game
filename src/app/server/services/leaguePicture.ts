@@ -24,7 +24,7 @@ async function convert(input: Buffer, kind: PictureKind): Promise<Buffer | null>
         if (width * height * channels * bytesPerSample > MAX_UNPACKED_BYTES) return null;
         return await picture
             .autoOrient()
-            .resize({ ...PICTURE_SIZES[kind], fit: "cover" })
+            .resize({ ...PICTURE_SIZES[kind], fit: kind === "promo" ? "inside" : "cover" })
             .webp({ quality: 82 })
             .toBuffer();
     } catch {
@@ -35,7 +35,7 @@ async function convert(input: Buffer, kind: PictureKind): Promise<Buffer | null>
 let last: Promise<unknown> = Promise.resolve();
 
 /**
- * A new WebP cut around the center, upright and without hidden data such as the place. Null when the file is not a usable picture.
+ * A new WebP cut around the center (an advertisement stays whole), upright and without hidden data such as the place. Null when the file is not a usable picture.
  * One picture at a time: a few large ones at once would use up the memory of the container.
  */
 export function toLeaguePicture(input: Buffer, kind: PictureKind): Promise<Buffer | null> {

@@ -70,14 +70,14 @@ async function joinWhere(league: Prisma.Sql, userId: string): Promise<JoinResult
     });
 }
 
-const PICTURE_COLUMN = { avatar: "avatarKey", banner: "bannerKey", background: "backgroundKey" } as const;
+const PICTURE_COLUMN = { avatar: "avatarKey", banner: "bannerKey", background: "backgroundKey", promo: "promoKey" } as const;
 
 export interface SavedLook { background: string; accent: string; button: string | null }
 
 /** The league if it is the player's, locked, so that two changes at once cannot mix. */
 async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
-    const [own] = await tx.$queryRaw<{ avatarKey: string | null; bannerKey: string | null; backgroundKey: string | null }[]>`
-        SELECT "avatar_key" AS "avatarKey", "banner_key" AS "bannerKey", "background_key" AS "backgroundKey"
+    const [own] = await tx.$queryRaw<Record<(typeof PICTURE_COLUMN)[PictureKind], string | null>[]>`
+        SELECT "avatar_key" AS "avatarKey", "banner_key" AS "bannerKey", "background_key" AS "backgroundKey", "promo_key" AS "promoKey"
         FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
     return own;
 }
@@ -197,15 +197,23 @@ export const privateLeagueRepository = {
         });
     },
 
-    /** What the mini app and the settings show: names of the pictures, and the look or null. */
+    /** What the mini app and the settings show: names of the pictures, the look or null, and the advertising banner, which can be half set. */
     async face(id: string) {
         const league = await prisma.privateLeague.findUnique({
             where: { id },
-            select: { avatarKey: true, bannerKey: true, backgroundKey: true, lookBackground: true, lookAccent: true, lookButton: true },
+            select: { avatarKey: true, bannerKey: true, backgroundKey: true, lookBackground: true, lookAccent: true, lookButton: true, promoKey: true, promoUrl: true },
         });
         if (!league) return null;
         const { avatarKey: avatar, bannerKey: banner, backgroundKey: picture, lookBackground: background, lookAccent: accent, lookButton: button } = league;
-        return { avatar, banner, look: background && accent ? { background, accent, button, picture } : null };
+        return {
+            avatar, banner,
+            look: background && accent ? { background, accent, button, picture } : null,
+            promo: { picture: league.promoKey, url: league.promoUrl },
+        };
+    },
+
+    async setPromoLink(id: string, ownerId: string, url: string | null): Promise<boolean> {
+        return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { promoUrl: url } })).count === 1;
     },
 
     async setPublic(id: string, ownerId: string, isPublic: boolean): Promise<boolean> {

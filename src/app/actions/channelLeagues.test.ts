@@ -30,6 +30,7 @@ const spies = {
     code: spyOn(leagues, "newConnectCode"),
     hide: spyOn(tables, "setHidden"),
     post: spyOn(posting, "postNow"),
+    promo: spyOn(site, "setPromoLink"),
 };
 const pictures = spyOn(storage, "removePicture");
 const logged = spyOn(console, "error");
@@ -50,6 +51,7 @@ const calls = {
     post: (id: string = ID) => actions.postChannelNow(id, "2026-12-26"),
     hide: (id: string = ID) => actions.setChannelPlayerHidden(id, PLAYER, true),
     remove: (id: string = ID) => actions.deleteChannelLeague(id),
+    promo: (id: string = ID) => actions.setPromoLink(id, "example.com"),
 };
 const { create: _, ...ofLeague } = calls;
 
@@ -178,6 +180,15 @@ test("ticks, players and the league change for the owner only", async () => {
     await expect(calls.remove()).rejects.toMatchObject({ digest: expect.stringContaining("/channels;") });
     expect(spies.remove).toHaveBeenCalledWith(ID, `u${user}`);
     expect(pictures.mock.calls.map(([key]) => key)).toEqual(["a.webp"]);
+});
+
+test("the link of the advertising banner is checked, and an empty one takes it off", async () => {
+    spies.promo.mockResolvedValue(true);
+    expect(await actions.setPromoLink(ID, "javascript:alert(1)")).toEqual({ message: "promoLink" });
+    expectNoChange();
+    expect(await actions.setPromoLink(ID, " example.com ")).toBeNull();
+    expect(await actions.setPromoLink(ID, " ")).toBeNull();
+    expect(spies.promo.mock.calls.map((call) => call[2])).toEqual(["https://example.com/", null]);
 });
 
 test("a hidden player is gone from the mini app at once", async () => {

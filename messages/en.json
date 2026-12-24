@@ -650,6 +650,12 @@
                     ]
                 },
                 {
+                    "heading": "Advertising in the mini app",
+                    "body": [
+                        "The advertising banner in the mini app of a channel is placed by the owner of the channel, who chooses the advertising and answers for it, also under the laws of their country. Pick The Score neither sells nor checks it."
+                    ]
+                },
+                {
                     "heading": "Prizes of leagues",
                     "body": [
                         "The creator of a league may promise prizes to its players. Only the creator gives them and answers for them, also under the laws of their country.",
@@ -783,6 +789,7 @@
         "picturesHint": "JPG, PNG or WebP up to 5 MB, cut around the center. Everyone with the invite link can see them.",
         "avatar": "Avatar",
         "banner": "Banner",
+        "promo": "Advertising picture",
         "pictureUpload": "Upload",
         "pictureReplace": "Replace",
         "pictureRemove": "Remove",
@@ -966,6 +973,16 @@
             "button": "Delete the league",
             "question": "Delete the league for good? The posts stop, and the table disappears in the channel and on the site. Posts that are already published stay in the channel."
         },
+        "promo": {
+            "heading": "Advertising banner",
+            "text": "The banner stands under the header of the mini app, above all tabs, and is marked as advertising. The picture is shown whole. 1200 × 400 fits best, JPG, PNG or WebP up to 5 MB. You answer for the advertising.",
+            "on": "Players see the banner.",
+            "off": "The banner appears when it has both a picture and a link.",
+            "link": "Link",
+            "linkHint": "Where the banner leads: a site with https:// or a t.me channel. An empty link takes the banner off.",
+            "save": "Save the link",
+            "saved": "Saved."
+        },
         "look": {
             "heading": "Look of the mini app",
             "schemes": "Ready schemes",
@@ -996,6 +1013,7 @@
             "resetQuestion": "Remove the colors and the background picture? The banner and the avatar stay."
         },
         "errors": {
+            "promoLink": "This has to be the address of a site that starts with https://",
             "name": "Enter a name of 2 to 40 characters",
             "mode": "Choose which games to post",
             "timeZone": "Choose a time zone from the list",
