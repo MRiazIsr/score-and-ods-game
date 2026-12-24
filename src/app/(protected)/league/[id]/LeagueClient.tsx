@@ -35,18 +35,20 @@ interface ChannelSide {
     username: string | null;
     /** The tab with the settings can be opened. */
     settings: boolean;
-    /** From Telegram and from the site together. */
-    players: number;
-    /** The own row when it is below the table. */
-    below: { place: number; points: number } | null;
     /** Posted games that can still be predicted. */
     games: NhlGameView[];
 }
 
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
+    /** The own row when it is below the table. */
+    below: { place: number; points: number } | null;
+    /** From Telegram, from the widget and from the site together. */
+    players: number;
+    /** Some came through the widget. They are no members, and they go with the league. */
+    hasWidgetPlayers: boolean;
     /** Of a league that is played in a Telegram channel. */
     channel: ChannelSide | null;
     /** Those who cannot come back. Only the owner gets them. */
@@ -66,7 +68,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, below, players, hasWidgetPlayers, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -99,12 +101,12 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                     </Link>
                 }
                 name={league.name}
-                text={channel ? t("channel.playing", { count: channel.players }) : t("members", { count: league.members.length })}
+                text={channel || hasWidgetPlayers ? t("channel.playing", { count: players }) : t("members", { count: league.members.length })}
                 tournaments={league.tournaments}
                 avatar={league.avatar}
                 banner={league.banner}
             />
-            {isOwner && channel?.settings && <LeagueTabs id={league.id} active="league" />}
+            {isOwner && <LeagueTabs id={league.id} active="league" telegram={!!channel?.settings} />}
             <div className="flex flex-wrap items-center gap-3">
                 {league.tournaments.length > 1 && (
                     <Segmented
@@ -138,10 +140,11 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
                 <ScoreBoardTable data={{ entries }} currentUserId={me} marks={marks} />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
-                    {channel?.below && <strong className="block text-ink">{t("channel.below", channel.below)}</strong>}
-                    {t(channel ? "channel.scoringNote" : "scoringNote")}
+                    {below && <strong className="block text-ink">{t("channel.below", below)}</strong>}
+                    {t(channel ? "channel.scoringNote" : hasWidgetPlayers ? "widget.scoringNote" : "scoringNote")}
                     {view.shown === "all" && ` ${t("sumNote")}`}
                     {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
+                    {league.websites.length > 0 && ` ${t("widget.shownOn", { count: league.websites.length, sites: league.websites.join(", ") })}`}
                 </p>
             </div>
 
@@ -259,7 +262,7 @@ export default function LeagueClient({ league, inviteUrl, entries, channel, bann
                             />
                             <LeagueAction
                                 label={t("delete")}
-                                question={t(channel ? "channel.deleteQuestion" : "deleteQuestion")}
+                                question={t(channel ? "channel.deleteQuestion" : "deleteQuestion") + (hasWidgetPlayers ? ` ${t("widget.deleteQuestion")}` : "")}
                                 confirm={t("delete")}
                                 action={() => deleteLeague(league.id)}
                             />

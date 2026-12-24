@@ -22,6 +22,7 @@ interface LookPreviewProps {
     /** The address of the background picture. */
     picture: string | null;
     promo: NonNullable<Face>["promo"];
+    widget?: boolean;
 }
 
 /** What the players will see: the real parts of the mini app, in Russian like the app, with example games. */
@@ -75,7 +76,7 @@ function examples(now: number): Answer<League> {
     };
 }
 
-function Screen({ title, username, avatar, banner, promo }: LookPreviewProps) {
+function Screen({ title, username, avatar, banner, promo, widget }: LookPreviewProps) {
     const t = useTranslations("app.tab");
     const [league] = useState(() => examples(Date.now()));
     return (
@@ -88,7 +89,7 @@ function Screen({ title, username, avatar, banner, promo }: LookPreviewProps) {
                 value="games"
                 onChange={() => {}}
             />
-            <TgGames telegram={{ initData: "", code: "", tab: "games" }} league={league} change={() => {}} />
+            <TgGames access={{ initData: "", code: "", tab: "games" }} league={league} change={() => {}} widget={widget ? { fields: () => null, body: () => null } : undefined} />
         </div>
     );
 }

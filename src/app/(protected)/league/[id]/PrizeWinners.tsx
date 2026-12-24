@@ -24,7 +24,7 @@ function Winner({ leagueId, winner, first }: { leagueId: string; winner: PrizeWi
     const t = useTranslations("prizes");
     const [pending, start] = useTransition();
     const [error, setError] = useState<string>();
-    const { id, name, chat, place, fromBottom, prize, kind, tournament, days, handed } = winner;
+    const { id, name, chat, mail, place, fromBottom, prize, kind, tournament, days, handed } = winner;
     const period = kind === "SEASON" ? t("season", { tournament: TOURNAMENTS[tournament!].name }) : days;
     const toggle = () => start(async () => setError((await setPrizeHandedOver(leagueId, id, !handed))?.message));
 
@@ -33,6 +33,7 @@ function Winner({ leagueId, winner, first }: { leagueId: string; winner: PrizeWi
             <div className="min-w-0" style={{ fontSize: 14, lineHeight: 1.45, overflowWrap: "anywhere" }}>
                 <p style={{ fontWeight: 600 }}>
                     {chat ? <a href={chat} target="_blank" rel="noreferrer" className="tap text-brand underline"><bdi>{name}</bdi></a> : <bdi>{name}</bdi>}
+                    {mail && <> · <a href={`mailto:${encodeURIComponent(mail).replace("%40", "@")}`} className="tap text-brand underline">{mail}</a></>}
                     {" — "}{prize}
                 </p>
                 <p className="text-ink2" style={{ fontSize: 13 }}>

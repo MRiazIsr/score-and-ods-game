@@ -69,16 +69,16 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
             <Segmented ariaLabel={t("tab.label")} options={TABS.filter((id) => id !== "prizes" || league.prizes).map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
             {/* stays in the page: it holds the typed scores */}
             <div hidden={tab !== "games"}>
-                <TgGames telegram={telegram} league={league} change={change} />
+                <TgGames access={telegram} league={league} change={change} />
             </div>
-            {tab === "table" && <div className="tg-table"><TgTable telegram={telegram} /></div>}
-            {tab === "prizes" && <TgPrizes telegram={telegram} />}
+            {tab === "table" && <div className="tg-table"><TgTable access={telegram} /></div>}
+            {tab === "prizes" && <TgPrizes access={telegram} />}
             {tab === "rules" && <Rules />}
         </div>
     );
 }
 
-function Rules() {
+export function Rules() {
     const t = useTranslations("app.rules");
     return (
         <div className="card grid gap-5 p-4" style={{ fontSize: 15, lineHeight: 1.5 }}>

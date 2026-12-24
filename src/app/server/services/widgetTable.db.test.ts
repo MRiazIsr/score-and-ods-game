@@ -1,0 +1,110 @@
+import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { PrismaClient } from "@prisma/client";
+
+// Needs a migrated, disposable database, like betRepository.db.test.ts.
+const url = process.env.TEST_DATABASE_URL;
+if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATABASE_URL must point to a *_test database");
+
+describe.skipIf(!url)("the table of a league with players of a widget", async () => {
+    if (!url) return;
+    process.env.DATABASE_URL = url;
+    const db = new PrismaClient({ datasourceUrl: url });
+    const { leagueEntries } = await import("./leagueBoard");
+    const { leagueTable, tableOnSite } = await import("./channelPlay");
+    const { forgetTables } = await import("./tableCache");
+    const { privateLeagueRepository: leagues } = await import("../db/repositories/privateLeagueRepository");
+    const { predictionRepository } = await import("../db/repositories/predictionRepository");
+    const { nhlRepository } = await import("../db/repositories/nhlRepository");
+    const { userRepository } = await import("../db/repositories/userRepository");
+
+    const PL = 2021;
+    const NOW = new Date("2026-12-26T12:00:00Z"); // Saturday
+    /** Monday in UTC, still Sunday for the NHL. */
+    const NIGHT = new Date("2026-12-28T03:00:00Z");
+    let anna: string, boris: string, league: string;
+    const wipe = async () => {
+        await db.user.deleteMany();
+        await db.nhlGame.deleteMany();
+        await db.nhlTeam.deleteMany();
+        await db.match.deleteMany();
+        await db.competition.deleteMany();
+        await db.team.deleteMany();
+    };
+    const addUser = async (username: string) => (await db.user.create({ data: { username, usernameChosenAt: NOW } })).id;
+    const addGame = async (id: number, season: number, week: number, day: string, picks: [string, number, number][]) => {
+        await db.nhlGame.create({
+            data: {
+                id, season, week, gameType: 2, gameDate: new Date(day), startsAt: new Date(day), status: "FINISHED", homeTeamId: 1, awayTeamId: 2,
+                homeScore: 4, awayScore: 3, homeScoreReg: 3, awayScoreReg: 3, lastPeriod: "OT", syncedAt: NOW,
+            },
+        });
+        await db.nhlPrediction.createMany({ data: picks.map(([userId, homeScore, awayScore]) => ({ userId, gameId: id, homeScore, awayScore })) });
+    };
+    const addMatch = async (id: number, seasonId: string, at: string, picks: [string, number, number][]) => {
+        await db.match.create({
+            data: { id, competitionId: PL, seasonId, homeTeamId: 1, awayTeamId: 2, utcDate: new Date(at), status: "FINISHED", homeScoreFt: 2, awayScoreFt: 1 },
+        });
+        for (const [userId, home, away] of picks) await predictionRepository.upsert(userId, id, home, away);
+        await predictionRepository.reconcilePointsForFinishedMatch(id, 2, 1);
+    };
+    const points = (entries: { userId: string; points: number }[]) => entries.map((e) => [e.userId, e.points]);
+
+    beforeEach(async () => {
+        await wipe();
+        [anna, boris] = [await addUser("anna"), await addUser("boris")];
+        await db.competition.create({ data: { id: PL, code: "PL", name: "PL", type: "LEAGUE" } });
+        const [old, season] = [2025, 2026].map((year) => ({ competitionId: PL, year }));
+        const { id: before } = await db.season.create({ data: old });
+        const { id: current } = await db.season.create({ data: season });
+        await db.competition.update({ where: { id: PL }, data: { activeSeasonId: current } });
+        await db.team.createMany({ data: [{ id: 1, name: "A" }, { id: 2, name: "B" }] });
+        await db.nhlTeam.createMany({ data: [1, 2].map((id) => ({ id, name: `T${id}`, shortName: `T${id}`, abbrev: "T", logoUrl: "t.svg" })) });
+        await addMatch(1, current, "2026-12-26T12:00:00Z", [[anna, 2, 1]]);
+        await addMatch(2, current, "2026-12-28T01:00:00Z", [[boris, 1, 0]]); // already the next week in UTC
+        await addMatch(3, before, "2025-12-26T12:00:00Z", [[anna, 2, 1]]);
+        await addGame(1, 20262027, 13, "2026-12-26", [[boris, 2, 2]]);
+        await addGame(2, 20262027, 12, "2026-12-19", [[boris, 3, 3]]);
+        await addGame(3, 20252026, 13, "2025-12-26", [[boris, 3, 3]]);
+        for (const season of [20262027, 20252026]) await nhlRepository.scoreFinished(season);
+
+        league = (await leagues.create(anna, "Friday", ["PL", "NHL"]))!.id;
+        await db.privateLeagueMember.create({ data: { leagueId: league, userId: boris } });
+    });
+    afterEach(() => { setSystemTime(); });
+    afterAll(async () => {
+        await wipe();
+        await db.$disconnect();
+    });
+
+    test("counts like the table of members", async () => {
+        for (const now of [NOW, NIGHT]) {
+            setSystemTime(now); // leagueEntries takes the week of football from the clock
+            for (const period of ["week", "season", "all"] as const) {
+                for (const only of [undefined, "PL", "NHL"] as const) {
+                    const old = await leagueEntries(only ? [only] : ["PL", "NHL"], period, [anna, boris], now);
+                    forgetTables(league);
+                    const { entries } = await tableOnSite(league, anna, period, now, only);
+                    expect([now, period, only, points(entries)]).toEqual([now, period, only, points(old)]);
+                }
+            }
+        }
+    });
+
+    test("has the players of the widget, and says who is who", async () => {
+        const mark = await userRepository.createWidgetPlayer({ leagueId: league, keyHash: "k", username: "mark77", name: "Mark", email: null });
+        if (mark === "taken") throw new Error();
+        await db.nhlPrediction.create({ data: { userId: mark.id, gameId: 1, homeScore: 3, awayScore: 3 } });
+        await db.nhlPrediction.create({ data: { userId: mark.id, gameId: 2, homeScore: 3, awayScore: 3 } });
+        await nhlRepository.scoreFinished(20262027);
+        forgetTables(league);
+        const table = await leagueTable(league, mark, "season", NOW);
+        expect(table.rows.map((r) => [r.name, r.points, r.mine])).toEqual([["@boris", 7, false], ["Mark @mark77", 6, true], ["@anna", 3, false]]);
+        expect(table.players).toBe(3);
+    });
+
+    test("a tournament without a season gives zeros", async () => {
+        await leagues.setTournaments(league, anna, ["CL"]);
+        forgetTables(league);
+        expect((await tableOnSite(league, anna, "season", NOW)).entries.map((e) => e.points)).toEqual([0, 0]);
+    });
+});

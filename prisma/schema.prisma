@@ -76,6 +76,13 @@ model User {
   googleId           String?   @unique @map("google_id") @db.VarChar(64)
   /// Not a way to sign in to the site: the player of a Telegram channel league.
   telegramId         String?   @unique @map("telegram_id") @db.VarChar(32)
+  /// A player of the widget on somebody's website, who plays in this one league and goes with it. The tag is the username.
+  widgetLeagueId     String?   @map("widget_league_id") @db.Uuid
+  widgetName         String?   @map("widget_name") @db.VarChar(32)
+  /// SHA-256 of the key that the player's browser keeps.
+  widgetKeyHash      String?   @unique @map("widget_key_hash") @db.VarChar(64)
+  /// Where to write about a prize. Not verified, so never `email`, which signs in.
+  widgetEmail        String?   @map("widget_email") @db.VarChar(255)
   profileImage       String?   @map("profile_image")
   isAdmin            Boolean   @default(false) @map("is_admin")
   isBanned           Boolean   @default(false) @map("is_banned")
@@ -95,7 +102,8 @@ model User {
   predictions         UserPrediction[]
   passwordResetTokens PasswordResetToken[]
   betSlips            BetSlip[]
-  ownedLeagues        PrivateLeague[]
+  ownedLeagues        PrivateLeague[]       @relation("LeagueOwner")
+  widgetLeague        PrivateLeague?        @relation("WidgetPlayers", fields: [widgetLeagueId], references: [id], onDelete: Cascade)
   leagueMemberships   PrivateLeagueMember[]
   bansGot             LeagueBan[]           @relation("BannedPlayer")
   bansGiven           LeagueBan[]           @relation("BannedBy")
@@ -106,6 +114,7 @@ model User {
   nhlBetSlips         NhlBetSlip[]
 
   @@index([isDeleted])
+  @@index([widgetLeagueId])
   @@map("users")
 }
 
@@ -389,13 +398,16 @@ model PrivateLeague {
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
   /// Listed for every signed-in player, who can join without the link. The table is for members only either way.
   isPublic      Boolean  @default(false) @map("is_public")
+  /// Hosts of the websites that may show the widget, without "www.". Empty: the widget is off.
+  widgetSites    String[] @default([]) @map("widget_sites")
   /// "How to get the prize", for the winners.
   prizeNote     String?  @map("prize_note") @db.VarChar(200)
   createdAt     DateTime @default(now()) @map("created_at")
 
   competition Competition?              @relation(fields: [competitionId], references: [id])
-  owner       User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User                      @relation("LeagueOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members     PrivateLeagueMember[]
+  widgetPlayers User[]                    @relation("WidgetPlayers")
   tournaments PrivateLeagueTournament[]
   prizePeriods PrizePeriod[]
   prizeAwards PrizeAward[]
@@ -465,6 +477,8 @@ model PrizeAward {
   place      Int
   fromBottom Boolean         @map("from_bottom")
   prize      String          @db.VarChar(80)
+  /// Of a player of the widget, as it was when the period was closed. Only the owner sees it.
+  email      String?         @db.VarChar(255)
   /// Set by the owner of the league, who alone sees it.
   handedAt   DateTime?       @map("handed_at")
   createdAt  DateTime        @default(now()) @map("created_at")

@@ -45,9 +45,11 @@ interface LookSettingsProps {
     face: NonNullable<Face>;
     /** Without a picture storage only the colors can be set. */
     canUpload: boolean;
+    /** Of a league without a channel: the preview is that of the widget. */
+    widget?: boolean;
 }
 
-export function LookSettings({ leagueId, title, username, face, canUpload }: LookSettingsProps) {
+export function LookSettings({ leagueId, title, username, face, canUpload, widget }: LookSettingsProps) {
     const t = useTranslations("channels.look");
     const errors = useTranslations("privateLeague.errors");
     const router = useRouter();
@@ -239,6 +241,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload }: Loo
                     look={draft}
                     picture={draft ? pictureShown : null}
                     promo={face.promo}
+                    widget={widget}
                 />
                 <p className="text-ink2" style={{ fontSize: 13, marginTop: 8 }}>{t("pictures")}</p>
             </div>

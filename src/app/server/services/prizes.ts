@@ -266,6 +266,7 @@ export async function prizeWinners(leagueId: string, ownerId: string, locale: st
         name: a.name,
         // Only for a Telegram player: the "@name" of a site account is not a Telegram one.
         chat: a.telegram && USERNAME.test(a.name) ? `https://t.me/${a.name.slice(1)}` : null,
+        mail: a.email,
         place: a.place,
         fromBottom: a.fromBottom,
         prize: a.prize,

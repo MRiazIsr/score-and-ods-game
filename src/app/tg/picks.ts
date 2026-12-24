@@ -6,7 +6,7 @@ export type Face = Awaited<ReturnType<typeof privateLeagueRepository.face>>;
 export type League = Awaited<ReturnType<typeof openLeague>> & { face?: Face };
 export type Results = Awaited<ReturnType<typeof savePicks>>;
 /** `gone`: the server refused a pick because the game is not in the league any more. */
-export type Game = League["games"][number] & { gone?: boolean };
+export type Game = League["games"][number] & { gone?: boolean; tournament?: string };
 
 /** null: the field is empty. */
 export interface Score { home: number | null; away: number | null }
@@ -16,6 +16,9 @@ export type Typed = Record<number, Score>;
 const EMPTY: Score = { home: null, away: null };
 
 export const isOpen = (game: Game, now: number) => game.open && !game.gone && Date.parse(game.startsAt) > now;
+
+/** For the widget, which shows only the first few: a game in play must not push an open one behind "Show more". */
+export const openFirst = (games: Game[], now: number) => [...games.filter((g) => isOpen(g, now)), ...games.filter((g) => !isOpen(g, now))];
 
 export const shownScore = (game: Game, typed: Typed): Score => typed[game.id] ?? game.pick ?? EMPTY;
 

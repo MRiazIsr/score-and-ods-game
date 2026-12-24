@@ -225,7 +225,7 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
 type Row = Pick<AdminPlayer, "userId" | "name" | "hidden" | "site"> & Partial<AdminPlayer>;
 
 /** `max`: how many of the newest are asked for at most. */
-export function Players({ leagueId, ownerId, first, newest, count, max }: { leagueId: string; ownerId: string; first: Row[]; newest: Row[]; count: number; max: number }) {
+export function Players({ leagueId, ownerId, first, newest, count, max, hint }: { leagueId: string; ownerId: string; first: Row[]; newest: Row[]; count: number; max: number; hint?: string }) {
     const t = useTranslations("channels.players");
     const tLeague = useTranslations("privateLeague");
     const heading = useRef<HTMLParagraphElement>(null);
@@ -279,7 +279,7 @@ export function Players({ leagueId, ownerId, first, newest, count, max }: { leag
     return (
         <>
             <p ref={heading} tabIndex={-1} style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{t("count", { count })}</p>
-            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("hint")}</p>
+            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{hint ?? t("hint")}</p>
             <p style={{ padding: "12px 0 4px", fontSize: 14, fontWeight: 600 }}>{t("season")}</p>
             {/* A hundred rows would push the settings out of sight. Without an anchor, or it would scroll up with a player who gets hidden. */}
             <div className="max-h-[460px] overflow-y-auto [overflow-anchor:none]">{list(first)}</div>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { leagueDay, periodCanClose, periodIsOver, placeRange, seasonIsOver, weekOf, winners, type Prize } from "./leaguePrizes";
+import { forPrizes, leagueDay, periodCanClose, periodIsOver, placeRange, seasonIsOver, weekOf, winners, type Prize } from "./leaguePrizes";
 
 /** Players "p1", "p2", … with these points, best first. */
 const table = (...points: number[]) => points.map((p, i) => ({ name: `p${i + 1}`, points: p }));
@@ -146,4 +146,10 @@ describe("the season of a tournament", () => {
         expect(seasonIsOver([game("2027-05-20")], "2027-05-30", "2027-05-29")).toBe(true);
         expect(seasonIsOver([game("2027-05-20")], "2027-05-30", null)).toBe(false);
     });
+});
+
+test("prizes are for accounts, Telegram players, and those of the widget with an email, each email once", () => {
+    const row = (name: string, widget: boolean, email: string | null) => ({ name, widget, email });
+    const ranking = [row("a", true, null), row("b", true, "x@x.com"), row("c", false, null), row("d", true, "x@x.com"), row("e", true, "y@y.com"), row("f", false, null)];
+    expect(forPrizes(ranking).map((r) => r.name)).toEqual(["b", "c", "e", "f"]);
 });

@@ -40,8 +40,13 @@ const nextConfig: NextConfig = {
                 ],
             },
             {
-                source: "/((?!tg$).*)",
+                // The widget names its websites itself, see src/proxy.ts.
+                source: "/((?!tg$|widget/).*)",
                 headers: [{ key: "X-Frame-Options", value: "DENY" }],
+            },
+            {
+                source: "/widget.js",
+                headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
             },
             {
                 source: "/tg",

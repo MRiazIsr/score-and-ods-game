@@ -6,10 +6,11 @@ import { getSession } from "@/app/actions/auth";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { publicUrl } from "@/app/lib/oauth/url";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
+import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
-import { channelLeagueOnSite } from "@/app/server/services/channelPlay";
+import { channelLeagueOnSite, tableOnSite } from "@/app/server/services/channelPlay";
 import { telegramConfig } from "@/app/server/telegram/config";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
@@ -40,11 +41,16 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
     const { channel } = league;
-    const locale = await getLocale();
-    const [board, banned, prizes, settings, winners, marks] = await Promise.all([
-        channel
-            ? channelLeagueOnSite(league.id, me, period)
-            : leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId)).then((entries) => ({ entries, below: null, players: 0, games: [] })),
+    const [locale, hasWidgetPlayers] = await Promise.all([getLocale(), userRepository.hasWidgetPlayers(league.id)]);
+    const board = async () => {
+        if (channel) return channelLeagueOnSite(league.id, me, period);
+        // Thousands can come through a widget: too many for leagueEntries.
+        if (hasWidgetPlayers) return { ...(await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown)), games: [] };
+        const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
+        return { entries, below: null, players: entries.length, games: [] };
+    };
+    const [{ entries, below, players, games }, banned, prizes, settings, winners, marks] = await Promise.all([
+        board(),
         league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
         prizeView(league.id, locale, me),
         league.ownerId === me ? prizeSettings(league.id) : null,
@@ -62,19 +68,21 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 banner: league.bannerKey,
                 ownerId: league.ownerId,
                 isPublic: league.isPublic,
+                websites: league.widgetSites,
                 memberCount: league._count.members,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
-            entries={board.entries}
+            entries={entries}
+            below={below}
+            players={players}
+            hasWidgetPlayers={hasWidgetPlayers}
             channel={channel && {
                 state: connectionOf(channel),
                 title: channel.chatTitle,
                 username: channel.chatUsername,
                 settings: telegramConfig() !== null,
-                players: board.players,
-                below: board.below,
-                games: board.games,
+                games,
             }}
             banned={banned}
             prizes={prizes}

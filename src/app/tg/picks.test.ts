@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { afterSave, changedPicks, countIncomplete, type Game, isIncomplete, isOpen, isWhole, nextStart, withResults } from "./picks";
+import { afterSave, changedPicks, countIncomplete, type Game, isIncomplete, isOpen, isWhole, nextStart, openFirst, withResults } from "./picks";
 
 const NOW = Date.parse("2026-12-27T20:00:00Z");
 const game = (id: number, over: Partial<Game> = {}): Game => ({
@@ -14,6 +14,11 @@ const game = (id: number, over: Partial<Game> = {}): Game => ({
     pick: null,
     points: null,
     ...over,
+});
+
+test("the widget has the open games first", () => {
+    const inPlay = game(1, { startsAt: "2026-12-27T19:00:00.000Z", status: "IN_PLAY", open: false });
+    expect(openFirst([inPlay, game(2), game(3)], NOW).map((g) => g.id)).toEqual([2, 3, 1]);
 });
 
 describe("isOpen", () => {

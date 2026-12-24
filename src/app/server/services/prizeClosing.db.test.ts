@@ -66,6 +66,25 @@ describe.skipIf(!url)("closing the periods with prizes", async () => {
         await db.$disconnect();
     });
 
+    test("players of the widget: no email, no prize; one email, one prize; the email stays as it was", async () => {
+        const { userRepository } = await import("../db/repositories/userRepository");
+        const mark = async (username: string, email: string | null) => {
+            const made = await userRepository.createWidgetPlayer({ leagueId: league, keyHash: username, username, name: "Mark", email });
+            if (made === "taken") throw new Error();
+            return made.id;
+        };
+        await addGame(1);
+        const [none, first, again] = [await mark("none", null), await mark("first", "m@example.com"), await mark("again", "m@example.com")];
+        const ann = await player("ann", "11");
+        for (const [id, points] of [[none, 3], [first, 2], [again, 1], [ann, 1]] as const) await predict(id, 1, points);
+        await savePrizes(league, owner, { ...WEEK, bottom: null }, NOW);
+        await closePrizePeriods(MONDAY);
+        await userRepository.setWidgetEmail(first, "thief@example.com");
+        const list = await prizeWinners(league, owner, "en");
+        expect(list.map((w) => [w.place, w.name, w.mail])).toEqual([[1, "Mark @first", "m@example.com"], [2, "@ann", null]]);
+        expect(JSON.stringify(await prizeView(league, "en", first, MONDAY))).not.toContain("example.com");
+    });
+
     test("a repeating week is closed once, and runs on", async () => {
         await aWeek();
         await savePrizes(league, owner, WEEK, NOW);

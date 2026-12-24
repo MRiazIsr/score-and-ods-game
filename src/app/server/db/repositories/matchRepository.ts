@@ -149,6 +149,16 @@ export const matchRepository = {
         });
     },
 
+    /** In order of start, with the prediction of this player only. */
+    async findWithPick(where: Prisma.MatchWhereInput, userId: string | null, limit?: number): Promise<MatchWithPick[]> {
+        return prisma.match.findMany({
+            where,
+            include: { homeTeam: true, awayTeam: true, predictions: userId ? { where: { userId } } : { take: 0 } },
+            orderBy: [{ utcDate: "asc" }, { id: "asc" }],
+            take: limit,
+        });
+    },
+
     async findRecentByTeam(
         teamId: number,
         competitionIds: number[],

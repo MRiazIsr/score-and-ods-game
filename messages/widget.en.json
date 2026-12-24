@@ -1,0 +1,95 @@
+{
+    "app": {
+        "loading": "Loading…",
+        "retry": "Try again",
+        "failure": {
+            "reopen": "Reload the page.",
+            "blocked": "You cannot take part in this league.",
+            "notFound": "This league is gone.",
+            "taken": "This tag is taken. Choose another one.",
+            "tooMany": "Too many requests. Wait a minute.",
+            "network": "It did not work. Check your connection."
+        },
+        "tab": {
+            "label": "Sections",
+            "games": "Picks",
+            "table": "Table",
+            "prizes": "Prizes",
+            "rules": "Rules"
+        },
+        "games": {
+            "none": "There are no games to predict right now.",
+            "more": "Show {count, plural, one {# more game} other {# more games}}",
+            "past": "Past games",
+            "score": "Score: {team}",
+            "saved": "saved",
+            "incomplete": "fill in both fields",
+            "started": "The game has started",
+            "gone": "This game is no longer in the league",
+            "state": {
+                "IN_PLAY": "In play",
+                "PAUSED": "In play",
+                "SUSPENDED": "Suspended",
+                "POSTPONED": "Postponed",
+                "CANCELED": "Cancelled",
+                "FINISHED": "Finished"
+            },
+            "OT": "({home}:{away} OT)",
+            "SO": "({home}:{away} SO)",
+            "pick": "yours {home}:{away}",
+            "noPick": "No pick",
+            "save": "Save",
+            "saving": "Saving…",
+            "count": "{action}: {count, plural, one {# pick} other {# picks}}",
+            "done": "Saved: {count, plural, one {# pick} other {# picks}}.",
+            "refused": "Not accepted: {count, plural, one {# pick} other {# picks}}. The reason is next to the game.",
+            "zone": "Times are those of your device.",
+            "incompleteCount": "Not filled in: {count, plural, one {# pick} other {# picks}}"
+        },
+        "table": {
+            "period": "Period",
+            "week": "Week",
+            "season": "Season",
+            "empty": "The table appears after the first games.",
+            "players": "Playing: {count}",
+            "place": "Place",
+            "player": "Player",
+            "points": "Points",
+            "you": "you",
+            "emptyWeek": "No points this week yet."
+        },
+        "rules": {
+            "points": "Points",
+            "exact": "exact score",
+            "difference": "right goal difference",
+            "outcome": "right outcome",
+            "regulationTitle": "Regular time",
+            "regulation": "The score after regular time counts, without overtime and shootouts. A game ends 4:3 in overtime. For us it is 3:3.",
+            "picksTitle": "Picks",
+            "change": "You can change a pick until the game starts.",
+            "everywhere": "You have one pick for a game."
+        },
+        "join": {
+            "heading": "Who is playing?",
+            "name": "Name",
+            "tag": "Tag",
+            "tagHint": "Letters a–z, digits and _, 2 to 32 characters. The tag is yours alone and stands next to your name.",
+            "email": "Email for prizes",
+            "emailHint": "Optional. Without an email you cannot get a prize, but you can enter it later.",
+            "seen": "Everybody sees your name, tag and points in the table of the league. Only the owner of the league sees your email, and only if you win.",
+            "browser": "This browser remembers you. On another device you will need a new tag.",
+            "privacy": "Privacy policy",
+            "nameError": "Enter a name, up to 32 characters.",
+            "tagError": "Use letters a–z, digits or _, 2 to 32 characters.",
+            "emailError": "Check the email address."
+        },
+        "email": {
+            "heading": "Enter your email to get prizes",
+            "text": "Prize places are counted among those who left an email. One email, one prize. The owner of the league writes to the winner.",
+            "has": "Your email is saved. If you win, the owner of the league will write to you.",
+            "change": "Change email",
+            "save": "Save email",
+            "first": "Make a pick first, you can enter your email there."
+        }
+    }
+}

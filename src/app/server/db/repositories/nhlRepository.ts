@@ -1,4 +1,4 @@
-import type { MatchStatus, NhlGame, NhlPrediction, NhlTeam } from "@prisma/client";
+import type { MatchStatus, NhlGame, NhlPrediction, NhlTeam, Prisma } from "@prisma/client";
 import type { FeedKind } from "@/app/server/modules/feed/types";
 import type { NhlGameRow, NhlTeamRow, NhlWeek } from "@/app/server/modules/nhl/types";
 import { mondayOf } from "@/app/server/services/nhlWeek";
@@ -101,6 +101,16 @@ export const nhlRepository = {
         });
     },
 
+    /** In order of start, with the prediction of this player only. */
+    async findWithPick(where: Prisma.NhlGameWhereInput, userId: string | null, limit?: number): Promise<NhlGameWithPick[]> {
+        return prisma.nhlGame.findMany({
+            where,
+            include: { homeTeam: true, awayTeam: true, predictions: userId ? { where: { userId } } : { take: 0 } },
+            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+            take: limit,
+        });
+    },
+
     async findGame(id: number, userId: string): Promise<NhlGameWithPick | null> {
         return prisma.nhlGame.findUnique({
             where: { id },
@@ -124,10 +134,10 @@ export const nhlRepository = {
         });
     },
 
-    /** Predictions of all players that are not banned or deleted. */
+    /** Predictions of all players that are not banned or deleted. Without those of widgets: anybody can be many of them. */
     async visiblePicks(gameId: number): Promise<{ homeScore: number; awayScore: number }[]> {
         return prisma.nhlPrediction.findMany({
-            where: { gameId, user: { isBanned: false, isDeleted: false } },
+            where: { gameId, user: { isBanned: false, isDeleted: false, widgetLeagueId: null } },
             select: { homeScore: true, awayScore: true },
         });
     },

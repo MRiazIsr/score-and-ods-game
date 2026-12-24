@@ -2,7 +2,7 @@ import { ChannelPostKind, Prisma } from "@prisma/client";
 import { prisma } from "../client";
 import { lockPlayer } from "./privateLeagueRepository";
 
-export interface TableRow { userId: string; place: number; name: string; points: number; exact: number; difference: number; outcome: number }
+export interface TableRow { userId: string; place: number; name: string; points: number; exact: number; difference: number; outcome: number; /** Of a league that is not of a channel: came through the widget. */ widget?: boolean }
 export interface AdminPlayer { userId: string; name: string; hidden: boolean; site: boolean; place: number | null; points: number }
 export type TablePart = { all: true } | { season: number } | { season: number; week: number } | { day: string };
 
@@ -13,8 +13,15 @@ const partFilter = (part: TablePart) => {
     return Prisma.sql`n.season = ${part.season}`;
 };
 
+/** Those who came through the widget of the league. */
+export const widgetPlayers = (leagueId: string) => Prisma.sql`
+    SELECT u.id AS user_id, u.widget_name || ' @' || u.username AS name, false AS hidden, u.created_at AS joined_at, true AS site
+    FROM users u
+    WHERE u.widget_league_id = ${leagueId}::uuid AND NOT u.is_banned AND NOT u.is_deleted
+        AND NOT EXISTS (SELECT 1 FROM league_bans b WHERE b.league_id = u.widget_league_id AND b.user_id = u.id)`;
+
 /**
- * Everybody who plays: those from Telegram, and the members of the site who predicted a posted game. An account that is both is there once.
+ * Everybody who plays: those from Telegram, the members of the site who predicted a posted game, and those of the widget. An account that is both is there once.
  * A name of the site loses its leading "@": in Telegram it would point to a stranger.
  */
 export const channelPlayers = (leagueId: string) => Prisma.sql`(
@@ -33,6 +40,7 @@ export const channelPlayers = (leagueId: string) => Prisma.sql`(
             JOIN nhl_predictions pr ON pr.game_id = g.game_id AND pr.user_id = m.user_id
             WHERE g.league_id = m.league_id AND g.day IS NOT NULL
         )
+    UNION ALL ${widgetPlayers(leagueId)}
 )`;
 
 /** Every player with points and place. The hidden ones are counted apart, so they take no place in the table. */

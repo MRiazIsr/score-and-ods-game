@@ -20,15 +20,21 @@ describe("request", () => {
         expect(fetchSpy.mock.calls[0]).toEqual(["/api/tg/league/abc123", expect.objectContaining({ method: "GET", headers: { Authorization: "tma signed" } })]);
 
         const picks = [{ gameId: 1, home: 2, away: 0 }];
-        await request(telegram, "/picks", picks);
+        await request(telegram, "/picks", { picks });
         expect(fetchSpy.mock.calls[1]).toEqual([
             "/api/tg/league/abc123/picks",
             expect.objectContaining({ method: "PUT", body: JSON.stringify({ picks }), headers: { Authorization: "tma signed", "Content-Type": "application/json" } }),
         ]);
     });
 
+    test("a visitor of a widget has another address and a key", async () => {
+        reply(200, { games: [] });
+        await request({ api: "/api/widget/ru/1", key: "k" }, "/prizes");
+        expect(fetchSpy.mock.calls[0]).toEqual(["/api/widget/ru/1/prizes", expect.objectContaining({ method: "GET", headers: { Authorization: "Widget k" } })]);
+    });
+
     test.each([
-        [401, "reopen"], [403, "blocked"], [404, "notFound"], [429, "tooMany"], [400, "network"], [500, "network"],
+        [401, "reopen"], [403, "blocked"], [404, "notFound"], [409, "taken"], [429, "tooMany"], [400, "network"], [500, "network"],
     ])("status %d", async (status, failure) => {
         reply(status, { error: "x" });
         expect(await request(telegram, "")).toBe(failure as never);

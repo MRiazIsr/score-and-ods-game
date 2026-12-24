@@ -52,6 +52,7 @@ export default async function InvitePage({ params }: InviteParams) {
                     owner: league.owner.username,
                     members: await peopleIn(league),
                     channel: league.channel && { title: league.channel.chatTitle },
+                    widget: league.widgetSites.length > 0,
                 }
             }
         />
