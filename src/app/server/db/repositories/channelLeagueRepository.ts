@@ -3,6 +3,7 @@ import { ChannelGameMode, ChannelLeague, Prisma } from "@prisma/client";
 import { isUniqueViolation } from "@/app/lib/errors";
 import type { PostTimes } from "@/app/server/services/channelSchedule";
 import { prisma } from "../client";
+import type { NhlGameWithPick } from "./nhlRepository";
 import { newCode } from "./privateLeagueRepository";
 
 export interface ChannelSettings extends PostTimes { name: string; mode: ChannelGameMode }
@@ -40,6 +41,15 @@ export const channelLeagueRepository = {
 
     async findByCode(code: string): Promise<ChannelLeague | null> {
         return prisma.channelLeague.findUnique({ where: { code } });
+    },
+
+    /** Posted games of the league in order of start, with the picks of this player only. */
+    async postedGames(leagueId: string, userId: string | null, where: Prisma.NhlGameWhereInput): Promise<NhlGameWithPick[]> {
+        return prisma.nhlGame.findMany({
+            where: { AND: [where, { channels: { some: { leagueId, day: { not: null } } } }] },
+            include: { homeTeam: true, awayTeam: true, predictions: userId ? { where: { userId } } : { take: 0 } },
+            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+        });
     },
 
     /** Those to post for, or only the one with this id. A banned or deleted owner must not keep publishing through the bot. */

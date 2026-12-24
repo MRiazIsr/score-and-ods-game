@@ -62,6 +62,24 @@ export const userRepository = {
         return u !== null;
     },
 
+    /** Also banned and deleted ones: the caller refuses them. */
+    async findByTelegramId(telegramId: string): Promise<User | null> {
+        return prisma.user.findUnique({ where: { telegramId } });
+    },
+
+    /** Parallel first saves give one account: the slower ones get the row of the first. */
+    async createWithTelegram(telegramId: string, seed: string): Promise<User> {
+        for (let attempt = 1; ; attempt++) {
+            const username = await this.generateUniqueUsername(seed);
+            try {
+                return await prisma.user.create({ data: { username, telegramId } });
+            } catch (err) {
+                if (isUniqueViolation(err, "telegram_id")) return prisma.user.findUniqueOrThrow({ where: { telegramId } });
+                if (attempt === 3 || !isUniqueViolation(err, "username")) throw err;
+            }
+        }
+    },
+
     async create(data: Prisma.UserCreateInput): Promise<User> {
         return prisma.user.create({ data });
     },
