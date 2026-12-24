@@ -6,14 +6,14 @@ import { useLeague } from "./useLeague";
 import type { Telegram } from "./useTelegram";
 
 export function TgPrizes({ telegram }: { telegram: Telegram }) {
-    const { data, failure, load } = useLeague<{ periods: PrizeView }>(telegram, "/prizes");
+    const { data, failure, load } = useLeague<PrizeView>(telegram, "/prizes");
 
     const problem = failure && <Problem failure={failure} retry={load} />;
     if (!data) return problem ?? <Spinner />;
     return (
         <>
             {problem}
-            <PrizeBoard periods={data.periods} />
+            <PrizeBoard view={data} />
         </>
     );
 }

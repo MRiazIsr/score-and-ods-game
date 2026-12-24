@@ -1,4 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import type { Marks } from "@/app/server/services/prizes";
 
 // The marks next to a winner's name. Their colors are the same in every theme: a white ring around
 // a dark outline keeps them visible on light, dark and loud backgrounds alike.
@@ -49,4 +53,22 @@ export function Candy(mark: { label: string; size?: number }) {
             <circle cx={12} cy={12} r={6.5} fill="none" stroke={OUTLINE} strokeWidth={1} />
         </Mark>
     );
+}
+
+const CUPS = ["gold", "silver", "bronze"] as const;
+
+/** What a player has collected, next to the name: "×2" for two of a kind. */
+export function MarkList({ marks }: { marks: Marks | undefined }) {
+    const t = useTranslations("prizes.marks");
+    if (!marks) return null;
+    const collected = [
+        ...CUPS.map((color, i) => ({ key: color, count: marks.cups[i], icon: (label: string) => <Cup place={(i + 1) as 1 | 2 | 3} label={label} size={18} /> })),
+        { key: "candy" as const, count: marks.candies, icon: (label: string) => <Candy label={label} size={18} /> },
+    ].filter((mark) => mark.count > 0);
+    return collected.map(({ key, count, icon }) => (
+        <span key={key} className="ml-1 whitespace-nowrap">
+            {icon(count > 1 ? `${t(key)} ×${count}` : t(key))}
+            {count > 1 && <span aria-hidden style={{ fontSize: 12, fontWeight: 700 }}>×{count}</span>}
+        </span>
+    ));
 }

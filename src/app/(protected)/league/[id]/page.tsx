@@ -12,7 +12,7 @@ import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage
 import { channelLeagueOnSite } from "@/app/server/services/channelPlay";
 import { telegramConfig } from "@/app/server/telegram/config";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
-import { prizeSettings, prizeView } from "@/app/server/services/prizes";
+import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
 import { connectionOf } from "../../channels/connection";
 import LeagueClient from "./LeagueClient";
 
@@ -40,13 +40,16 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
     const { channel } = league;
-    const [board, banned, prizes, settings] = await Promise.all([
+    const locale = await getLocale();
+    const [board, banned, prizes, settings, winners, marks] = await Promise.all([
         channel
             ? channelLeagueOnSite(league.id, me, period)
             : leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId)).then((entries) => ({ entries, below: null, players: 0, games: [] })),
         league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
-        prizeView(league.id, await getLocale()),
+        prizeView(league.id, locale, me),
         league.ownerId === me ? prizeSettings(league.id) : null,
+        league.ownerId === me ? prizeWinners(league.id, me, locale) : [],
+        leagueMarks(league.id),
     ]);
 
     return (
@@ -76,6 +79,8 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
             banned={banned}
             prizes={prizes}
             prizeSettings={settings}
+            winners={winners}
+            marks={marks}
             shown={shown}
             canUpload={isPictureStorageConfigured()}
             period={period}

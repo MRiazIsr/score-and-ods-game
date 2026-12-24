@@ -1,19 +1,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { MarkList } from "@/app/client/components/leagues/PrizeMarks";
 import { initials } from "@/app/client/lib/initials";
 import type { ScoreBoardData, ScoreBoardEntry } from "@/app/server/modules/competitions/types";
+import type { Marks } from "@/app/server/services/prizes";
 
 interface ScoreBoardTableProps {
     data: Pick<ScoreBoardData, "entries">;
     currentUserId?: string;
+    /** Cups and candies of a league, by user id. */
+    marks?: Record<string, Marks>;
 }
 
 function displayName(entry: { tag: string | null; userName: string }): string {
     return entry.tag && entry.tag.length > 0 ? entry.tag : `@${entry.userName}`;
 }
 
-export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
+export function ScoreBoardTable({ data, currentUserId, marks = {} }: ScoreBoardTableProps) {
     const t = useTranslations();
     const entries = data.entries || [];
     const hasEntries = entries.length > 0;
@@ -178,6 +182,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                     <div>
                                         <div style={{ fontWeight: isMe ? 700 : 600 }}>
                                             {displayName(entry)}
+                                            <MarkList marks={marks[entry.userId]} />
                                             {isMe && ` · ${t("scoreboard.you")}`}
                                         </div>
                                         {entry.tag && entry.userName && (
@@ -262,6 +267,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                         </span>
                                         <span style={{ fontSize: 14, fontWeight: isMe ? 700 : 600, color: isMe ? "var(--brand)" : "var(--ink)" }}>
                                             {displayName(entry)}
+                                            <MarkList marks={marks[entry.userId]} />
                                             {isMe && ` · ${t("scoreboard.you")}`}
                                         </span>
                                     </div>
