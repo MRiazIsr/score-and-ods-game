@@ -31,10 +31,14 @@ export const countIncomplete = (games: Game[], typed: Typed, now: number) =>
 /** CompactScoreInput lets a pasted "2.5" through. */
 export const isWhole = ({ home, away }: Score) => [home, away].every((n) => n === null || Number.isInteger(n));
 
-export function changedPicks(games: Game[], typed: Typed, now: number): PickInput[] {
+/**
+ * What "Save" sends. Before the player has `joined` this league also the picks saved in another channel:
+ * sending them is the only way into the table here.
+ */
+export function changedPicks(games: Game[], typed: Typed, joined: boolean, now: number): PickInput[] {
     return games.flatMap((game) => {
         const { home, away } = shownScore(game, typed);
-        const changed = home !== null && away !== null && !isSame({ home, away }, game.pick);
+        const changed = home !== null && away !== null && !(joined && isSame({ home, away }, game.pick));
         return changed && isOpen(game, now) ? [{ gameId: game.id, home, away }] : [];
     });
 }

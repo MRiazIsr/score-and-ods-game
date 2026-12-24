@@ -61,13 +61,14 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
         if (outcome && isFocusLost()) (button.current?.disabled ? status : button).current?.focus({ preventScroll: true });
     }, [outcome]);
 
-    const changed = changedPicks(games, typed, now);
+    const changed = changedPicks(games, typed, joined, now);
     const incomplete = countIncomplete(games, typed, now);
     const anyOpen = games.some((g) => isOpen(g, now));
     const failure = typeof outcome === "string" ? outcome : null;
     const done = typeof outcome === "string" ? null : outcome;
 
-    const unsaved = changed.length + incomplete > 0;
+    // Only what was typed here: picks of another channel are not lost by closing.
+    const unsaved = changedPicks(games, typed, true, now).length + incomplete > 0;
     useEffect(() => {
         const app = window.Telegram?.WebApp;
         if (unsaved) app?.enableClosingConfirmation?.();
@@ -96,7 +97,7 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
         <section key={day}>
             <Heading className="font-display mb-2 text-base font-bold">{day}</Heading>
             <ul className="card divide-y divide-line">
-                {dayGames.map((game) => <GameRow key={game.id} game={game} typed={typed} now={now} onType={type} />)}
+                {dayGames.map((game) => <GameRow key={game.id} game={game} typed={typed} joined={joined} now={now} onType={type} />)}
             </ul>
         </section>
     ));
@@ -139,7 +140,9 @@ export function TgGames({ telegram, league, change }: TgGamesProps) {
     );
 }
 
-function GameRow({ game, typed, now, onType }: { game: Game; typed: Typed; now: number; onType: (id: number, score: Score) => void }) {
+interface GameRowProps { game: Game; typed: Typed; joined: boolean; now: number; onType: (id: number, score: Score) => void }
+
+function GameRow({ game, typed, joined, now, onType }: GameRowProps) {
     const t = useTranslations("app.games");
     const note = useId();
     const { id, home, away, status, regulation, final, pick, points } = game;
@@ -161,7 +164,7 @@ function GameRow({ game, typed, now, onType }: { game: Game; typed: Typed; now: 
                     {!open ? state && ` · ${state}`
                         // Not while the player is still in the row, between the two fields.
                         : isIncomplete(game, typed) ? <span className="group-focus-within:hidden" style={{ color: "var(--loss-ink)" }}> · {t("incomplete")}</span>
-                        : pick && score.home === pick.home && score.away === pick.away && <span style={{ color: "var(--win-ink)" }}> · {t("saved")}</span>}
+                        : joined && pick && score.home === pick.home && score.away === pick.away && <span style={{ color: "var(--win-ink)" }}> · {t("saved")}</span>}
                 </p>
             </div>
             {open ? (

@@ -44,7 +44,7 @@ describe("changedPicks", () => {
             4: { home: 2, away: 3 },
             5: { home: 1, away: null },
         };
-        expect(changedPicks(games, typed, NOW)).toEqual([
+        expect(changedPicks(games, typed, true, NOW)).toEqual([
             { gameId: 2, home: 0, away: 0 },
             { gameId: 4, home: 2, away: 3 },
         ]);
@@ -53,7 +53,24 @@ describe("changedPicks", () => {
     test("not of a game that has started, nor of one that left the list", () => {
         const typed = { 1: { home: 1, away: 0 }, 2: { home: 1, away: 0 }, 9: { home: 1, away: 0 } };
         const games = [game(1, { startsAt: "2026-12-27T19:59:00Z" }), game(2, { gone: true })];
-        expect(changedPicks(games, typed, NOW)).toEqual([]);
+        expect(changedPicks(games, typed, true, NOW)).toEqual([]);
+    });
+
+    test("before joining also the saved ones: they may be from another channel", () => {
+        const pick = { home: 2, away: 1 };
+        const games = [
+            game(1, { pick }),
+            game(2, { pick }), // changed
+            game(3, { pick }), // half wiped
+            game(4, { pick, startsAt: "2026-12-27T19:59:00Z" }),
+            game(5, { pick, open: false }),
+            game(6),
+        ];
+        const typed = { 2: { home: 0, away: 0 }, 3: { home: null, away: 1 } };
+        expect(changedPicks(games, typed, false, NOW)).toEqual([{ gameId: 1, ...pick }, { gameId: 2, home: 0, away: 0 }]);
+        expect(changedPicks(games, typed, true, NOW)).toEqual([{ gameId: 2, home: 0, away: 0 }]);
+        expect(changedPicks(games, {}, false, NOW)).toHaveLength(3);
+        expect(changedPicks(games, {}, true, NOW)).toEqual([]);
     });
 });
 

@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { type MatchStatus, PrismaClient } from "@prisma/client";
+import { changedPicks } from "@/app/tg/picks";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
 const url = process.env.TEST_DATABASE_URL;
@@ -150,6 +151,28 @@ describe.skipIf(!url)("channelPlay", async () => {
         expect((await open()).games).toEqual([]);
         expect(await save(1)).toEqual([{ gameId: 1, result: "unknown" }]);
         expect(await counts()).toEqual([0, 0, 0]);
+    });
+
+    test("a player of one channel enters a second one with the same picks", async () => {
+        await addGame(1, HOUR);
+        await addGame(2, 2 * HOUR);
+        await save(1, 2);
+        const ownerId = (await db.user.findUniqueOrThrow({ where: { username: "owner" } })).id;
+        const second = await db.channelLeague.create({
+            data: { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
+        });
+        await db.channelLeagueGame.createMany({ data: [1, 2].map((gameId) => ({ leagueId: second.id, gameId, day: NOW })) });
+
+        const { joined, games } = await openLeague(second, tg, await account(), NOW);
+        expect(joined).toBe(false);
+        const picks = changedPicks(games, {}, joined, NOW.getTime());
+        expect(picks).toHaveLength(2);
+        expect((await savePicks(second, tg, await account(), picks, NOW)).map((r) => r.result)).toEqual(["saved", "saved"]);
+        for (const { id } of [league, second]) {
+            const { rows, players } = await leagueTable(id, await account(), "season", NOW);
+            expect([players, rows.map((r) => [r.name, r.mine])]).toEqual([1, [["@ivan", true]]]);
+        }
+        expect(await counts()).toEqual([1, 2, 2]);
     });
 
     test("a failure in the middle of a batch still joins the player of the saved picks", async () => {
