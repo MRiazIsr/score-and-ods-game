@@ -152,12 +152,12 @@ No new table. A widget player is a row of `users`, like a Telegram player, becau
 
 ## Security
 
-1. **Framing.** `/widget/<id>` alone loses `X-Frame-Options: DENY`. It answers with `Content-Security-Policy: frame-ancestors` and the hosts of this league, read from the database
+1. **Framing.** `/widget/<language>/<id>` alone loses `X-Frame-Options: DENY`. It answers with `Content-Security-Policy: frame-ancestors` and the hosts of this league, read from the database
    at each request, by a `proxy.ts` that runs for `/widget/*` only. Unknown league, widget off, banned owner or an error: `'none'`.
 2. **The key.** 32 random bytes, made in the frame, kept by the script in the storage of the website, sent as an `Authorization` header. The frame makes it, not the server, so that a repeated first save after a lost
    answer finds the same player and does not say "tag taken". The server keeps only the hash.
 3. **Messages between script and frame** are checked on both sides: the script by the frame's window and our origin, the frame by its parent. The frame sends the key to the origin of the parent only.
-4. **The API of the widget** (`/api/widget/league/<id>…`) reads no cookies, so a signed-in session means nothing there. No answer contains an email or a user id. It is not open to other origins.
+4. **The API of the widget** (`/api/widget/<language>/<id>…`) reads no cookies, so a signed-in session means nothing there. No answer contains an email or a user id. It is not open to other origins.
 5. **Limits.** Per address: 60 new players an hour; a phone operator or a bar puts many people behind one address, and it is the email that guards the prizes. Per player: 60 requests a minute, as in the mini app. Per address without a key: 300 a minute, because many phones share one address.
 6. A website from the list can cover the widget and make its visitor click. All it can reach is that visitor's picks in this league. Accepted.
 7. Names, tags, emails and hosts are checked by the server; a host goes into a header, so it is taken from `URL.hostname` and must match a strict pattern.
