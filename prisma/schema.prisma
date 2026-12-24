@@ -102,6 +102,7 @@ model User {
   nhlPredictions      NhlPrediction[]
   channelLeagues      ChannelLeague[]
   channelPlayerships  ChannelLeaguePlayer[]
+  prizeAwards         PrizeAward[]
   nhlBetSlips         NhlBetSlip[]
 
   @@index([isDeleted])
@@ -389,6 +390,7 @@ model PrivateLeague {
   members     PrivateLeagueMember[]
   tournaments PrivateLeagueTournament[]
   prizePeriods PrizePeriod[]
+  prizeAwards PrizeAward[]
   bans        LeagueBan[]
   /// Played in a Telegram channel: only the games posted there count.
   channel     ChannelLeague?
@@ -418,7 +420,7 @@ model LeagueBan {
   @@map("league_bans")
 }
 
-/// The prizes of a league for one period. Their winners will be kept apart, so a row goes when its period is closed.
+/// The prizes of a league for one period. Their winners are kept apart, so a row goes when its period is closed.
 model PrizePeriod {
   id         String          @id @default(uuid()) @db.Uuid
   leagueId   String          @map("league_id") @db.Uuid
@@ -438,6 +440,33 @@ model PrizePeriod {
 
   @@index([leagueId])
   @@map("prize_periods")
+}
+
+/// A winner, fixed when the period was closed. Later changes of scores, names or prizes do not touch it.
+model PrizeAward {
+  id         String          @id @default(uuid()) @db.Uuid
+  leagueId   String          @map("league_id") @db.Uuid
+  kind       PrizePeriodKind
+  /// The first and the last day of the period.
+  from       DateTime        @map("from_day") @db.Date
+  to         DateTime        @map("to_day") @db.Date
+  tournament String?         @db.VarChar(8)
+  userId     String          @map("user_id") @db.Uuid
+  /// As the table had it then.
+  name       String          @db.VarChar(80)
+  place      Int
+  fromBottom Boolean         @map("from_bottom")
+  prize      String          @db.VarChar(80)
+  /// Set by the owner of the league, who alone sees it.
+  handedAt   DateTime?       @map("handed_at")
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([leagueId, to])
+  @@index([userId])
+  @@map("prize_awards")
 }
 
 model PrivateLeagueTournament {

@@ -21,7 +21,7 @@ const shared = globalThis as unknown as { channelTables?: Map<string, Kept> };
 const tables = shared.channelTables ??= new Map();
 
 /** What `load` gives, or what it gave up to 30 seconds ago. An error is not kept. */
-export function kept<T>(leagueId: string, what: TablePeriod | "prizes", now: Date, load: () => Promise<T>): Promise<T> {
+export function kept<T>(leagueId: string, what: TablePeriod | "prizes" | "marks", now: Date, load: () => Promise<T>): Promise<T> {
     const key = `${leagueId} ${what}`;
     const at = now.getTime();
     const found = tables.get(key);
@@ -40,5 +40,5 @@ export const keptTable = (leagueId: string, period: TablePeriod, now: Date, load
 
 /** Call it after a change that must be seen at once. */
 export function forgetTables(leagueId: string): void {
-    for (const what of ["week", "season", "all", "prizes"]) tables.delete(`${leagueId} ${what}`);
+    for (const what of ["week", "season", "all", "prizes", "marks"]) tables.delete(`${leagueId} ${what}`);
 }

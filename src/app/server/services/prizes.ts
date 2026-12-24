@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { UNSAFE } from "@/app/lib/leagueName";
 import { TOURNAMENT_CODES, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
-import { prizeRepository, type Period, type PeriodChange, type PrizeLeague, type PrizePart } from "../db/repositories/prizeRepository";
+import { prizeRepository, type Award, type Period, type PeriodChange, type PrizeLeague, type PrizePart } from "../db/repositories/prizeRepository";
 import { addDays, leagueDay, seasonIsOver, weekOf, winners, type Prize } from "./leaguePrizes";
 import { kept } from "./tableCache";
 
@@ -193,14 +193,90 @@ export function runningPrizes(leagueId: string, now: Date = new Date()): Promise
     });
 }
 
-/** For the players: the dates written out, and no user ids. */
-export async function prizeView(leagueId: string, locale: string, now: Date = new Date()) {
-    const date = new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    const text = (day: string | null) => day && date.format(new Date(day));
-    return (await runningPrizes(leagueId, now)).map(({ id, kind, tournament, from, to, prizes }) =>
-        ({ id, kind, tournament, from: text(from), to: text(to), prizes }));
+/** How many cups of places 1, 2 and 3 and how many candies a player has collected in a league. */
+export interface Marks { cups: [number, number, number]; candies: number }
+
+/** By user id, up to 30 seconds old, like the table. */
+export function leagueMarks(leagueId: string, now: Date = new Date()): Promise<Record<string, Marks>> {
+    return kept(leagueId, "marks", now, async () => {
+        const marks: Record<string, Marks> = {};
+        for (const { userId, place, fromBottom, count } of await prizeRepository.markCounts(leagueId)) {
+            const mine = (marks[userId] ??= { cups: [0, 0, 0], candies: 0 });
+            if (fromBottom) mine.candies += count;
+            else mine.cups[place - 1] += count;
+        }
+        return marks;
+    });
+}
+
+/** A winner is told for this long, also when a later period has closed meanwhile. */
+const WON_SHOWN_MS = 30 * 24 * 3_600_000;
+
+const written = (locale: string) => {
+    const format = new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    return {
+        day: (day: string | null) => day && format.format(new Date(day)),
+        days: (from: string, to: string) => format.formatRange(new Date(from), new Date(to)),
+    };
+};
+
+/** What an award was for: a season has its tournament, the others their days. */
+const periodOf = ({ kind, tournament, from, to }: Award, date: ReturnType<typeof written>) =>
+    ({ kind, tournament, days: kind === "SEASON" ? null : date.days(from, to) });
+
+/** For the players: the running prizes, the last winners, and what the viewer has won. No user ids. */
+export async function prizeView(leagueId: string, locale: string, viewerId: string | null, now: Date = new Date()) {
+    const date = written(locale);
+    const [running, last, won] = await Promise.all([
+        runningPrizes(leagueId, now),
+        prizeRepository.lastAwards(leagueId),
+        viewerId ? prizeRepository.awardsSince(leagueId, viewerId, new Date(now.getTime() - WON_SHOWN_MS)) : [],
+    ]);
+    const periods = running.map(({ id, kind, tournament, from, to, prizes }) =>
+        ({ id, kind, tournament, from: date.day(from), to: date.day(to), prizes }));
+
+    const groups = new Map<string, Award[]>();
+    for (const a of last) groups.set(`${a.kind} ${a.tournament}`, [...(groups.get(`${a.kind} ${a.tournament}`) ?? []), a]);
+    const winners = [...groups.entries()]
+        .sort(([, a], [, b]) => ORDER.indexOf(a[0].kind) - ORDER.indexOf(b[0].kind))
+        .map(([key, list]) => ({
+            key,
+            ...periodOf(list[0], date),
+            list: list.map((a) => ({ name: a.name, place: a.place, fromBottom: a.fromBottom, prize: a.prize, mine: a.userId === viewerId })),
+        }));
+
+    return {
+        periods,
+        winners,
+        won: won.map((a) => ({ id: a.id, place: a.place, fromBottom: a.fromBottom, prize: a.prize, ...periodOf(a, date) })),
+        // "How to get the prize" is for the winners only.
+        note: won.length ? (await prizeRepository.league(leagueId))?.note ?? null : null,
+    };
 }
 export type PrizeView = Awaited<ReturnType<typeof prizeView>>;
+
+/** A name in the form of a Telegram username, "@…" of 5 to 32 characters. */
+const USERNAME = /^@[A-Za-z]\w{4,31}$/;
+
+/** For the owner: all winners, those still to be handed over first. */
+export async function prizeWinners(leagueId: string, ownerId: string, locale: string) {
+    const date = written(locale);
+    return (await prizeRepository.awardsForOwner(leagueId, ownerId)).map((a) => ({
+        id: a.id,
+        name: a.name,
+        // Only for a Telegram player: the "@name" of a site account is not a Telegram one.
+        chat: a.telegram && USERNAME.test(a.name) ? `https://t.me/${a.name.slice(1)}` : null,
+        place: a.place,
+        fromBottom: a.fromBottom,
+        prize: a.prize,
+        ...periodOf(a, date),
+        handed: a.handedAt && date.day(a.handedAt.toISOString()),
+    }));
+}
+export type PrizeWinner = Awaited<ReturnType<typeof prizeWinners>>[number];
+
+export const markHanded = (leagueId: string, ownerId: string, awardId: string, handed: boolean) =>
+    prizeRepository.setHanded(leagueId, ownerId, awardId, handed);
 
 /** For the form of the owner: what can still be changed. */
 export async function prizeSettings(leagueId: string, now: Date = new Date()) {
