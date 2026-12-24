@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { createHmac } from "crypto";
 import { PrismaClient } from "@prisma/client";
+import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
 const url = process.env.TEST_DATABASE_URL;
@@ -44,9 +45,7 @@ describe.skipIf(!url)("mini app routes", async () => {
     beforeAll(async () => {
         await wipe();
         const ownerId = (await db.user.create({ data: { username: "owner" } })).id;
-        await db.channelLeague.create({
-            data: { ownerId, code: CODE, name: "Ice", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
-        });
+        await addChannelLeague(db, { ownerId, code: CODE, name: "Ice", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
         await db.user.create({ data: { username: "banned", telegramId: "3", isBanned: true } });
         await db.user.create({ data: { username: "deleted", telegramId: "7", isDeleted: true } });
     });
@@ -81,6 +80,16 @@ describe.skipIf(!url)("mini app routes", async () => {
     test("403", async () => {
         for (const id of [3, 7]) expect(await answer(await league.GET(request(id), params()))).toEqual([403, { error: "blocked" }]);
         expect(await answer(await put(3, { picks: [{ gameId: 5, home: 1, away: 0 }] }))).toEqual([403, { error: "blocked" }]);
+    });
+
+    test("403: banned in this league, and only there", async () => {
+        const [{ id: leagueId, ownerId }] = await db.channelLeague.findMany({ where: { code: CODE } });
+        const { id: userId } = await db.user.create({ data: { username: "rude", telegramId: "18" } });
+        await db.leagueBan.create({ data: { leagueId, userId, bannedById: ownerId, name: "@rude" } });
+        await addChannelLeague(db, { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
+        expect(await answer(await league.GET(request(18), params()))).toEqual([403, { error: "blocked" }]);
+        expect(await answer(await put(18, { picks: [{ gameId: 5, home: 1, away: 0 }] }))).toEqual([403, { error: "blocked" }]);
+        expect((await league.GET(request(18), params("klmnopqrst"))).status).toBe(200);
     });
 
     test("404: a wrong code, the feature off", async () => {

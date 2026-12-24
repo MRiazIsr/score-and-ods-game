@@ -8,7 +8,10 @@ import { privateLeagueRepository } from "@/app/server/db/repositories/privateLea
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
+import { channelLeagueOnSite } from "@/app/server/services/channelPlay";
+import { telegramConfig } from "@/app/server/telegram/config";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
+import { connectionOf } from "../../channels/connection";
 import LeagueClient from "./LeagueClient";
 
 type LeagueParams = { params: Promise<{ id: string }>; searchParams: Promise<{ period?: string | string[]; tournament?: string | string[] }> };
@@ -34,7 +37,13 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const period: ScoreBoardPeriod = raw === "week" || raw === "all" ? raw : "season";
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
-    const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
+    const { channel } = league;
+    const [board, banned] = await Promise.all([
+        channel
+            ? channelLeagueOnSite(league.id, me, period)
+            : leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId)).then((entries) => ({ entries, below: null, players: 0, games: [] })),
+        league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
+    ]);
 
     return (
         <LeagueClient
@@ -46,10 +55,21 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 banner: league.bannerKey,
                 ownerId: league.ownerId,
                 isPublic: league.isPublic,
+                memberCount: league._count.members,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
-            entries={entries}
+            entries={board.entries}
+            channel={channel && {
+                state: connectionOf(channel),
+                title: channel.chatTitle,
+                username: channel.chatUsername,
+                settings: telegramConfig() !== null,
+                players: board.players,
+                below: board.below,
+                games: board.games,
+            }}
+            banned={banned}
             shown={shown}
             canUpload={isPictureStorageConfigured()}
             period={period}

@@ -56,6 +56,9 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
     const [edited, setEdited] = useState(false);
     const initial = settings ?? NEW;
     const [chosenZone, setZone] = useState(settings?.timeZone);
+    // The block with the games changes it too. An old value here would switch it back with the next save.
+    const [mode, setMode] = useState({ saved: initial.mode, chosen: initial.mode });
+    if (mode.saved !== initial.mode) setMode({ saved: initial.mode, chosen: initial.mode });
     const [gamesTime, setGamesTime] = useState(initial.gamesTime);
     const [resultsTime, setResultsTime] = useState(initial.resultsTime);
     const [now] = useState(() => new Date());
@@ -105,9 +108,9 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
             <fieldset style={{ margin: "20px 0" }}>
                 <legend className="eyebrow" style={{ marginBottom: 6 }}>{t("form.mode")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
-                    {(["ALL", "SELECTED"] as const).map((mode) => (
+                    {(["ALL", "SELECTED"] as const).map((value) => (
                         <label
-                            key={mode}
+                            key={value}
                             className="flex cursor-pointer items-center gap-3"
                             style={{
                                 minHeight: 48,
@@ -120,13 +123,14 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                             <input
                                 type="radio"
                                 name="mode"
-                                value={mode}
-                                defaultChecked={mode === initial.mode}
+                                value={value}
+                                checked={value === mode.chosen}
+                                onChange={() => setMode({ ...mode, chosen: value })}
                                 style={{ width: 18, height: 18, flexShrink: 0, accentColor: "var(--brand)" }}
                             />
                             <span>
-                                <span className="block" style={{ fontSize: 15, fontWeight: 600 }}>{t(`form.${mode}`)}</span>
-                                <span className="block text-ink2" style={{ fontSize: 13, lineHeight: 1.4 }}>{t(`form.${mode}Hint`)}</span>
+                                <span className="block" style={{ fontSize: 15, fontWeight: 600 }}>{t(`form.${value}`)}</span>
+                                <span className="block text-ink2" style={{ fontSize: 13, lineHeight: 1.4 }}>{t(`form.${value}Hint`)}</span>
                             </span>
                         </label>
                     ))}

@@ -11,6 +11,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ datasourceUrl: url });
     const { channelLeagueRepository: leagues, MAX_CHANNEL_LEAGUES } = await import("./channelLeagueRepository");
+    const { privateLeagueRepository: site, MAX_LEAGUES_PER_PLAYER, MAX_MEMBERS } = await import("./privateLeagueRepository");
 
     const NOW = new Date("2026-12-24T12:00:00Z");
     const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
@@ -27,7 +28,11 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         await db.team.deleteMany();
     };
     const addUser = async (username: string) => (await db.user.create({ data: { username } })).id;
-    const addLeague = async (ownerId = owner) => (await leagues.create(ownerId, settings))!.id;
+    const addLeague = async (ownerId = owner) => {
+        const made = await leagues.create(ownerId, settings);
+        if (typeof made === "string") throw new Error(made);
+        return made.id;
+    };
     const get = (id = league) => db.channelLeague.findUniqueOrThrow({ where: { id } });
     const addGames = async (...ids: number[]) => {
         await db.nhlTeam.createMany({
@@ -50,6 +55,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
 
     beforeEach(async () => {
         await wipe();
+        await db.competition.create({ data: { id: 2021, code: "PL", name: "PL", type: "LEAGUE" } });
         [owner, stranger] = [await addUser("owner"), await addUser("stranger")];
         league = await addLeague();
     });
@@ -60,8 +66,43 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
 
     test("a fourth league is refused, also in parallel", async () => {
         const made = await Promise.all(Array.from({ length: MAX_CHANNEL_LEAGUES + 1 }, () => leagues.create(stranger, settings)));
-        expect(made.filter(Boolean)).toHaveLength(MAX_CHANNEL_LEAGUES);
+        expect(made.filter((m) => m === "tooMany")).toHaveLength(1);
         expect(await leagues.listForOwner(stranger)).toHaveLength(MAX_CHANNEL_LEAGUES);
+        expect(await db.privateLeague.count({ where: { ownerId: stranger } })).toBe(MAX_CHANNEL_LEAGUES);
+    });
+
+    test("a player in 30 leagues gets neither half", async () => {
+        for (let i = 0; i < MAX_LEAGUES_PER_PLAYER; i++) await site.create(stranger, `L${i}`, ["PL"]);
+        expect(await leagues.create(stranger, settings)).toBe("tooManyLeagues");
+        expect(await leagues.listForOwner(stranger)).toEqual([]);
+    });
+
+    test("it is a league of the site: private, for the NHL, with the owner as member and an invite code of its own", async () => {
+        const [mine] = await site.findAllForMember(owner);
+        expect(mine).toMatchObject({ id: league, name: "Ice", ownerId: owner, isPublic: false, tournaments: [{ code: "NHL" }], channel: { chatId: null } });
+        expect(mine.inviteCode).not.toBe((await get()).code);
+        expect(await site.setTournaments(league, owner, ["PL"])).toBe(false);
+        expect((await site.findAllForMember(owner))[0].tournaments).toEqual([{ code: "NHL" }]);
+    });
+
+    test("the name is one, from whichever side it changes", async () => {
+        const names = async () => [(await get()).name, (await site.findAllForMember(owner))[0].name];
+        expect(await site.rename(league, owner, "Puck")).toBe(true);
+        expect(await names()).toEqual(["Puck", "Puck"]);
+        expect(await leagues.saveSettings(league, owner, { ...settings, name: "Night" }, NOW)).toBe(true);
+        expect(await names()).toEqual(["Night", "Night"]);
+        expect(await site.rename(league, stranger, "Mine")).toBe(false);
+        expect(await leagues.saveSettings(league, stranger, { ...settings, name: "Mine" }, NOW)).toBe(false);
+        expect(await names()).toEqual(["Night", "Night"]);
+    });
+
+    test("more than 100 members can join", async () => {
+        await db.$executeRaw`INSERT INTO users (id, username, updated_at) SELECT gen_random_uuid(), 'm' || i, now() FROM generate_series(1, ${MAX_MEMBERS}::int) i`;
+        await db.$executeRaw`INSERT INTO private_league_members (league_id, user_id) SELECT ${league}::uuid, id FROM users WHERE username LIKE 'm%'`;
+        const { inviteCode } = await db.privateLeague.findUniqueOrThrow({ where: { id: league } });
+        expect(await site.join(inviteCode, stranger)).toEqual({ ok: true, leagueId: league });
+        const seen = (await site.findForMember(league, owner))!;
+        expect([seen.members.length, seen._count.members, seen.members.at(-1)!.userId]).toEqual([MAX_MEMBERS, MAX_MEMBERS + 2, stranger]);
     });
 
     test("only the owner sees and changes a league", async () => {
@@ -75,10 +116,10 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await leagues.saveSettings(league, stranger, { ...settings, name: "Mine" }, NOW)).toBe(false);
         expect(await leagues.selectGames(league, stranger, [1], NOW)).toBe(false);
         expect(await leagues.newConnectCode(league, stranger, NOW)).toBeNull();
-        expect(await leagues.delete(league, stranger)).toBe(false);
+        expect(await site.delete(league, stranger)).toBeNull();
         expect((await get()).name).toBe("Ice");
         expect(await games()).toEqual([]);
-        expect(await leagues.delete(league, owner)).toBe(true);
+        expect(await site.delete(league, owner)).toEqual([]);
         expect(await leagues.listForOwner(owner)).toEqual([]);
     });
 

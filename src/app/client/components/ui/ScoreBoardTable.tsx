@@ -180,7 +180,7 @@ export function ScoreBoardTable({ data, currentUserId }: ScoreBoardTableProps) {
                                             {displayName(entry)}
                                             {isMe && ` · ${t("scoreboard.you")}`}
                                         </div>
-                                        {entry.tag && (
+                                        {entry.tag && entry.userName && (
                                             <div className="text-ink2" style={{ fontSize: 12, color: isMe ? "var(--brand)" : "var(--ink2)" }}>
                                                 @{entry.userName}
                                             </div>

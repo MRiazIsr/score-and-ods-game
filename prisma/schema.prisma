@@ -91,6 +91,8 @@ model User {
   betSlips            BetSlip[]
   ownedLeagues        PrivateLeague[]
   leagueMemberships   PrivateLeagueMember[]
+  bansGot             LeagueBan[]           @relation("BannedPlayer")
+  bansGiven           LeagueBan[]           @relation("BannedBy")
   nhlPredictions      NhlPrediction[]
   channelLeagues      ChannelLeague[]
   channelPlayerships  ChannelLeaguePlayer[]
@@ -378,9 +380,33 @@ model PrivateLeague {
   owner       User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members     PrivateLeagueMember[]
   tournaments PrivateLeagueTournament[]
+  bans        LeagueBan[]
+  /// Played in a Telegram channel: only the games posted there count.
+  channel     ChannelLeague?
 
   @@index([ownerId])
   @@map("private_leagues")
+}
+
+/// A player who cannot come back to a league. Every different `bannedBy` is one strike of the player.
+model LeagueBan {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// NULL: the league was deleted. The strike stays.
+  leagueId   String?  @map("league_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  bannedById String   @map("banned_by_id") @db.Uuid
+  /// As the league knew the player at that moment.
+  name       String   @db.VarChar(80)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  league   PrivateLeague? @relation(fields: [leagueId], references: [id], onDelete: SetNull)
+  user     User           @relation("BannedPlayer", fields: [userId], references: [id], onDelete: Cascade)
+  bannedBy User           @relation("BannedBy", fields: [bannedById], references: [id], onDelete: Cascade)
+
+  @@unique([leagueId, userId])
+  @@index([userId])
+  @@index([bannedById])
+  @@map("league_bans")
 }
 
 model PrivateLeagueTournament {
@@ -492,9 +518,10 @@ model NhlPrediction {
   @@map("nhl_predictions")
 }
 
-/// A leaderboard of the players of one Telegram channel over the NHL games posted there.
+/// The Telegram side of a private league with the same id: its players and the NHL games posted in the channel.
 model ChannelLeague {
-  id           String          @id @default(uuid()) @db.Uuid
+  id           String          @id @db.Uuid
+  /// Copies of the private league. The owner never changes, the name is always written in both.
   ownerId      String          @map("owner_id") @db.Uuid
   name         String          @db.VarChar(40)
   mode         ChannelGameMode
@@ -514,6 +541,7 @@ model ChannelLeague {
   resultsFrom  DateTime?       @map("results_from")
   createdAt    DateTime        @default(now()) @map("created_at")
 
+  league       PrivateLeague         @relation(fields: [id], references: [id], onDelete: Cascade)
   owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   connectCodes ChannelConnectCode[]
   games        ChannelLeagueGame[]

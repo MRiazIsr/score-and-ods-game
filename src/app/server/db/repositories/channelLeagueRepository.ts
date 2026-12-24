@@ -5,7 +5,7 @@ import type { PostTimes } from "@/app/server/services/channelSchedule";
 import type { ChatName } from "@/app/server/telegram/botApi";
 import { prisma } from "../client";
 import { isNhlGameOpen, type NhlGameWithPick } from "./nhlRepository";
-import { newCode } from "./privateLeagueRepository";
+import { insertLeague, lockPlayer, newCode } from "./privateLeagueRepository";
 
 export interface ChannelSettings extends PostTimes { name: string; mode: ChannelGameMode }
 
@@ -18,17 +18,15 @@ const hash = (code: string) => createHash("sha256").update(code).digest("hex");
 const settingsData = ({ name, mode, timeZone, gamesTime, resultsTime }: ChannelSettings) =>
     ({ name, mode, timeZone, gamesTime, resultsTime });
 
-/** One lock per player, so that parallel requests cannot pass the limit together. */
-export const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
-    tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
-
 export const channelLeagueRepository = {
-    /** Null when the player already has the most leagues. */
-    async create(ownerId: string, s: ChannelSettings): Promise<{ id: string } | null> {
+    /** The private league and its channel side, or the reason why there is neither. */
+    async create(ownerId: string, s: ChannelSettings): Promise<{ id: string } | "tooMany" | "tooManyLeagues"> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
-            if ((await tx.channelLeague.count({ where: { ownerId } })) >= MAX_CHANNEL_LEAGUES) return null;
-            return tx.channelLeague.create({ data: { ownerId, code: newCode(), ...settingsData(s) }, select: { id: true } });
+            if ((await tx.channelLeague.count({ where: { ownerId } })) >= MAX_CHANNEL_LEAGUES) return "tooMany";
+            const league = await insertLeague(tx, ownerId, s.name, ["NHL"], false);
+            if (!league) return "tooManyLeagues";
+            return tx.channelLeague.create({ data: { id: league.id, ownerId, code: newCode(), ...settingsData(s) }, select: { id: true } });
         });
     },
 
@@ -68,14 +66,17 @@ export const channelLeagueRepository = {
         const zone = old.timeZone !== s.timeZone;
         const games = zone || old.gamesTime !== s.gamesTime || old.mode !== s.mode;
         const results = zone || old.resultsTime !== s.resultsTime;
-        const { count } = await prisma.channelLeague.updateMany({
-            where: { id, ownerId },
-            data: {
-                ...settingsData(s),
-                ...(games && old.activeFrom && { activeFrom: now }),
-                ...(results && old.resultsFrom && { resultsFrom: now }),
-            },
-        });
+        const [, { count }] = await prisma.$transaction([
+            prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { name: s.name } }),
+            prisma.channelLeague.updateMany({
+                where: { id, ownerId },
+                data: {
+                    ...settingsData(s),
+                    ...(games && old.activeFrom && { activeFrom: now }),
+                    ...(results && old.resultsFrom && { resultsFrom: now }),
+                },
+            }),
+        ]);
         return count === 1;
     },
 
@@ -105,10 +106,6 @@ export const channelLeagueRepository = {
             });
             return true;
         });
-    },
-
-    async delete(id: string, ownerId: string): Promise<boolean> {
-        return (await prisma.channelLeague.deleteMany({ where: { id, ownerId } })).count === 1;
     },
 
     /** The plain code, valid for 1 hour. Older codes of the league stop working. */

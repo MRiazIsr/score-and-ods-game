@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { type MatchStatus, PrismaClient } from "@prisma/client";
+import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 import { changedPicks } from "@/app/tg/picks";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -10,7 +11,7 @@ describe.skipIf(!url)("channelPlay", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ datasourceUrl: url });
-    const { openLeague, savePicks, leagueTable } = await import("./channelPlay");
+    const { openLeague, savePicks, channelLeagueOnSite, leagueTable } = await import("./channelPlay");
     const { userRepository } = await import("../db/repositories/userRepository");
     const { nhlRepository } = await import("../db/repositories/nhlRepository");
     const { channelTableRepository: tables } = await import("../db/repositories/channelTableRepository");
@@ -53,9 +54,7 @@ describe.skipIf(!url)("channelPlay", async () => {
     beforeEach(async () => {
         await wipe();
         const ownerId = (await db.user.create({ data: { username: "owner" } })).id;
-        league = await db.channelLeague.create({
-            data: { ownerId, code: "abcdefghij", name: "Ice", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
-        });
+        league = await addChannelLeague(db, { ownerId, code: "abcdefghij", name: "Ice", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
         await db.nhlTeam.createMany({
             data: [[1, "BOS"], [2, "NYI"]].map(([id, abbrev]) => ({ id: Number(id), name: "T", shortName: "T", abbrev: String(abbrev), logoUrl: "x.svg" })),
         });
@@ -149,9 +148,7 @@ describe.skipIf(!url)("channelPlay", async () => {
     test("a game posted only in another league is 'unknown' and not listed", async () => {
         await addGame(1, HOUR, { posted: false });
         const ownerId = (await db.user.findUniqueOrThrow({ where: { username: "owner" } })).id;
-        const other = await db.channelLeague.create({
-            data: { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
-        });
+        const other = await addChannelLeague(db, { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
         await db.channelLeagueGame.create({ data: { leagueId: other.id, gameId: 1, day: NOW } });
         expect((await open()).games).toEqual([]);
         expect(await save(1)).toEqual([{ gameId: 1, result: "unknown" }]);
@@ -163,9 +160,7 @@ describe.skipIf(!url)("channelPlay", async () => {
         await addGame(2, 2 * HOUR);
         await save(1, 2);
         const ownerId = (await db.user.findUniqueOrThrow({ where: { username: "owner" } })).id;
-        const second = await db.channelLeague.create({
-            data: { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" },
-        });
+        const second = await addChannelLeague(db, { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
         await db.channelLeagueGame.createMany({ data: [1, 2].map((gameId) => ({ leagueId: second.id, gameId, day: NOW })) });
 
         const { joined, games } = await openLeague(second, tg, await account(), NOW);
@@ -275,6 +270,24 @@ describe.skipIf(!url)("channelPlay", async () => {
             expect(await leagueTable(league.id, ann, "season", new Date(NOW.getTime() + 30_000))).toEqual({ rows: [], me: null, players: 0 });
         } finally {
             query.mockRestore();
+        }
+    });
+
+    test("the site has the same table as the mini app, and the games a member can still predict", async () => {
+        await addGame(1, -DAY, { status: "FINISHED" });
+        await addGame(2, HOUR);
+        await addGame(3, HOUR, { posted: false });
+        await save(2);
+        const member = (await db.user.create({ data: { username: "bob", usernameChosenAt: NOW } })).id;
+        await db.privateLeagueMember.create({ data: { leagueId: league.id, userId: member } });
+        await db.nhlPrediction.create({ data: { userId: member, gameId: 1, homeScore: 2, awayScore: 1, pointsAwarded: 2, pointsRule: "goalDiff" } });
+        for (const period of ["week", "season", "all"] as const) {
+            const site = await channelLeagueOnSite(league.id, member, period, NOW);
+            const app = await leagueTable(league.id, await account(), period, NOW);
+            expect(site.entries.map((e) => [e.tag, e.points])).toEqual(app.rows.map((r) => [r.name, r.points]));
+            expect(site.entries.map((e) => [e.tag, e.points, e.predictedDifference])).toEqual([["bob", 2, 1], ["@ivan", 0, 0]]);
+            expect([site.players, app.players, site.below]).toEqual([2, 2, null]);
+            expect(site.games.map((g) => [g.id, g.pick])).toEqual([[2, null]]);
         }
     });
 
