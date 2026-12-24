@@ -69,7 +69,7 @@ In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed i
 
 ## Telegram channel leagues
 
-The admin of a Telegram channel creates a league on `/channels`, connects the channel through the bot, and chooses the games and the times of the posts. The bot posts NHL games, results and the table; subscribers predict in a mini app.
+The admin of a Telegram channel creates a league on `/channels`, and in the tab "Telegram" of that league connects the channel through the bot, and chooses the games and the times of the posts. The bot posts NHL games, results and the table; subscribers predict in a mini app.
 
 The feature is off (no link, `/channels` is 404) until all four variables are set:
 

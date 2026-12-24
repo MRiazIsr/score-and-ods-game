@@ -5,11 +5,12 @@ import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import { useHydrated } from "@/app/client/lib/useHydrated";
 import { type Look, lookColors } from "@/app/lib/look";
-import type { League } from "@/app/tg/picks";
+import type { Face, League } from "@/app/tg/picks";
 import { TgGames } from "@/app/tg/TgGames";
 import { TgHeader } from "@/app/tg/TgHeader";
+import { TgPromo } from "@/app/tg/TgPromo";
 import type { Answer } from "@/app/tg/useLeague";
-import { app } from "../../../../../messages/telegram.ru.json";
+import { app } from "../../../../../../messages/telegram.ru.json";
 
 interface LookPreviewProps {
     title: string;
@@ -20,6 +21,7 @@ interface LookPreviewProps {
     look: Look | null;
     /** The address of the background picture. */
     picture: string | null;
+    promo: NonNullable<Face>["promo"];
 }
 
 /** What the players will see: the real parts of the mini app, in Russian like the app, with example games. */
@@ -34,6 +36,7 @@ export function LookPreview(props: LookPreviewProps) {
                 inert
                 lang="ru"
                 data-look={colors?.mode}
+                data-usual={colors ? undefined : ""}
                 className="relative isolate mx-auto h-[640px] w-full max-w-[375px] overflow-hidden border border-line"
                 style={{ ...colors?.tokens, background: "var(--backdrop, var(--paper))", color: "var(--ink)", borderRadius: "var(--r-lg)" }}
             >
@@ -72,12 +75,13 @@ function examples(now: number): Answer<League> {
     };
 }
 
-function Screen({ title, username, avatar, banner }: LookPreviewProps) {
+function Screen({ title, username, avatar, banner, promo }: LookPreviewProps) {
     const t = useTranslations("app.tab");
     const [league] = useState(() => examples(Date.now()));
     return (
         <div className="grid gap-4 p-4 [&_button]:min-h-11">
             <TgHeader title={title} avatar={avatar} banner={banner} subscribe={username ? () => {} : undefined} />
+            {promo.picture && promo.url && <TgPromo picture={promo.picture} url={promo.url} />}
             <Segmented
                 ariaLabel={t("label")}
                 options={(["games", "table", "rules"] as const).map((id) => ({ id, label: t(id) }))}

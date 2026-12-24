@@ -30,7 +30,7 @@ async function ownerOf(params: Params["params"]): Promise<{ id: string; userId: 
 async function done(replaced: string[]): Promise<NextResponse> {
     await Promise.all(replaced.map((key) => removePicture(key)));
     revalidatePath("/league/[id]", "page");
-    revalidatePath("/channels/[id]", "page");
+    revalidatePath("/league/[id]/telegram", "page");
     return NextResponse.json({});
 }
 

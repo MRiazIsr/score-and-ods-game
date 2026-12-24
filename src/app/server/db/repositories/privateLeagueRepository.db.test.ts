@@ -294,11 +294,12 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
 
     test("only the owner changes the look, and the pictures it had are given back", async () => {
         const look = { background: "#0b1d33", accent: "#e4002b", button: null };
+        const promo = { picture: null, url: null };
         expect(await leagues.setLook(league, friend, look)).toBeNull();
-        expect(await leagues.face(league)).toEqual({ avatar: null, banner: null, look: null });
+        expect(await leagues.face(league)).toEqual({ avatar: null, banner: null, look: null, promo });
 
         expect(await leagues.setLook(league, owner, look, { background: "a.webp", banner: "b.webp" })).toEqual({ replaced: [] });
-        expect(await leagues.face(league)).toEqual({ avatar: null, banner: "b.webp", look: { ...look, picture: "a.webp" } });
+        expect(await leagues.face(league)).toEqual({ avatar: null, banner: "b.webp", look: { ...look, picture: "a.webp" }, promo });
 
         // pictures that are not named stay
         expect(await leagues.setLook(league, owner, { ...look, button: "#ffffff" })).toEqual({ replaced: [] });
@@ -307,12 +308,22 @@ describe.skipIf(!url)("privateLeagueRepository", async () => {
         expect(await leagues.setLook(league, owner, look, { background: "c.webp" })).toEqual({ replaced: ["a.webp"] });
         // back to the usual look: the banner stays, the site uses it
         expect(await leagues.setLook(league, owner, null)).toEqual({ replaced: ["c.webp"] });
-        expect(await leagues.face(league)).toEqual({ avatar: null, banner: "b.webp", look: null });
+        expect(await leagues.face(league)).toEqual({ avatar: null, banner: "b.webp", look: null, promo });
+    });
+
+    test("only the owner sets the advertising banner", async () => {
+        expect(await leagues.setPromoLink(league, friend, "https://example.com/")).toBe(false);
+        expect(await leagues.setPicture(league, friend, "promo", "p.webp")).toBeNull();
+        expect(await leagues.setPromoLink(league, owner, "https://example.com/")).toBe(true);
+        expect(await leagues.setPicture(league, owner, "promo", "p.webp")).toEqual({ replaced: null });
+        expect((await leagues.face(league))?.promo).toEqual({ picture: "p.webp", url: "https://example.com/" });
+        expect(await leagues.setPicture(league, owner, "promo", null)).toEqual({ replaced: "p.webp" });
     });
 
     test("a deleted league gives back all its pictures", async () => {
         await leagues.setPicture(league, owner, "avatar", "a.webp");
         await leagues.setPicture(league, owner, "background", "c.webp");
-        expect(await leagues.delete(league, owner)).toEqual(["a.webp", "c.webp"]);
+        await leagues.setPicture(league, owner, "promo", "p.webp");
+        expect(await leagues.delete(league, owner)).toEqual(["a.webp", "c.webp", "p.webp"]);
     });
 });

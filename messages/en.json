@@ -650,6 +650,12 @@
                     ]
                 },
                 {
+                    "heading": "Advertising in the mini app",
+                    "body": [
+                        "The advertising banner in the mini app of a channel is placed by the owner of the channel, who chooses the advertising and answers for it, also under the laws of their country. Pick The Score neither sells nor checks it."
+                    ]
+                },
+                {
                     "heading": "Prizes of leagues",
                     "body": [
                         "The creator of a league may promise prizes to its players. Only the creator gives them and answers for them, also under the laws of their country.",
@@ -783,6 +789,12 @@
         "picturesHint": "JPG, PNG or WebP up to 5 MB, cut around the center. Everyone with the invite link can see them.",
         "avatar": "Avatar",
         "banner": "Banner",
+        "promo": "Advertising picture",
+        "tab": {
+            "label": "Parts of the league",
+            "league": "League",
+            "telegram": "Telegram"
+        },
         "pictureUpload": "Upload",
         "pictureReplace": "Replace",
         "pictureRemove": "Remove",
@@ -838,7 +850,6 @@
         },
         "channel": {
             "heading": "Telegram channel",
-            "settings": "Channel settings and choice of games",
             "open": "Open the channel",
             "games": "Games of the league",
             "gamesText": "Only these games give points: the bot posted them in the channel.",
@@ -860,7 +871,6 @@
         "newHeading": "New league",
         "create": "Create the league",
         "limit": "You have {max} leagues, which is the most. Delete one of them to create a new one.",
-        "back": "← Channel leagues",
         "zoneNote": "Times on this page: {zone}.",
         "state": {
             "new": "Not connected",
@@ -952,7 +962,7 @@
             "points": "{count, plural, one {# point} other {# points}}",
             "list": "Show the other players",
             "listNewest": "Show the {max} newest players",
-            "hint": "A hidden player is not in the table or the posts, can still predict and does not learn of it. A banned player can no longer play in this league. The list of banned players is on the page of the league on the site.",
+            "hint": "A hidden player is not in the table or the posts, can still predict and does not learn of it. A banned player can no longer play in this league. The list of banned players is in the tab “League”.",
             "hidden": "hidden",
             "hide": "Hide",
             "show": "Show",
@@ -961,10 +971,15 @@
             "site": "from the site"
         },
         "settings": "Settings",
-        "delete": {
-            "heading": "Deletion",
-            "button": "Delete the league",
-            "question": "Delete the league for good? The posts stop, and the table disappears in the channel and on the site. Posts that are already published stay in the channel."
+        "promo": {
+            "heading": "Advertising banner",
+            "text": "The banner stands under the header of the mini app, above all tabs, and is marked as advertising. The picture is shown whole. 1200 × 400 fits best, JPG, PNG or WebP up to 5 MB. You answer for the advertising.",
+            "on": "Players see the banner.",
+            "off": "The banner appears when it has both a picture and a link.",
+            "link": "Link",
+            "linkHint": "Where the banner leads: a site with https:// or a t.me channel. An empty link takes the banner off.",
+            "save": "Save the link",
+            "saved": "Saved."
         },
         "look": {
             "heading": "Look of the mini app",
@@ -989,13 +1004,14 @@
             "buttonAsAccent": "Same as accent",
             "buttonHint": "Until you choose one, buttons take the accent.",
             "preview": "What players will see",
-            "pictures": "The avatar and the banner can also be uploaded on the league page of the site.",
+            "pictures": "The avatar and the banner can also be uploaded in the tab “League”.",
             "save": "Save the look",
             "saved": "Saved.",
             "reset": "Back to the usual look",
             "resetQuestion": "Remove the colors and the background picture? The banner and the avatar stay."
         },
         "errors": {
+            "promoLink": "This has to be the address of a site that starts with https://",
             "name": "Enter a name of 2 to 40 characters",
             "mode": "Choose which games to post",
             "timeZone": "Choose a time zone from the list",
@@ -1007,11 +1023,6 @@
             "notAllowed": "That did not work: the league has changed or you have no access to it. Refresh the page.",
             "failed": "That did not work. Please try again.",
             "tooManyLeagues": "You are already in 30 leagues. Leave one of them to create a new one."
-        },
-        "site": {
-            "heading": "The league on the site",
-            "text": "It is the same league with the same table. On the site you can invite friends to it, add pictures and make it public.",
-            "open": "Open the league on the site"
         }
     },
     "prizes": {

@@ -32,7 +32,7 @@ async function setPicture({ id, kind, userId }: Target, key: string | null): Pro
     if (!result) return refuse(403, "notAllowed");
     if (result.replaced) await removePicture(result.replaced);
     revalidatePath("/league/[id]", "page");
-    revalidatePath("/channels/[id]", "page");
+    revalidatePath("/league/[id]/telegram", "page");
     return NextResponse.json({});
 }
 

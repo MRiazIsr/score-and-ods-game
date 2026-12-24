@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
                 destination: "https://pickthescore.app/:path*",
                 permanent: true,
             },
+            { source: "/channels/:id", destination: "/league/:id/telegram", permanent: true }, // where the settings were at first
         ];
     },
     async headers() {

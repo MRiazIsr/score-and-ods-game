@@ -12,6 +12,7 @@ import { Problem } from "./Problem";
 import { TgGames } from "./TgGames";
 import { TgHeader } from "./TgHeader";
 import { TgPrizes } from "./TgPrizes";
+import { TgPromo } from "./TgPromo";
 import { TgTable } from "./TgTable";
 import { useLeague } from "./useLeague";
 import { useLook } from "./useLook";
@@ -52,6 +53,7 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
     if (!league) return problem ?? <Spinner />;
 
     const { title, username } = league.channel;
+    const promo = league.face?.promo;
     return (
         <div className="grid gap-4">
             {look?.picture && <div aria-hidden className="tg-backdrop fixed inset-0 -z-10" style={{ backgroundImage: `url(${pictureUrl(look.picture)})` }} />}
@@ -62,6 +64,7 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
                 headingRef={heading}
                 subscribe={username ? () => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${username}`) : undefined}
             />
+            {promo?.picture && promo.url && <TgPromo picture={promo.picture} url={promo.url} />}
             {problem}
             <Segmented ariaLabel={t("tab.label")} options={TABS.filter((id) => id !== "prizes" || league.prizes).map((id) => ({ id, label: t(`tab.${id}`) }))} value={tab} onChange={setTab} />
             {/* stays in the page: it holds the typed scores */}

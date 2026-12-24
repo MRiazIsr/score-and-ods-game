@@ -55,11 +55,12 @@ Everything else is a proposal of the builder.
 
 5. The form "League for a channel" creates the league and its channel settings together, or neither.
    The league is **not public** unless the owner makes it public. Its only tournament is the NHL, and the admin is its owner and first member.
-6. The league page of the site has a block "Telegram channel" for the owner: state of the connection, name of the channel, link to the settings.
-   The settings page links back to the league. For members the page says that the league is played in the channel, with a link if the channel is public.
-7. The name is one: changed in either place, it changes everywhere.
+6. The league page of the site has two tabs for the owner, "League" and "Telegram". Everything about the channel is in the second one: connection, times, games, posts,
+   players, the look of the mini app and the advertising banner. (Changed on the owner's request on 2026-12-24; before, it was a page of its own, `/channels/<id>`, which now leads there.)
+   For members the page says that the league is played in the channel, with a link if the channel is public.
+7. The name is one, and it is changed in the tab "League".
 8. The tournaments of such a league cannot be changed, and the server refuses it. Everything else in "Manage the league" works, the public flag too.
-9. Deleting it in either place deletes both. The question says that the posts stop and the table disappears. Predictions stay.
+9. Deleting the league, in the tab "League", deletes both. The question says that the posts stop and the table disappears. Predictions stay.
 10. A channel league counts toward both limits: 3 channel leagues and 30 leagues for one player.
 
 ### One table
