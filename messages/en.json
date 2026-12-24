@@ -26,7 +26,7 @@
         "main": "Main sections",
         "landing": {
             "scoring": "Scoring",
-            "comingSoon": "What's coming"
+            "comingSoon": "Website and Telegram"
         }
     },
     "auth": {
@@ -189,9 +189,9 @@
             "description": "Name it, pick a competition and send the invite. Inside is a leaderboard just for your group, and points come from the usual predictions."
         },
         "feature2": {
-            "label": "Coming soon · Widgets and Telegram",
-            "heading": "Match cards as widgets\nand Telegram mini-apps.",
-            "description": "You'll be able to drop a fixture on your blog or Notion, and to predict inside Telegram without leaving the chat."
+            "label": "Widget and Telegram",
+            "heading": "A league on your website\nand in your Telegram channel.",
+            "description": "Visitors of your website make their picks right on the page, without signing up. Subscribers of your channel play inside Telegram. There is one table for all."
         },
         "preview": {
             "leagueName": "Office League",
@@ -217,7 +217,7 @@
             "outcome": "Right outcome",
             "outcomeExample": "You: 1–0  ·  Final: 3–0"
         },
-        "soonNote": "Widgets and Telegram are not available yet, the picture is an example."
+        "soonNote": "The picture is an example."
     },
     "hero": {
         "frame1": {
@@ -656,6 +656,12 @@
                     ]
                 },
                 {
+                    "heading": "The widget of a league on a website",
+                    "body": [
+                        "The creator of a league may put its widget on their website. They answer for that website and for everything promised on it. A player of the widget plays in a league under one tag."
+                    ]
+                },
+                {
                     "heading": "Prizes of leagues",
                     "body": [
                         "The creator of a league may promise prizes to its players. Only the creator gives them and answers for them, also under the laws of their country.",
@@ -701,6 +707,7 @@
                         "Bans in leagues: who was banned, by whom, in which league and when. They are kept after the league is deleted.",
                         "Telegram channel leagues: the Telegram id and name of everyone who predicts in one.",
                         "Your password only as a hash: we never see the password itself.",
+                        "Players of a widget on another website: name, tag and picks. An email only if the player entered it for prizes. Instead of a password the player’s browser keeps a random key, and we keep only its hash.",
                         "The id of your Google account, if you sign in with Google.",
                         "The server error log can contain the email or username typed at sign-in."
                     ]
@@ -713,6 +720,7 @@
                         "Only the creator of a league sees who is banned in it.",
                         "The prizes of a league, who is on their places now and who has won them, for the players of that league. Whether a prize was handed over, only the creator sees.",
                         "The name and points of everyone who plays in the league of a Telegram channel, in its table: in the posts of the channel, in the mini app, and on the site for members of the league. For players from Telegram it is the Telegram name, for players from the site the tag or username.",
+                        "If the creator of a league puts its widget on a website, the visitors of that website see the names and points of all players of the league. The page of the league names the website. Only the creator of the league sees the email of a widget player, and only if the player has won a prize.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
                     ]
@@ -722,6 +730,7 @@
                     "body": [
                         "One cookie keeps your sign-in and language for up to 30 days.",
                         "Signing in with Google adds two helper cookies for 10 minutes.",
+                        "The widget on another website sets no cookie. The key of the player lies in the storage of that website in the browser, and the scripts of that website can read it.",
                         "The site has no ads and no analytics."
                     ]
                 },
@@ -738,6 +747,7 @@
                     "heading": "Deleting your data",
                     "body": [
                         "To delete your account and picks, write to support@pickthescore.app from the email of your account.",
+                        "A player of a widget can write us their tag and the league. When a league is deleted, its widget players are deleted with their emails and picks.",
                         "Encrypted backups are made once a day and the last five are kept. Your data leaves them as they are replaced."
                     ]
                 },
@@ -793,7 +803,8 @@
         "tab": {
             "label": "Parts of the league",
             "league": "League",
-            "telegram": "Telegram"
+            "telegram": "Telegram",
+            "widget": "Website"
         },
         "pictureUpload": "Upload",
         "pictureReplace": "Replace",
@@ -831,7 +842,9 @@
             "pictureSize": "The file is larger than 5 MB",
             "pictureType": "This file does not work. Choose a JPG, PNG or WebP picture.",
             "tooManyPictures": "Too many uploads. Try again in an hour.",
-            "banned": "You are banned in this league, so you cannot join it."
+            "banned": "You are banned in this league, so you cannot join it.",
+            "site": "Enter the addresses of websites, such as site.com. No port, no IP address.",
+            "tooManySites": "You can name 5 websites at most."
         },
         "invite": {
             "eyebrow": "Invitation",
@@ -861,6 +874,37 @@
             "newest": "The newest {shown} of {count} members from the site.",
             "deleteQuestion": "Delete the league for good? The posts in the channel stop and the table disappears. Players keep their predictions.",
             "playing": "Playing: {count}"
+        },
+        "widget": {
+            "intro": "The widget shows this league on your website. Visitors make their picks right on the page, without signing up: a name and a tag are enough. For prizes they also need an email. Free during the test.",
+            "sites": {
+                "heading": "Your websites",
+                "text": "The widget opens on these websites only. One address per line, {max} at most. They need https. With and without www is one address, name other subdomains separately.",
+                "warning": "Every visitor of these websites will see the names and points of the players of this league. The members will see a note about it on the page of the league.",
+                "noChannel": "This is the league of a Telegram channel: it has only the games posted there. Until a channel is connected, the widget gets no new games.",
+                "on": "Switch the widget on",
+                "save": "Save websites",
+                "saved": "Saved"
+            },
+            "off": "Switch the widget off",
+            "offQuestion": "Switch the widget off? It disappears from the websites and the addresses are removed. Players and points stay in the league.",
+            "code": "Code for the website",
+            "codeText": "Put this line where the league should be. The widget is as wide as its place and finds its own height. Language of the widget:",
+            "language": "Language of the widget",
+            "copy": "Copy",
+            "copied": "Code copied",
+            "copyByHand": "The code is selected, copy it by hand",
+            "builders": "Website builders that put foreign code into a frame of their own, such as Wix and Google Sites, do not work yet.",
+            "look": "Look of the widget",
+            "lookInTelegram": "The mini app and the widget share one look. You set it in the tab “Telegram”.",
+            "players": "Players from the website",
+            "playersInTelegram": "Players from the website are in the common list in the tab “Telegram”.",
+            "playersHint": "A banned player cannot play in this league any more. The list of banned players is in the tab “League”.",
+            "noPlayers": "Nobody plays from the website yet.",
+            "toTelegram": "Open the tab “Telegram”",
+            "shownOn": "{count, plural, one {Visitors of {sites} see this table.} other {Visitors of these websites see this table: {sites}.}}",
+            "notice": "Another website shows the table of this league: its visitors will see your name and points.",
+            "scoringNote": "The table has the members of the league and the players from the website. All picks of the members count, also those made before joining."
         }
     },
     "channels": {

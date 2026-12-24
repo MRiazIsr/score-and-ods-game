@@ -129,6 +129,15 @@ export async function tableOnSite(leagueId: string, userId: string, period: Tabl
     return { entries, below: me && me.place > TABLE_LIMIT ? { place: me.place, points: me.points } : null, players };
 }
 
+/** For the owner: the best of the season among those who came through the widget, the newest of the others, and how many there are. Not for a channel league. */
+export async function widgetPlayersForOwner(leagueId: string, limit: number, now: Date = new Date()) {
+    const [{ rows }, newest] = await Promise.all([fullTable(leagueId, "season", now), userRepository.widgetPlayers(leagueId, limit)]);
+    const all = rows.filter((r) => r.widget);
+    const first = all.slice(0, limit).map(({ userId, name, place, points }) => ({ userId, name, place, points, hidden: false, site: true }));
+    const shown = new Set(first.map((p) => p.userId));
+    return { first, newest: newest.filter((p) => !shown.has(p.userId)).map((p) => ({ ...p, hidden: false, site: true })), count: all.length };
+}
+
 /** For the mini app. `below`: the rows under the first ones, in the order of their places. */
 export async function leagueTable(leagueId: string, account: User | null, period: TablePeriod, now: Date = new Date()) {
     const [{ rows, players }, prizes, marks] = await Promise.all([fullTable(leagueId, period, now), runningPrizes(leagueId, now), leagueMarks(leagueId, now)]);

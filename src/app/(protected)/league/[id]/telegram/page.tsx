@@ -161,7 +161,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 avatar={face?.avatar ?? null}
                 banner={face?.banner ?? null}
             />
-            <LeagueTabs id={id} active="telegram" />
+            <LeagueTabs id={id} active="telegram" telegram />
             <div className="grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-7">
                 <Note>{t("free")} {t("zoneNote", { zone: withOffset(zoneName(timeZone, locale), timeZone, now) })}</Note>
 

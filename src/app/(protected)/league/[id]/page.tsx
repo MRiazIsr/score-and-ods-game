@@ -68,6 +68,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 banner: league.bannerKey,
                 ownerId: league.ownerId,
                 isPublic: league.isPublic,
+                websites: league.widgetSites,
                 memberCount: league._count.members,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
             }}

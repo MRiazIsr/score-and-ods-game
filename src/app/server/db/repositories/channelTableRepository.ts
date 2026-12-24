@@ -2,7 +2,7 @@ import { ChannelPostKind, Prisma } from "@prisma/client";
 import { prisma } from "../client";
 import { lockPlayer } from "./privateLeagueRepository";
 
-export interface TableRow { userId: string; place: number; name: string; points: number; exact: number; difference: number; outcome: number }
+export interface TableRow { userId: string; place: number; name: string; points: number; exact: number; difference: number; outcome: number; /** Of a league that is not of a channel: came through the widget. */ widget?: boolean }
 export interface AdminPlayer { userId: string; name: string; hidden: boolean; site: boolean; place: number | null; points: number }
 export type TablePart = { all: true } | { season: number } | { season: number; week: number } | { day: string };
 

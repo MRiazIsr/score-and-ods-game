@@ -8,6 +8,7 @@ import { withNext } from "@/app/lib/auth/nextPath";
 import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
+import { readSites } from "@/app/lib/widgetSites";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { removePicture } from "@/app/server/services/pictureStorage";
 import { forgetTables } from "@/app/server/services/tableCache";
@@ -159,6 +160,18 @@ export async function setLeagueTournaments(id: string, codes: string[]): Promise
 
 export async function setLeaguePublic(id: string, isPublic: boolean): Promise<LeagueActionState> {
     return changeLeague("setLeaguePublic", [id], (me) => privateLeagueRepository.setPublic(id, me, isPublic === true), refresh);
+}
+
+/** The websites that may show the widget: with the first one it is on. */
+export async function setWidgetSites(id: string, raw: string): Promise<LeagueActionState> {
+    const sites = readSites(String(raw));
+    if (typeof sites === "string" || !sites.length) return { message: (await getTranslations("privateLeague.errors"))(sites === "tooManySites" ? "tooManySites" : "site") };
+    return changeLeague("setWidgetSites", [id], (me) => privateLeagueRepository.setWidgetSites(id, me, sites), () => { forgetTables(id); refresh(); });
+}
+
+/** The players and their points stay in the league. */
+export async function switchWidgetOff(id: string): Promise<LeagueActionState> {
+    return changeLeague("switchWidgetOff", [id], (me) => privateLeagueRepository.setWidgetSites(id, me, []), () => { forgetTables(id); refresh(); });
 }
 
 export async function renameLeague(id: string, raw: string): Promise<LeagueActionState> {

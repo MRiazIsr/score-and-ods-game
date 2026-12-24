@@ -31,7 +31,7 @@ export async function getFriendLeagues(userId: string): Promise<FriendLeague[]> 
 export async function getPublicLeagues(userId: string): Promise<PublicLeague[]> {
     try {
         const leagues = await privateLeagueRepository.findPublic(userId);
-        return await Promise.all(leagues.map(async (l) => ({ ...(await summary(l)), owner: l.owner.username })));
+        return await Promise.all(leagues.map(async (l) => ({ ...(await summary(l)), owner: l.owner.username, widget: l.widgetSites.length > 0 })));
     } catch (err) {
         logError("friendLeagues.getPublicLeagues", err, { userId });
         return [];

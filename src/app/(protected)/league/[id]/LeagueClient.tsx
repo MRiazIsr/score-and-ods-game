@@ -42,7 +42,7 @@ interface ChannelSide {
 }
 
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
     /** The own row when it is below the table. */
@@ -106,7 +106,7 @@ export default function LeagueClient({ league, inviteUrl, entries, below, player
                 avatar={league.avatar}
                 banner={league.banner}
             />
-            {isOwner && channel?.settings && <LeagueTabs id={league.id} active="league" />}
+            {isOwner && <LeagueTabs id={league.id} active="league" telegram={!!channel?.settings} />}
             <div className="flex flex-wrap items-center gap-3">
                 {league.tournaments.length > 1 && (
                     <Segmented
@@ -141,9 +141,10 @@ export default function LeagueClient({ league, inviteUrl, entries, below, player
                 <ScoreBoardTable data={{ entries }} currentUserId={me} marks={marks} />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
                     {below && <strong className="block text-ink">{t("channel.below", below)}</strong>}
-                    {t(channel ? "channel.scoringNote" : "scoringNote")}
+                    {t(channel ? "channel.scoringNote" : players !== null ? "widget.scoringNote" : "scoringNote")}
                     {view.shown === "all" && ` ${t("sumNote")}`}
                     {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
+                    {league.websites.length > 0 && ` ${t("widget.shownOn", { count: league.websites.length, sites: league.websites.join(", ") })}`}
                 </p>
             </div>
 
