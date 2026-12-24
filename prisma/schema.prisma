@@ -33,6 +33,16 @@ enum BetPick {
   UNDER_2_5
 }
 
+enum ChannelGameMode {
+  ALL
+  SELECTED
+}
+
+enum ChannelPostKind {
+  GAMES
+  RESULTS
+}
+
 enum StandingTableType {
   TOTAL
   HOME
@@ -66,6 +76,8 @@ model User {
   ownedLeagues        PrivateLeague[]
   leagueMemberships   PrivateLeagueMember[]
   nhlPredictions      NhlPrediction[]
+  channelLeagues      ChannelLeague[]
+  channelPlayerships  ChannelLeaguePlayer[]
 
   @@index([isDeleted])
   @@map("users")
@@ -406,6 +418,7 @@ model NhlGame {
   homeTeam    NhlTeam         @relation("NhlHomeTeam", fields: [homeTeamId], references: [id])
   awayTeam    NhlTeam         @relation("NhlAwayTeam", fields: [awayTeamId], references: [id])
   predictions NhlPrediction[]
+  channels    ChannelLeagueGame[]
 
   @@index([season, week])
   @@index([status])
@@ -433,4 +446,95 @@ model NhlPrediction {
   @@unique([userId, gameId])
   @@index([gameId])
   @@map("nhl_predictions")
+}
+
+/// A leaderboard of the players of one Telegram channel over the NHL games posted there.
+model ChannelLeague {
+  id           String          @id @default(uuid()) @db.Uuid
+  ownerId      String          @map("owner_id") @db.Uuid
+  name         String          @db.VarChar(40)
+  mode         ChannelGameMode
+  timeZone     String          @map("time_zone") @db.VarChar(64)
+  /// "HH:MM" on the wall clock of the zone.
+  gamesTime    String          @map("games_time") @db.VarChar(5)
+  resultsTime  String          @map("results_time") @db.VarChar(5)
+  /// Last part of the link to the mini app.
+  code         String          @unique @db.VarChar(16)
+  /// NULL with a title: disconnected. Without one: never connected.
+  chatId       BigInt?         @unique @map("chat_id")
+  chatTitle    String?         @map("chat_title") @db.VarChar(255)
+  chatUsername String?         @map("chat_username") @db.VarChar(64)
+  /// Scheduled posts start with the first slot whose start is not earlier.
+  activeFrom   DateTime?       @map("active_from")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  connectCodes ChannelConnectCode[]
+  games        ChannelLeagueGame[]
+  players      ChannelLeaguePlayer[]
+  posts        ChannelPost[]
+
+  @@index([ownerId])
+  @@map("channel_leagues")
+}
+
+model ChannelConnectCode {
+  /// SHA-256 of the code. The code itself exists only in the link to the bot.
+  codeHash   String   @id @map("code_hash") @db.VarChar(64)
+  leagueId   String   @map("league_id") @db.Uuid
+  /// The Telegram account that brought the code first.
+  telegramId String?  @map("telegram_id") @db.VarChar(32)
+  expiresAt  DateTime @map("expires_at")
+
+  league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@map("channel_connect_codes")
+}
+
+model ChannelLeagueGame {
+  leagueId    String    @map("league_id") @db.Uuid
+  gameId      Int       @map("game_id")
+  /// Ticked by the admin.
+  selected    Boolean
+  /// The day of the post the game is in. NULL: ticked, not posted.
+  day         DateTime? @db.Date
+  /// Start time when posted.
+  postedStart DateTime? @map("posted_start")
+
+  league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  game   NhlGame       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, gameId])
+  @@index([leagueId, day])
+  @@map("channel_league_games")
+}
+
+model ChannelLeaguePlayer {
+  leagueId String   @map("league_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  name     String   @db.VarChar(64)
+  hidden   Boolean  @default(false)
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, userId])
+  @@index([userId])
+  @@map("channel_league_players")
+}
+
+model ChannelPost {
+  leagueId  String          @map("league_id") @db.Uuid
+  kind      ChannelPostKind
+  day       DateTime        @db.Date
+  messageId Int?            @map("message_id")
+  /// NULL: sent with an unknown result.
+  sentAt    DateTime?       @map("sent_at")
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@id([leagueId, kind, day])
+  @@map("channel_posts")
 }

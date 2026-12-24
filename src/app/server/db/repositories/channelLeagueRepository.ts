@@ -1,0 +1,131 @@
+import { createHash } from "crypto";
+import { ChannelGameMode, ChannelLeague, Prisma } from "@prisma/client";
+import { isUniqueViolation } from "@/app/lib/errors";
+import type { PostTimes } from "@/app/server/services/channelSchedule";
+import { prisma } from "../client";
+import { newCode } from "./privateLeagueRepository";
+
+export interface ChannelSettings extends PostTimes { name: string; mode: ChannelGameMode }
+
+export const MAX_CHANNEL_LEAGUES = 3;
+const CONNECT_CODE_MS = 3_600_000;
+
+const hash = (code: string) => createHash("sha256").update(code).digest("hex");
+
+/** Field by field: the argument comes from a form and must not set other columns. */
+const settingsData = ({ name, mode, timeZone, gamesTime, resultsTime }: ChannelSettings) =>
+    ({ name, mode, timeZone, gamesTime, resultsTime });
+
+/** One lock per player, so that parallel requests cannot pass the limit together. */
+const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
+    tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+
+export const channelLeagueRepository = {
+    /** Null when the player already has the most leagues. */
+    async create(ownerId: string, s: ChannelSettings): Promise<{ id: string } | null> {
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, ownerId);
+            if ((await tx.channelLeague.count({ where: { ownerId } })) >= MAX_CHANNEL_LEAGUES) return null;
+            return tx.channelLeague.create({ data: { ownerId, code: newCode(), ...settingsData(s) }, select: { id: true } });
+        });
+    },
+
+    async listForOwner(ownerId: string): Promise<ChannelLeague[]> {
+        return prisma.channelLeague.findMany({ where: { ownerId }, orderBy: { createdAt: "asc" } });
+    },
+
+    async findForOwner(id: string, ownerId: string): Promise<ChannelLeague | null> {
+        return prisma.channelLeague.findFirst({ where: { id, ownerId } });
+    },
+
+    async findByCode(code: string): Promise<ChannelLeague | null> {
+        return prisma.channelLeague.findUnique({ where: { code } });
+    },
+
+    async connected(): Promise<ChannelLeague[]> {
+        return prisma.channelLeague.findMany({ where: { chatId: { not: null } }, orderBy: { createdAt: "asc" } });
+    },
+
+    async saveSettings(id: string, ownerId: string, s: ChannelSettings, now: Date): Promise<boolean> {
+        const old = await this.findForOwner(id, ownerId);
+        if (!old) return false;
+        const moved = old.timeZone !== s.timeZone || old.gamesTime !== s.gamesTime || old.resultsTime !== s.resultsTime;
+        const { count } = await prisma.channelLeague.updateMany({
+            where: { id, ownerId },
+            data: { ...settingsData(s), ...(moved && old.activeFrom && { activeFrom: now }) },
+        });
+        return count === 1;
+    },
+
+    /** Replaces the ticks. Posted games are not touched. */
+    async selectGames(id: string, ownerId: string, gameIds: number[]): Promise<boolean> {
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, ownerId);
+            if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return false;
+            await tx.channelLeagueGame.deleteMany({ where: { leagueId: id, day: null } });
+            const known = await tx.nhlGame.findMany({ where: { id: { in: gameIds } }, select: { id: true } });
+            // The rows left are the posted ones, and they are skipped.
+            await tx.channelLeagueGame.createMany({
+                data: known.map((g) => ({ leagueId: id, gameId: g.id, selected: true })),
+                skipDuplicates: true,
+            });
+            return true;
+        });
+    },
+
+    async delete(id: string, ownerId: string): Promise<boolean> {
+        return (await prisma.channelLeague.deleteMany({ where: { id, ownerId } })).count === 1;
+    },
+
+    /** The plain code, valid for 1 hour. Older codes of the league stop working. */
+    async newConnectCode(id: string, ownerId: string, now: Date): Promise<string | null> {
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, ownerId);
+            if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return null;
+            const code = newCode();
+            await tx.channelConnectCode.deleteMany({ where: { leagueId: id } });
+            await tx.channelConnectCode.create({
+                data: { codeHash: hash(code), leagueId: id, expiresAt: new Date(now.getTime() + CONNECT_CODE_MS) },
+            });
+            return code;
+        });
+    },
+
+    /** Ties the code to the first Telegram account that brings it. */
+    async claimConnectCode(code: string, telegramId: string, now: Date): Promise<boolean> {
+        const { count } = await prisma.channelConnectCode.updateMany({
+            where: { codeHash: hash(code), expiresAt: { gt: now }, OR: [{ telegramId: null }, { telegramId }] },
+            data: { telegramId },
+        });
+        return count === 1;
+    },
+
+    async bindChannel(telegramId: string, chat: { id: number; title: string; username: string | null }, now: Date):
+        Promise<{ ok: true; name: string } | { ok: false; reason: "noCode" | "taken" }> {
+        try {
+            return await prisma.$transaction(async (tx) => {
+                const code = await tx.channelConnectCode.findFirst({
+                    where: { telegramId, expiresAt: { gt: now } },
+                    orderBy: { expiresAt: "desc" },
+                });
+                // Deleted first, so that two requests cannot both use it. A failure below brings it back.
+                if (!code || !(await tx.channelConnectCode.deleteMany({ where: { codeHash: code.codeHash } })).count) {
+                    return { ok: false as const, reason: "noCode" as const };
+                }
+                const { name } = await tx.channelLeague.update({
+                    where: { id: code.leagueId },
+                    data: { chatId: chat.id, chatTitle: chat.title, chatUsername: chat.username, activeFrom: now },
+                });
+                return { ok: true as const, name };
+            });
+        } catch (e) {
+            if (isUniqueViolation(e, "chat_id")) return { ok: false, reason: "taken" };
+            throw e;
+        }
+    },
+
+    /** The title and the username stay, so that the page can say which channel it was. */
+    async disconnect(chatId: number): Promise<void> {
+        await prisma.channelLeague.updateMany({ where: { chatId }, data: { chatId: null } });
+    },
+};

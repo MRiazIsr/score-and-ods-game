@@ -1,0 +1,157 @@
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { PrismaClient } from "@prisma/client";
+import type { ChannelSettings } from "./channelLeagueRepository";
+
+// Needs a migrated, disposable database, like betRepository.db.test.ts.
+const url = process.env.TEST_DATABASE_URL;
+if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATABASE_URL must point to a *_test database");
+
+describe.skipIf(!url)("channelLeagueRepository", async () => {
+    if (!url) return;
+    process.env.DATABASE_URL = url;
+    const db = new PrismaClient({ datasourceUrl: url });
+    const { channelLeagueRepository: leagues, MAX_CHANNEL_LEAGUES } = await import("./channelLeagueRepository");
+
+    const NOW = new Date("2026-12-24T12:00:00Z");
+    const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    const settings: ChannelSettings = { name: "Ice", mode: "ALL", timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
+    const chat = { id: -1001234567890, title: "Hockey at night", username: "hockey" };
+
+    let owner: string, stranger: string, league: string;
+    const wipe = async () => {
+        await db.nhlGame.deleteMany();
+        await db.nhlTeam.deleteMany();
+        await db.user.deleteMany(); // first: bet slips of other suites hold matches
+        await db.match.deleteMany();
+        await db.competition.deleteMany();
+        await db.team.deleteMany();
+    };
+    const addUser = async (username: string) => (await db.user.create({ data: { username } })).id;
+    const addLeague = async (ownerId = owner) => (await leagues.create(ownerId, settings))!.id;
+    const get = (id = league) => db.channelLeague.findUniqueOrThrow({ where: { id } });
+    const addGames = async (...ids: number[]) => {
+        await db.nhlTeam.createMany({
+            data: [1, 2].map((id) => ({ id, name: `T${id}`, shortName: `T${id}`, abbrev: `T${id}`, logoUrl: "x.svg" })),
+        });
+        await db.nhlGame.createMany({
+            data: ids.map((id) => ({
+                id, season: 20262027, gameType: 2, week: 13, gameDate: NOW, startsAt: later(600), status: "TIMED" as const,
+                homeTeamId: 1, awayTeamId: 2, syncedAt: NOW,
+            })),
+        });
+    };
+    const games = async () =>
+        (await db.channelLeagueGame.findMany({ where: { leagueId: league }, orderBy: { gameId: "asc" } })).map((g) => [g.gameId, g.selected, g.day !== null]);
+    const connect = async (id = league, ownerId = owner, telegramId = "42", target = chat, now = NOW) => {
+        const code = (await leagues.newConnectCode(id, ownerId, now))!;
+        expect(await leagues.claimConnectCode(code, telegramId, now)).toBe(true);
+        return leagues.bindChannel(telegramId, target, now);
+    };
+
+    beforeEach(async () => {
+        await wipe();
+        [owner, stranger] = [await addUser("owner"), await addUser("stranger")];
+        league = await addLeague();
+    });
+    afterAll(async () => {
+        await wipe();
+        await db.$disconnect();
+    });
+
+    test("a fourth league is refused, also in parallel", async () => {
+        const made = await Promise.all(Array.from({ length: MAX_CHANNEL_LEAGUES + 1 }, () => leagues.create(stranger, settings)));
+        expect(made.filter(Boolean)).toHaveLength(MAX_CHANNEL_LEAGUES);
+        expect(await leagues.listForOwner(stranger)).toHaveLength(MAX_CHANNEL_LEAGUES);
+    });
+
+    test("only the owner sees and changes a league", async () => {
+        await addGames(1);
+        const { code } = await get();
+        expect(await leagues.findForOwner(league, owner)).toMatchObject({ name: "Ice", chatId: null, activeFrom: null });
+        expect((await leagues.findByCode(code))?.id).toBe(league);
+        expect(await leagues.findByCode("nosuchcode")).toBeNull();
+        expect(await leagues.findForOwner(league, stranger)).toBeNull();
+        expect(await leagues.listForOwner(stranger)).toEqual([]);
+        expect(await leagues.saveSettings(league, stranger, { ...settings, name: "Mine" }, NOW)).toBe(false);
+        expect(await leagues.selectGames(league, stranger, [1])).toBe(false);
+        expect(await leagues.newConnectCode(league, stranger, NOW)).toBeNull();
+        expect(await leagues.delete(league, stranger)).toBe(false);
+        expect((await get()).name).toBe("Ice");
+        expect(await games()).toEqual([]);
+        expect(await leagues.delete(league, owner)).toBe(true);
+        expect(await leagues.listForOwner(owner)).toEqual([]);
+    });
+
+    test("a code works for one Telegram account and one hour", async () => {
+        const code = (await leagues.newConnectCode(league, owner, NOW))!;
+        expect((await db.channelConnectCode.findFirstOrThrow()).codeHash).toMatch(/^[0-9a-f]{64}$/);
+        expect(await leagues.claimConnectCode(code, "42", NOW)).toBe(true);
+        expect(await leagues.claimConnectCode(code, "42", later(59))).toBe(true);
+        expect(await leagues.claimConnectCode(code, "43", NOW)).toBe(false);
+        expect(await leagues.claimConnectCode(code, "42", later(61))).toBe(false);
+        expect(await leagues.bindChannel("42", chat, later(61))).toEqual({ ok: false, reason: "noCode" });
+        const next = (await leagues.newConnectCode(league, owner, NOW))!;
+        expect(await leagues.claimConnectCode(code, "42", NOW)).toBe(false);
+        expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
+        expect(await leagues.claimConnectCode(next, "42", NOW)).toBe(true);
+    });
+
+    test("binding uses up the code and sets activeFrom", async () => {
+        expect(await leagues.connected()).toEqual([]);
+        expect(await connect()).toEqual({ ok: true, name: "Ice" });
+        expect(await get()).toMatchObject({ chatId: BigInt(chat.id), chatTitle: chat.title, chatUsername: "hockey", activeFrom: NOW });
+        expect((await leagues.connected()).map((l) => l.id)).toEqual([league]);
+        expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
+    });
+
+    test("a channel of another league is refused", async () => {
+        await connect();
+        const second = await addLeague();
+        expect(await connect(second)).toEqual({ ok: false, reason: "taken" });
+        expect((await get(second)).chatId).toBeNull();
+        await leagues.disconnect(chat.id + 1);
+        expect((await get()).chatId).toBe(BigInt(chat.id));
+        await leagues.disconnect(chat.id);
+        expect(await get()).toMatchObject({ chatId: null, chatTitle: chat.title, chatUsername: "hockey" });
+        // The refused code is still there, for this or another channel.
+        expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: true, name: "Ice" });
+        expect((await get(second)).chatId).toBe(BigInt(chat.id));
+    });
+
+    test("binding the same league again keeps games and players", async () => {
+        await addGames(1);
+        await connect();
+        await leagues.selectGames(league, owner, [1]);
+        await db.channelLeaguePlayer.create({ data: { leagueId: league, userId: stranger, name: "S" } });
+        expect(await connect()).toEqual({ ok: true, name: "Ice" });
+        expect(await connect(league, owner, "42", { id: -100555, title: "Other", username: null }, later(5))).toEqual({ ok: true, name: "Ice" });
+        expect(await get()).toMatchObject({ chatId: BigInt(-100555), chatUsername: null, activeFrom: later(5) });
+        expect(await games()).toEqual([[1, true, false]]);
+        expect(await db.channelLeaguePlayer.count()).toBe(1);
+    });
+
+    test("changing a time or the zone moves activeFrom, changing the name does not", async () => {
+        expect(await leagues.saveSettings(league, owner, { ...settings, gamesTime: "13:00" }, NOW)).toBe(true);
+        expect((await get()).activeFrom).toBeNull();
+        await connect();
+        let now = NOW;
+        let current: ChannelSettings = { ...settings, gamesTime: "13:00" };
+        await leagues.saveSettings(league, owner, (current = { ...current, name: "Fire", mode: "SELECTED" }), later(1));
+        expect(await get()).toMatchObject({ name: "Fire", mode: "SELECTED", activeFrom: now });
+        for (const change of [{ gamesTime: "14:00" }, { resultsTime: "10:00" }, { timeZone: "Asia/Vladivostok" }]) {
+            now = new Date(now.getTime() + 60_000);
+            await leagues.saveSettings(league, owner, (current = { ...current, ...change }), now);
+            expect(await get()).toMatchObject({ ...change, activeFrom: now });
+        }
+    });
+
+    test("replacing ticks keeps posted games", async () => {
+        await addGames(1, 2, 3, 4);
+        expect(await leagues.selectGames(league, owner, [1, 2, 2, 999])).toBe(true);
+        expect(await games()).toEqual([[1, true, false], [2, true, false]]);
+        await db.channelLeagueGame.update({ where: { leagueId_gameId: { leagueId: league, gameId: 1 } }, data: { day: NOW } });
+        await db.channelLeagueGame.create({ data: { leagueId: league, gameId: 4, selected: false, day: NOW } });
+        expect(await leagues.selectGames(league, owner, [3, 4])).toBe(true);
+        expect(await games()).toEqual([[1, true, true], [3, true, false], [4, false, true]]);
+    });
+});

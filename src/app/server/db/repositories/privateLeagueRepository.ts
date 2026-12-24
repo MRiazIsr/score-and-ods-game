@@ -7,7 +7,7 @@ export const MAX_LEAGUES_PER_PLAYER = 30;
 
 /** Without characters that look alike. 31^10 codes, so guessing one is hopeless. */
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
-const newCode = () => Array.from({ length: 10 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+export const newCode = () => Array.from({ length: 10 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
 
 const visible = { user: { isDeleted: false, isBanned: false } };
 const player = { select: { id: true, username: true, tag: true } } as const;
