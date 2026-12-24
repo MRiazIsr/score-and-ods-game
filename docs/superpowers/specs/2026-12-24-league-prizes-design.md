@@ -141,8 +141,13 @@ Everything else is a proposal of the builder, to be approved together with this 
 
 ## Law and rules
 
-- **Telegram.** Read on 2026-12-24: the terms for mini apps and for bots in full, the terms for developers up to section 7.4. No rule on contests or prizes in what was read.
-  The app must not look as if Telegram ran the contest, hence the line in the tab. The rest of the developers' terms is to be read before the release.
+- **Telegram.** Read on 2026-12-24: the terms for mini apps, for bots and for developers, all in full. None of them was seen to have a rule on contests or prizes.
+  What binds the feature, from the developers' terms (https://telegram.org/tos/bot-developers):
+  - Branding, 8.1 and 5.2: the app has its own branding, uses nothing of Telegram's in its name, description or advertising, and must not look affiliated with or run by Telegram;
+    Telegram may demand a change or close it. Hence the line in the tab.
+  - Laws, 9: the developer answers for keeping to the laws; Telegram does not check prize rules. Termination, 10, also covers channels connected to the app.
+  - Extra rules for users, 11.1, such as rules of a contest, may not contradict Telegram's terms.
+  - Crypto, 7: a prize that is a token would fall under its rules (TON only). Pick The Score pays no prizes; the form promises nothing of the kind.
 - **Local law.** Not checked by a lawyer. What was found for Russia, in secondary sources only: a contest is unlikely to be gambling when entry is free
   and the prizes are not paid from the players' money. The owner of the league is the organiser and answers for the rules of their country.
 - **Our terms** now say that the game has no prizes. New text: Pick The Score gives no prizes; the owner of a league may promise prizes and alone answers for them;

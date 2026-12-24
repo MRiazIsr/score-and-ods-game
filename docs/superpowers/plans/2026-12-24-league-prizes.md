@@ -66,7 +66,7 @@
 
 **Files:**
 - Create: `src/app/client/components/leagues/PrizeMarks.tsx`
-- Test: `src/app/client/components/leagues/PrizeMarks.test.tsx`
+- Test: `src/app/client/components/leagues/PrizeMarks.test.ts`
 
 **Interfaces — Produces:** `Cup({ place: 1 | 2 | 3; label: string; size?: number })`, `Candy({ label: string; size?: number })`. `label` is the accessible name, translated by the caller.
 
@@ -87,3 +87,6 @@ Detailed then, against the real schema and table query. Two pull requests, the "
 1. Tables for periods and prizes, "How to get the prize", settings in "Manage the league", tab "Prizes" in the mini app and section on the site, short table of the mini app
    (the table query gets `goalDiff` and `outcome` for `placeRange`), one more table period "from–to", new texts of the terms and the privacy policy in both languages.
 2. Closing in the hourly fetcher (`periodCanClose`, `seasonIsOver`, `winners`), awards, cups and candies next to names (collected, "×2"), handing over.
+
+To mind there: `winners` takes only those with a prediction that counts in the period. A week's channel table also lists players without one, with zero points,
+so the holder of the place from the bottom must be picked from the filtered rows, not from the last row of the table.
