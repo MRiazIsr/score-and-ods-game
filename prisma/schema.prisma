@@ -40,25 +40,29 @@ enum StandingTableType {
 }
 
 model User {
-  id               String    @id @default(uuid()) @db.Uuid
-  username         String    @unique @db.VarChar(64)
-  email            String?   @unique @db.VarChar(255)
-  passwordHash     String?   @map("password_hash")
-  tag              String?   @db.VarChar(64)
-  googleId         String?   @unique @map("google_id") @db.VarChar(64)
+  id                 String    @id @default(uuid()) @db.Uuid
+  username           String    @unique @db.VarChar(64)
+  email              String?   @unique @db.VarChar(255)
+  passwordHash       String?   @map("password_hash")
+  tag                String?   @db.VarChar(64)
+  googleId           String?   @unique @map("google_id") @db.VarChar(64)
   /// Unused since the login redesign; kept so an account can be restored by hand.
-  telegramId       String?   @unique @map("telegram_id") @db.VarChar(32)
-  profileImage     String?   @map("profile_image")
-  isAdmin          Boolean   @default(false) @map("is_admin")
-  isBanned         Boolean   @default(false) @map("is_banned")
-  isDeleted        Boolean   @default(false) @map("is_deleted")
-  emailVerifiedAt  DateTime? @map("email_verified_at")
+  telegramId         String?   @unique @map("telegram_id") @db.VarChar(32)
+  profileImage       String?   @map("profile_image")
+  isAdmin            Boolean   @default(false) @map("is_admin")
+  isBanned           Boolean   @default(false) @map("is_banned")
+  isDeleted          Boolean   @default(false) @map("is_deleted")
+  emailVerifiedAt    DateTime? @map("email_verified_at")
   /// NULL while the username is a generated one and the player still has to choose.
-  usernameChosenAt DateTime? @map("username_chosen_at")
+  usernameChosenAt   DateTime? @map("username_chosen_at")
   /// Raised to sign out every session opened before.
-  sessionVersion   Int       @default(0) @map("session_version")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  sessionVersion     Int       @default(0) @map("session_version")
+  /// The home page. Off, not on: a tournament added later is then shown to everybody.
+  hiddenTournaments  String[]  @default([]) @map("hidden_tournaments")
+  favoriteTeamIds    Int[]     @default([]) @map("favorite_team_ids")
+  favoriteNhlTeamIds Int[]     @default([]) @map("favorite_nhl_team_ids")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
   predictions         UserPrediction[]
   passwordResetTokens PasswordResetToken[]
@@ -340,8 +344,8 @@ model PrivateLeague {
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
   createdAt     DateTime @default(now()) @map("created_at")
 
-  competition Competition?          @relation(fields: [competitionId], references: [id])
-  owner       User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  competition Competition?              @relation(fields: [competitionId], references: [id])
+  owner       User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members     PrivateLeagueMember[]
   tournaments PrivateLeagueTournament[]
 
