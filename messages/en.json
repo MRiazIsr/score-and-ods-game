@@ -480,7 +480,7 @@
             "SO": "shootout"
         },
         "bets": {
-            "intro": "{season} coins for the season and {round} more for every week with bets. Bets open on the day of the game.",
+            "intro": "The coins are virtual: {season} for the season and {round} more for every week with bets. Bets open on the day of the game.",
             "noOdds": "Odds appear on the day of the game. There are none right now.",
             "pick": {
                 "OVER": "Over {line}",

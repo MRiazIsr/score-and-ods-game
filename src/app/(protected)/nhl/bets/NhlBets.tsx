@@ -31,7 +31,7 @@ export function NhlBets({ data, seasonBudget, roundBudget, currentUserId }: Prop
     const [tab, setTab] = useState<BetsTab>("matches");
 
     const numbers = { season: seasonBudget.toLocaleString(tag), round: roundBudget.toLocaleString(tag), max: data.maxPayout.toLocaleString(tag) };
-    const pickName = (pick: NhlBetPick, line = EXAMPLE_LINE) =>
+    const pickName = (pick: NhlBetPick, line = "–") =>
         pick === "OVER" || pick === "UNDER" ? t(`pick.${pick}`, { line }) : tBets(`pick.${pick}`);
 
     return (
@@ -42,14 +42,14 @@ export function NhlBets({ data, seasonBudget, roundBudget, currentUserId }: Prop
                 markets={MARKETS}
                 names={{
                     pickName,
-                    pickLabel: (pick, { home, away, line = EXAMPLE_LINE }) =>
+                    pickLabel: (pick, { home, away, line = "–" }) =>
                         pick === "OVER" || pick === "UNDER"
                             ? t(`label.${pick}`, { line })
                             : tBets(`pickLabel.${pick}`, { home: home.name, away: away.name }),
                 }}
                 rules={{
                     picks: MARKETS.flat().map((pick) => ({
-                        name: pickName(pick),
+                        name: pickName(pick, EXAMPLE_LINE),
                         text: pick === "OVER" || pick === "UNDER" ? t(`rules.${pick}`) : tBets(`rules.pick.${pick}`),
                     })),
                     game: [
