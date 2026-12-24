@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Competition, Match } from "@/app/server/modules/competitions/types";
-import { SportToggle, type Sport } from "@/app/client/components/stadium/SportToggle";
+import { SportToggle } from "@/app/client/components/stadium/SportToggle";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 import { ButtonLink } from "@/app/client/components/ui/Button";
 
@@ -43,7 +43,6 @@ function useFormatKickoff() {
 
 export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientProps) {
     const t = useTranslations();
-    const [sport, setSport] = useState<Sport>("football");
     const [tab, setTab] = useState<Tab>("all");
     const [activeId, setActiveId] = useState<number | null>(leagues[0]?.competition.id ?? null);
 
@@ -62,7 +61,7 @@ export default function LeaguesClient({ leagues, friendLeagues }: LeaguesClientP
         <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
                 <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
-                    <SportToggle value={sport} onChange={setSport} />
+                    <SportToggle />
                     <Link
                         href="/dashboard"
                         className="eyebrow hidden md:inline" style={{ textDecoration: "none" }}

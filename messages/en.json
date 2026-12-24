@@ -4,8 +4,6 @@
         "languageRu": "Русский",
         "languageEn": "English",
         "vs": "vs",
-        "soon": "Soon",
-        "comingSoon": "Coming soon",
         "pointsShort": "pts"
     },
     "meta": {
@@ -440,6 +438,7 @@
     "nhl": {
         "label": "Hockey",
         "heading": "NHL score predictions",
+        "tableTitle": "NHL table",
         "subheading": "Regulation time counts: a 4–3 overtime win is a 3–3 draw.",
         "tab": {
             "label": "NHL pages",
@@ -586,7 +585,7 @@
                 {
                     "heading": "What this is",
                     "body": [
-                        "Pick The Score is a free game of predicting football scores.",
+                        "Pick The Score is a free game of predicting football and hockey scores.",
                         "There is no real money, there are no payments and no prizes. Points have no value and cannot be exchanged.",
                         "The Bets section uses virtual coins only. They cannot be bought, withdrawn or exchanged."
                     ]
@@ -604,7 +603,7 @@
                     "body": [
                         "You can make and change a pick until the match starts.",
                         "Points follow the score after regular time: 3 for the exact score, 2 for the goal difference, 1 for the outcome.",
-                        "Fixtures and results come from football-data.org, odds from The Odds API. They can be late or wrong. If a result is corrected, points and the virtual bank are recalculated."
+                        "Football fixtures and results come from football-data.org, NHL ones from the NHL, odds from The Odds API. They can be late or wrong. If a result is corrected, points and the virtual bank are recalculated."
                     ]
                 },
                 {

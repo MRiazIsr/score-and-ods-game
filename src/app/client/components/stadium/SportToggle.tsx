@@ -1,31 +1,16 @@
-"use client";
-
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-export type Sport = "football" | "hockey";
-
-interface SportToggleProps {
-    value: Sport;
-    onChange?: (value: Sport) => void;
-}
-
-export function SportToggle({ value, onChange }: SportToggleProps) {
-    const t = useTranslations();
-    const pill = (active: boolean, disabled: boolean): React.CSSProperties => ({
+/** On the football leagues page: the way to the NHL section. */
+export function SportToggle() {
+    const t = useTranslations("sport");
+    const pill = {
         padding: "5px 10px",
         borderRadius: "var(--r-sm)",
-        background: active ? "var(--card)" : "transparent",
-        boxShadow: active ? "0 1px 2px rgba(0,0,0,.08)" : "none",
         fontSize: 12,
-        fontWeight: active ? 600 : 500,
-        color: active ? "var(--ink)" : disabled ? "var(--disabled-ink)" : "var(--ink2)",
-        border: "none",
-        cursor: disabled ? "not-allowed" : "pointer",
-        fontFamily: "inherit",
         display: "inline-flex",
         alignItems: "center",
-        gap: 4,
-    });
+    } as const;
 
     return (
         <div
@@ -37,20 +22,15 @@ export function SportToggle({ value, onChange }: SportToggleProps) {
                 borderRadius: "var(--r-sm)",
             }}
         >
-            <button
-                type="button"
-                aria-pressed={value === "football"}
-                style={pill(value === "football", false)}
-                onClick={() => onChange?.("football")}
+            <span
+                aria-current="page"
+                style={{ ...pill, background: "var(--card)", boxShadow: "0 1px 2px rgba(0,0,0,.08)", fontWeight: 600, color: "var(--ink)" }}
             >
-                {t("sport.football")}
-            </button>
-            <button type="button" style={pill(false, true)} disabled aria-disabled="true" title={t("common.comingSoon")}>
-                {t("sport.hockey")}
-                <span className="eyebrow" style={{ padding: "1px 4px", borderRadius: "var(--r-sm)", background: "var(--line)" }}>
-                    {t("common.soon")}
-                </span>
-            </button>
+                {t("football")}
+            </span>
+            <Link href="/nhl" className="tap" style={{ ...pill, fontWeight: 500, color: "var(--ink2)" }}>
+                {t("hockey")}
+            </Link>
         </div>
     );
 }
