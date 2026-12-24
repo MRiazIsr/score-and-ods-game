@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
+import axios from "axios";
 import { z } from "zod";
+import { nhlBetRepository } from "@/app/server/db/repositories/nhlBetRepository";
 import type { NhlOdds } from "@/app/server/modules/nhl/types";
 
 const PageSchema = z.object({ games: z.array(z.unknown()) });
@@ -33,12 +35,15 @@ function total(home: Odds, away: Odds): NhlOdds["total"] {
     return over && under && over.line === under.line ? { line: over.line, over: over.value, under: under.value } : null;
 }
 
-/** Odds by game id. A game without all three 3-way prices is absent. Throws when the envelope is broken. */
+/** Odds by game id. A game without all three 3-way prices is absent. Throws when the answer cannot be read at all. */
 export function parseNhlOdds(data: unknown): Map<number, NhlOdds> {
     const result = new Map<number, NhlOdds>();
-    for (const item of PageSchema.parse(data).games) {
+    const { games } = PageSchema.parse(data);
+    let broken = 0;
+    for (const item of games) {
         const parsed = GameSchema.safeParse(item);
         if (!parsed.success) {
+            broken++;
             console.warn(`[nhl odds] a game skipped: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
             continue;
         }
@@ -48,5 +53,19 @@ export function parseNhlOdds(data: unknown): Map<number, NhlOdds> {
         const away = price(awayTeam.odds, "MONEY_LINE_3_WAY", "");
         if (home && draw && away) result.set(gameId, { home, draw, away, total: total(homeTeam.odds, awayTeam.odds) });
     }
+    if (broken > 0 && broken === games.length) throw new Error("the NHL odds have an unknown format");
     return result;
+}
+
+export const getNhlOdds = async (): Promise<unknown> =>
+    (await axios.get<unknown>("https://api-web.nhle.com/v1/partner-game/US/now", { timeout: 10_000 })).data;
+
+/** The odds of today's games. When the request fails the stored ones stay, and betting closes by itself once they are old. */
+export async function syncNhlOdds(
+    get: () => Promise<unknown>,
+    store: Pick<typeof nhlBetRepository, "saveOdds"> = nhlBetRepository,
+    now: Date = new Date(),
+): Promise<void> {
+    const saved = await store.saveOdds(parseNhlOdds(await get()), now);
+    console.log(`[nhl odds] ${saved} games with odds`);
 }

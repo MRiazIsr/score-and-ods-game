@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { decimalOdds, parseNhlOdds } from "./nhlOdds";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import type { NhlOdds } from "@/app/server/modules/nhl/types";
+import { decimalOdds, parseNhlOdds, syncNhlOdds } from "./nhlOdds";
 
 let warn: ReturnType<typeof spyOn>;
 beforeEach(() => {
@@ -63,4 +64,25 @@ test("a broken game is skipped and logged", () => {
 test("a broken envelope throws, a day without games does not", () => {
     for (const data of [{}, "<html>", null]) expect(() => parseNhlOdds(data)).toThrow();
     expect(read().size).toBe(0);
+});
+
+test("the odds of an answer are saved, also of an empty one", async () => {
+    const now = new Date("2026-10-15T20:00:00Z");
+    const saveOdds = mock(async (odds: Map<number, NhlOdds>, _now?: Date) => odds.size);
+    await syncNhlOdds(async () => ({ games: [TORONTO, TAMPA] }), { saveOdds }, now);
+    await syncNhlOdds(async () => ({ games: [] }), { saveOdds }, now);
+    expect(saveOdds.mock.calls.map(([odds, at]) => [[...odds.keys()], at])).toEqual([[[2026020108, 2026020111], now], [[], now]]);
+});
+
+test("a failed or broken answer keeps the odds that are stored", async () => {
+    const saveOdds = mock(async () => 0);
+    await expect(syncNhlOdds(async () => Promise.reject(new Error("503")), { saveOdds })).rejects.toThrow("503");
+    await expect(syncNhlOdds(async () => "<html>", { saveOdds })).rejects.toThrow();
+    expect(saveOdds).not.toHaveBeenCalled();
+});
+
+test("an answer where no game can be read keeps them too", async () => {
+    const saveOdds = mock(async () => 0);
+    await expect(syncNhlOdds(async () => ({ games: [{ gameId: 1 }, { gameId: 2 }] }), { saveOdds })).rejects.toThrow("format");
+    expect(saveOdds).not.toHaveBeenCalled();
 });
