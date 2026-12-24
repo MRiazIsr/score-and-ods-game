@@ -225,10 +225,10 @@ describe.skipIf(!url)("channelPosting", async () => {
     });
 
     test("a channel that is gone disconnects the league, and others are still served", async () => {
-        const gone = await addLeague();
-        const second = await addLeague({ code: "second", chatId: -1002 });
-        await addLeague({ code: "third", chatId: -1003, timeZone: "No/Such" });
-        await addLeague({ code: "fourth", chatId: -1004 });
+        const gone = await addLeague({ createdAt: msk("24 10:00") }); // the leagues take turns in order of creation
+        const second = await addLeague({ code: "second", chatId: -1002, createdAt: msk("24 10:01") });
+        await addLeague({ code: "third", chatId: -1003, timeZone: "No/Such", createdAt: msk("24 10:02") });
+        await addLeague({ code: "fourth", chatId: -1004, createdAt: msk("24 10:03") });
         await addGame(1, msk("25 03:00"));
         const answers = botThat((chatId) =>
             chatId === -1001 ? { kind: "refused", gone: true, description: "Forbidden" } : { kind: "sent", messageId: 5 });
