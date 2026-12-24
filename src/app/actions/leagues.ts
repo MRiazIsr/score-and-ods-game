@@ -138,6 +138,14 @@ export async function removeLeagueMember(id: string, userId: string): Promise<Le
     return changeLeague("removeLeagueMember", [id, userId], (me) => privateLeagueRepository.removeMember(id, me, userId), refresh);
 }
 
+export async function banLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
+    return changeLeague("banLeagueMember", [id, userId], (me) => privateLeagueRepository.ban(id, me, userId), refresh);
+}
+
+export async function unbanLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
+    return changeLeague("unbanLeagueMember", [id, userId], (me) => privateLeagueRepository.unban(id, me, userId), refresh);
+}
+
 export async function replaceLeagueInvite(id: string): Promise<LeagueActionState> {
     return changeLeague("replaceLeagueInvite", [id], (me) => privateLeagueRepository.replaceInvite(id, me), refresh);
 }

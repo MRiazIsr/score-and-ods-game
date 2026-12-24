@@ -6,6 +6,8 @@ import { prisma } from "../client";
 
 export const MAX_MEMBERS = 100;
 export const MAX_LEAGUES_PER_PLAYER = 30;
+/** So many different league owners who banned a player block the account on the site. */
+export const STRIKES = 10;
 
 /** Without characters that look alike. 31^10 codes, so guessing one is hopeless. */
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -20,7 +22,7 @@ const withCounts = {
 } satisfies Prisma.PrivateLeagueInclude;
 
 export type LeagueInvite = Prisma.PrivateLeagueGetPayload<{ include: typeof withCounts }>;
-export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "notFound" | "full" | "tooMany" };
+export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "notFound" | "banned" | "full" | "tooMany" };
 
 /** One lock per player, so that parallel requests cannot pass the limit together. */
 const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
@@ -35,6 +37,7 @@ async function joinWhere(league: Prisma.Sql, userId: string): Promise<JoinResult
         if (!found) return { ok: false, reason: "notFound" };
 
         const leagueId = found.id;
+        if (await tx.leagueBan.count({ where: { leagueId, userId } })) return { ok: false, reason: "banned" };
         if (await tx.privateLeagueMember.count({ where: { leagueId, userId } })) return { ok: true, leagueId };
         if ((await tx.privateLeagueMember.count({ where: { leagueId } })) >= MAX_MEMBERS) return { ok: false, reason: "full" };
         if ((await tx.privateLeagueMember.count({ where: { userId } })) >= MAX_LEAGUES_PER_PLAYER) {
@@ -97,10 +100,10 @@ export const privateLeagueRepository = {
         });
     },
 
-    /** Public leagues the player is not in. */
+    /** Public leagues the player is not in and may join. */
     async findPublic(userId: string): Promise<LeagueInvite[]> {
         return prisma.privateLeague.findMany({
-            where: { isPublic: true, members: { none: { userId } }, owner: visible.user },
+            where: { isPublic: true, members: { none: { userId } }, bans: { none: { userId } }, owner: visible.user },
             include: withCounts,
             orderBy: [{ members: { _count: "desc" } }, { createdAt: "asc" }],
             take: 50, // shortcut: only the largest ones, add search or pages when there are more public leagues
@@ -178,6 +181,37 @@ export const privateLeagueRepository = {
             if (own.count !== 1) return false;
             await tx.privateLeagueMember.deleteMany({ where: { leagueId: id, userId } });
             return true;
+        });
+    },
+
+    /** Throws a member out for good and counts the strikes. False when that player is not in a league of this owner. */
+    async ban(id: string, ownerId: string, userId: string): Promise<boolean> {
+        if (userId === ownerId) return false;
+        return prisma.$transaction(async (tx) => {
+            // The player first, like joining does. Not FOR UPDATE: the new row refers to both players, so two owners who ban each other would wait for ever.
+            await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR NO KEY UPDATE`;
+            if (!(await lockOwn(tx, id, ownerId))) return false;
+            if (!(await tx.privateLeagueMember.deleteMany({ where: { leagueId: id, userId } })).count) return false;
+
+            const { username, tag, isAdmin } = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+            await tx.leagueBan.create({ data: { leagueId: id, userId, bannedById: ownerId, name: tag || `@${username}` } });
+            const strikes = await tx.leagueBan.groupBy({ by: ["bannedById"], where: { userId } });
+            if (strikes.length >= STRIKES && !isAdmin) await tx.user.update({ where: { id: userId }, data: { isBanned: true } });
+            return true;
+        });
+    },
+
+    /** The strike goes with it. A site ban stays: only the administrator lifts it. */
+    async unban(id: string, ownerId: string, userId: string): Promise<boolean> {
+        return (await prisma.leagueBan.deleteMany({ where: { leagueId: id, userId, league: { ownerId } } })).count === 1;
+    },
+
+    /** For the owner, the newest first. */
+    async bans(id: string, ownerId: string): Promise<{ userId: string; name: string }[]> {
+        return prisma.leagueBan.findMany({
+            where: { leagueId: id, league: { ownerId } },
+            select: { userId: true, name: true },
+            orderBy: { createdAt: "desc" },
         });
     },
 
