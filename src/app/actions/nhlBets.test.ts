@@ -4,9 +4,9 @@ let session: unknown;
 const placeSlips = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true }));
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
 mock.module("@/app/server/db/repositories/nhlBetRepository", () => ({ nhlBetRepository: { placeSlips } }));
-mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: async () => "en" }));
 mock.module("next/cache", () => ({ revalidatePath: () => {} }));
-const { placeNhlBets } = await import("./nhlBets");
+const { getNhlBetsData, placeNhlBets } = await import("./nhlBets");
 
 const roundId = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const home = { matchId: 2026020602, pick: "HOME" as const, odds: "2.30", line: "6.5" };
@@ -29,8 +29,9 @@ test("a game without a total has no line", async () => {
     expect(placeSlips.mock.calls[0][2]).toEqual([{ stake: 10, picks: [{ gameId: 1, pick: "DRAW", odds: "4.20", line: null }] }]);
 });
 
-test("a signed-out visitor cannot bet", async () => {
+test("a signed-out visitor cannot bet, nor see the bets", async () => {
     session = { isLoggedIn: false };
+    expect(await getNhlBetsData()).toBeNull();
     expect(await place(10, home)).toEqual({ success: false, message: "signIn" });
     expect(placeSlips).not.toHaveBeenCalled();
 });

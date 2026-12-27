@@ -165,6 +165,7 @@ sport switch). The section has three pages with a common switch:
  Table:    points of the predictions, this week / season
 ```
 
+- The same bets and table also open on the pages "Bets" and "Leaderboard", where the NHL is in the list of tournaments (the owner, 2026-12-27).
 - A card shows the regulation score first, then the final one if there was overtime or a shootout.
 - No odds today: "Odds appear on the day of the game".
 - All texts exist in English and Russian. The terms page names the NHL API as the source of NHL data and odds.

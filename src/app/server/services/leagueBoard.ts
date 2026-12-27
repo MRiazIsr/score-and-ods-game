@@ -22,16 +22,19 @@ export async function nhlEntries(period: ScoreBoardPeriod, userIds?: string[], n
     return scoreboardEntries(rows, users);
 }
 
+/** The table of one tournament: of everybody, or of these players only. */
+export async function tournamentEntries(code: TournamentCode, period: ScoreBoardPeriod, userIds?: string[], now: Date = new Date()): Promise<ScoreBoardEntry[]> {
+    const { competitionId } = TOURNAMENTS[code];
+    if (competitionId === null) return nhlEntries(period, userIds, now);
+    return (await new CompetitionsService().getScoreBoardData(competitionId, period, userIds)).entries;
+}
+
 /**
  * The table of a private league: the plain sum over its tournaments. Players equal in everything stand in the order of
  * `memberIds`, the order they joined, because prizes go by the places.
  */
 export async function leagueEntries(codes: TournamentCode[], period: ScoreBoardPeriod, memberIds: string[], now: Date = new Date()): Promise<ScoreBoardEntry[]> {
-    const boards = codes.map(async (code) => {
-        const { competitionId } = TOURNAMENTS[code];
-        if (competitionId === null) return nhlEntries(period, memberIds, now);
-        return (await new CompetitionsService().getScoreBoardData(competitionId, period, memberIds)).entries;
-    });
+    const boards = codes.map((code) => tournamentEntries(code, period, memberIds, now));
     const joined = new Map(memberIds.map((id, i) => [id, i]));
     return sumEntries(await Promise.all(boards)).sort((a, b) => bestFirst(a, b) || joined.get(a.userId)! - joined.get(b.userId)!);
 }
