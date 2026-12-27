@@ -52,7 +52,7 @@ RUN bun run channel-posts:build
 #    We keep node here (not bun) because we only `node server.js`; bun in runtime
 #    would just bloat the image without benefit.
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 RUN apk add --no-cache dumb-init curl libc6-compat openssl && \
     addgroup -S app && adduser -S -G app app
