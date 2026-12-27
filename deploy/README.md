@@ -50,6 +50,7 @@ There are two places for the app: `app-blue` (port 3001) and `app-green` (port 3
 2. It waits until the new version answers and reads the database. If that does not happen, it stops the new version, and the deploy fails. The site stays on the old version.
 3. It writes the new address into `/etc/caddy/pickthescore-upstream` and reloads Caddy. The Caddy is shared: open WebSocket connections of the neighbours can reconnect.
 4. It stops the old version after its last requests, at most 30 seconds later.
+5. It deletes the images of the app that neither place uses. The live and the previous version stay.
 
 **Roll back** to the previous version, with its own image and settings:
 

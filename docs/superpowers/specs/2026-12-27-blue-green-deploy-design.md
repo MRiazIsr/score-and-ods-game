@@ -32,4 +32,3 @@ How it works, how to roll back and the rules for migrations: `deploy/README.md`,
 
 - A script of a timer that runs in the old container at the moment it stops is cut off, as before.
 - A new `postgres:16-alpine` image still restarts the database for some seconds during a deploy.
-- Old images are not deleted from the server.

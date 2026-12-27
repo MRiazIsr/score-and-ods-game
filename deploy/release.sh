@@ -58,3 +58,8 @@ echo "$new is live."
 
 # Requests that already run on the old version get 30 seconds to finish.
 docker compose stop -t 30 "$old"
+
+# Delete the images of the app that neither place uses. The server is shared, so no `docker image prune`.
+used=$(docker compose ps -a --format '{{.Image}}' app-blue app-green)
+: "${used:?no containers of the app}"
+docker images --format '{{.Repository}}:{{.Tag}}' "${used%%:*}" | grep -vxF "$used" | xargs -r docker rmi || true
