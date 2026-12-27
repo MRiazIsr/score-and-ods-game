@@ -14,8 +14,8 @@ type Draft = Scheme & { button: string | null };
 /** A picture chosen here and not saved yet. */
 interface Chosen { file: File; url: string }
 
-/** Where the color fields start: the colors of the usual look. */
-const USUAL: Draft = { background: "#f4f2ec", accent: "#1e3a8a", button: null };
+/** Where a league without a look of its own starts: the first ready scheme. */
+const FIRST: Draft = { background: SCHEMES[0].background, accent: SCHEMES[0].accent, button: null };
 /** The colors of a picture are taken from a copy this wide. */
 const SAMPLE_WIDTH = 64;
 
@@ -54,7 +54,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
     const errors = useTranslations("privateLeague.errors");
     const router = useRouter();
     const saved = face.look;
-    const [draft, setDraft] = useState<Draft | null>(saved && { background: saved.background, accent: saved.accent, button: saved.button });
+    const [draft, setDraft] = useState<Draft>(saved ? { background: saved.background, accent: saved.accent, button: saved.button } : FIRST);
     const [picture, setPicture] = useState<Chosen | "remove" | null>(null);
     const [banner, setBanner] = useState<Chosen | null>(null);
     /** Schemes read from the banner; empty when it could not be read. */
@@ -66,7 +66,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
     useRevoked(banner);
 
     const pick = (patch: Partial<Draft>) => {
-        setDraft((old) => ({ ...(old ?? USUAL), ...patch }));
+        setDraft((old) => ({ ...old, ...patch }));
         setResult(null);
     };
 
@@ -123,7 +123,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
         </label>
     );
 
-    const changed = !!draft && (!saved || draft.background !== saved.background || draft.accent !== saved.accent || draft.button !== saved.button || !!picture || !!banner);
+    const changed = !saved || draft.background !== saved.background || draft.accent !== saved.accent || draft.button !== saved.button || !!picture || !!banner;
     const pictureShown = picture === "remove" ? null : picture?.url ?? pictureUrl(saved?.picture ?? null);
     const forget = () => {
         setPicture(null);
@@ -134,9 +134,9 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
     const save = () =>
         start(async () => {
             const form = new FormData();
-            form.set("background", draft!.background);
-            form.set("accent", draft!.accent);
-            if (draft!.button) form.set("button", draft!.button);
+            form.set("background", draft.background);
+            form.set("accent", draft.accent);
+            if (draft.button) form.set("button", draft.button);
             if (picture === "remove") form.set("removePicture", "1");
             else if (picture) form.set("picture", picture.file);
             if (banner) form.set("banner", banner.file);
@@ -161,7 +161,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
         if (!response?.ok) return { message: errors("failed") };
         startTransition(() => {
             router.refresh();
-            setDraft(null);
+            setDraft(FIRST);
             forget();
             setResult(null);
         });
@@ -179,7 +179,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
                             key={id}
                             label={t(id)}
                             scheme={{ background, accent }}
-                            active={draft?.background === background && draft.accent === accent}
+                            active={draft.background === background && draft.accent === accent}
                             onClick={() => pick({ background, accent })}
                         />
                     ))}
@@ -196,7 +196,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
                                 key={i}
                                 label={t("variant", { n: i + 1 })}
                                 scheme={offer}
-                                active={draft?.background === offer.background && draft.accent === offer.accent}
+                                active={draft.background === offer.background && draft.accent === offer.accent}
                                 onClick={() => pick(offer)}
                             />
                         ))}
@@ -208,25 +208,22 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
             )}
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                {color(t("background"), (draft ?? USUAL).background, (background) => pick({ background }))}
-                {canUpload && fileInput(t("picture"), (file) => {
-                    setPicture(file);
-                    pick({}); // a picture needs the colors beside it
-                })}
+                {color(t("background"), draft.background, (background) => pick({ background }))}
+                {canUpload && fileInput(t("picture"), setPicture)}
                 {pictureShown && (
                     <Button variant="outline" size="sm" onClick={() => setPicture(saved?.picture ? "remove" : null)}>{t("pictureRemove")}</Button>
                 )}
             </div>
             <div className="grid gap-2">
-                {color(t("accent"), (draft ?? USUAL).accent, (accent) => pick({ accent }))}
-                {draft && lookColors(draft).accentAdjusted && <p className="text-ink2" style={{ fontSize: 13 }}>{t("adjusted")}</p>}
+                {color(t("accent"), draft.accent, (accent) => pick({ accent }))}
+                {lookColors(draft).accentAdjusted && <p className="text-ink2" style={{ fontSize: 13 }}>{t("adjusted")}</p>}
             </div>
 
             <details>
                 <summary className="cursor-pointer" style={{ fontSize: 14, fontWeight: 600, padding: "10px 0" }}>{t("button")}</summary>
                 <div className="flex flex-wrap items-center gap-4" style={{ marginTop: 4 }}>
-                    {color(t("button"), draft?.button ?? (draft ?? USUAL).accent, (button) => pick({ button }))}
-                    {draft?.button && <Button variant="outline" size="sm" onClick={() => pick({ button: null })}>{t("buttonAsAccent")}</Button>}
+                    {color(t("button"), draft.button ?? draft.accent, (button) => pick({ button }))}
+                    {draft.button && <Button variant="outline" size="sm" onClick={() => pick({ button: null })}>{t("buttonAsAccent")}</Button>}
                 </div>
                 <p className="text-ink2" style={{ fontSize: 13, marginTop: 4 }}>{t("buttonHint")}</p>
             </details>
@@ -239,7 +236,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
                     avatar={face.avatar}
                     banner={banner?.url ?? pictureUrl(face.banner)}
                     look={draft}
-                    picture={draft ? pictureShown : null}
+                    picture={pictureShown}
                     promo={face.promo}
                     widget={widget}
                 />
@@ -248,11 +245,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
 
             <div className="flex flex-wrap items-start gap-2">
                 <Button onClick={save} disabled={!changed} pending={pending}>{t("save")}</Button>
-                {saved ? (
-                    <LeagueAction label={t("reset")} question={t("resetQuestion")} confirm={t("reset")} action={reset} />
-                ) : (
-                    draft && <Button variant="outline" size="sm" onClick={() => { setDraft(null); forget(); setResult(null); }}>{t("reset")}</Button>
-                )}
+                {saved && <LeagueAction label={t("reset")} question={t("resetQuestion")} confirm={t("reset")} action={reset} />}
             </div>
             <p role="status" className="empty:hidden" style={{ fontSize: 14, color: result?.ok ? "var(--win-ink)" : "var(--loss-ink)" }}>{result?.text}</p>
         </div>

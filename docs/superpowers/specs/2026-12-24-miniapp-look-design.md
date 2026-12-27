@@ -58,6 +58,7 @@ Everything else is a proposal of the builder, to be approved together with this 
 
 1. The block stands on the settings page of the channel, for the owner of the league.
 2. A ready scheme fills the background and the accent. The admin can change them afterwards. There are six.
+   Until a look is saved, the first one is picked (owner, 2026-12-27).
 3. "Colors from the banner" reads the banner the league has, or asks for one. It offers up to three schemes: a dark one, a light one and one with the strongest color as the background.
    A gray banner gives schemes in black, white and gray. Nothing changes until the admin picks one and saves.
    A new banner chosen here becomes the banner of the league on "Save", on the site too, and the form says so.
