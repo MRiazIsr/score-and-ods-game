@@ -18,15 +18,21 @@ export const generateMetadata = pageTitle("channels.title");
 export default async function ChannelsPage() {
     const session = await requireUser();
     if (!telegramConfig()) notFound();
-    const [t, locale, leagues] = await Promise.all([
+    const [t, tGuide, locale, leagues] = await Promise.all([
         getTranslations("channels"),
+        getTranslations("guide"),
         getLocale(),
         channelLeagueRepository.listForOwner(session.user.userId),
     ]);
 
     return (
         <div className="mx-auto grid w-full max-w-[640px] gap-7 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
-            <PageHead title={t("title")} text={`${t("intro")} ${t("free")}`} />
+            <div>
+                <PageHead title={t("title")} text={`${t("intro")} ${t("free")}`} />
+                <Link href="/how-it-works#telegram" className="inline-flex items-center underline" style={{ minHeight: 44, fontSize: 14, fontWeight: 600 }}>
+                    {tGuide("telegram.link")}
+                </Link>
+            </div>
 
             {leagues.length > 0 && (
                 <section>

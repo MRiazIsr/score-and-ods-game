@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { HeroGallery } from "@/app/client/components/stadium/HeroGallery";
 import { Chip } from "@/app/client/components/stadium/Chip";
+import { ScoringTiles } from "@/app/client/components/stadium/ScoringTiles";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 import { ButtonLink, buttonClass } from "@/app/client/components/ui/Button";
@@ -10,18 +11,13 @@ import { ButtonLink, buttonClass } from "@/app/client/components/ui/Button";
 export default function Landing() {
     const t = useTranslations();
 
-    const scoringRows = [
-        { pts: 3, label: t("landing.scoring.exact"), ex: t("landing.scoring.exactExample") },
-        { pts: 2, label: t("landing.scoring.goalDiff"), ex: t("landing.scoring.goalDiffExample") },
-        { pts: 1, label: t("landing.scoring.outcome"), ex: t("landing.scoring.outcomeExample") },
-    ];
-
     return (
         <div className="min-h-screen bg-paper text-ink font-sans">
             {/* nav */}
             <nav className="flex items-center justify-between gap-2 border-b border-line px-4 py-[18px] sm:px-8">
                 <AppLogo />
                 <div className="hidden md:flex gap-7 text-ink2" style={{ fontSize: 14, fontWeight: 500 }}>
+                    <Link href="/how-it-works" className="hover:text-ink">{t("guide.title")}</Link>
                     <a href="#scoring" className="hover:text-ink">{t("nav.landing.scoring")}</a>
                     <a href="#soon" className="hover:text-ink">{t("nav.landing.comingSoon")}</a>
                 </div>
@@ -312,30 +308,7 @@ export default function Landing() {
                         </div>
                         <Chip tone="brand">{t("landing.scoring.maxPoints")}</Chip>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {scoringRows.map((r) => (
-                            <div
-                                key={r.pts}
-                                style={{
-                                    padding: 14,
-                                    background: "var(--paper)",
-                                    borderRadius: "var(--r-md)",
-                                    border: "1px solid var(--line)",
-                                }}
-                            >
-                                <div
-                                    className="font-display"
-                                    style={{ fontSize: 32, fontWeight: 700, color: "var(--brand)", lineHeight: 1 }}
-                                >
-                                    +{r.pts}
-                                </div>
-                                <div style={{ fontSize: 13, fontWeight: 600, marginTop: 8 }}>{r.label}</div>
-                                <div className="font-mono text-ink2" style={{ fontSize: 12, marginTop: 3 }}>
-                                    {r.ex}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                    <ScoringTiles />
                 </div>
             </section>
 

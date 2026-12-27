@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Pause, Play } from "lucide-react";
-import { ButtonLink, buttonClass } from "@/app/client/components/ui/Button";
+import { ButtonLink } from "@/app/client/components/ui/Button";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const onMotionChange = (callback: () => void) => {
@@ -28,7 +28,6 @@ export function HeroGallery() {
             copy: t("hero.frame2.copy"),
             label: t("hero.frame2.label"),
             ctaPrimary: { label: t("cta.predictNow"), href: "/signup" },
-            ctaSecondary: { label: t("cta.scoringWorks"), href: "#scoring" },
         },
         {
             eyebrow: t("hero.frame1.eyebrow"),
@@ -37,7 +36,6 @@ export function HeroGallery() {
             copy: t("hero.frame1.copy"),
             label: t("hero.frame1.label"),
             ctaPrimary: { label: t("cta.createLeague"), href: "/league/new" },
-            ctaSecondary: { label: t("cta.scoringWorks"), href: "#scoring" },
         },
     ];
 
@@ -93,9 +91,7 @@ export function HeroGallery() {
 
                 <div className="flex flex-wrap gap-2.5 justify-center" style={{ marginTop: 28 }}>
                     <ButtonLink href={f.ctaPrimary.href} size="lg">{f.ctaPrimary.label} →</ButtonLink>
-                    <a href={f.ctaSecondary.href} className={buttonClass({ variant: "outline", size: "lg" })}>
-                        {f.ctaSecondary.label}
-                    </a>
+                    <ButtonLink href="/how-it-works" size="lg" variant="outline">{t("guide.title")}</ButtonLink>
                 </div>
             </div>
 
