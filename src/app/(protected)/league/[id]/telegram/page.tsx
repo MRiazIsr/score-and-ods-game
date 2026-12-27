@@ -1,12 +1,8 @@
-import { cache, type ReactNode } from "react";
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { getSession } from "@/app/actions/auth";
 import { saveChannelSettings } from "@/app/actions/channelLeagues";
-import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
@@ -22,7 +18,6 @@ import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../../../channels/ChannelSettingsForm";
 import { connectionOf } from "../../../channels/connection";
 import { gamesToSelect } from "../GameChoice";
-import { LeagueTabs } from "../LeagueTabs";
 import { ConnectChannel, Players, PostNow } from "./ChannelLeagueClient";
 import { LookSettings } from "./LookSettings";
 import { PromoSettings } from "./PromoSettings";
@@ -34,15 +29,8 @@ const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1);
 const LAST_POSTS = 10;
 const MAX_PLAYERS = 100;
 
-const findLeague = cache(async (id: string, userId: string) =>
-    telegramConfig() && z.guid().safeParse(id).success ? channelLeagueRepository.findForOwner(id, userId) : null,
-);
-
-export async function generateMetadata({ params }: ChannelParams): Promise<Metadata> {
-    const session = await getSession();
-    const league = session.isLoggedIn ? await findLeague((await params).id, session.user.userId) : null;
-    return league ? { title: league.name } : {};
-}
+const findLeague = async (id: string, userId: string) =>
+    telegramConfig() && z.guid().safeParse(id).success ? channelLeagueRepository.findForOwner(id, userId) : null;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
@@ -76,9 +64,8 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
     const { id, timeZone, mode } = league;
     const state = connectionOf(league);
     const channel = league.chatTitle ?? "";
-    const [t, tLeague, locale, planned, choice, posts, players, playing, face] = await Promise.all([
+    const [t, locale, planned, choice, posts, players, playing, face] = await Promise.all([
         getTranslations("channels"),
-        getTranslations("privateLeague"),
         getLocale(),
         plannedPosts(league, now),
         mode === "SELECTED" ? gamesToSelect(id, now) : [],
@@ -126,118 +113,102 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
     };
 
     return (
-        <div data-sport="hockey" className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
-            <LeagueBand
-                heading="h1"
-                eyebrow={
-                    <Link href="/leagues" className="tap text-ink2 hover:text-ink" style={{ fontSize: 13, fontWeight: 600 }}>
-                        {tLeague("back")}
-                    </Link>
-                }
-                name={league.name}
-                text={tLeague("channel.playing", { count: playing })}
-                tournaments={["NHL"]}
-                avatar={face?.avatar ?? null}
-                banner={face?.banner ?? null}
-            />
-            <LeagueTabs id={id} active="telegram" telegram />
-            <div className="grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-7">
-                <Note>{t("free")} {t("zoneNote", { zone: withOffset(zoneName(timeZone, locale), timeZone, now) })}</Note>
+        <div className="grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-7">
+            <Note>{t("free")} {t("zoneNote", { zone: withOffset(zoneName(timeZone, locale), timeZone, now) })}</Note>
 
-                <Section title={t("connect.heading")}>
-                    <ConnectChannel leagueId={id} state={state} text={t(`connect.${state}`, { channel })}>
-                        {state === "new" ? (
-                            <ol className="list-decimal pl-5" style={{ fontSize: 14, lineHeight: 1.6, marginTop: 8 }}>
-                                {(["step1", "step2", mode === "SELECTED" ? "step3Selected" : "step3"] as const).map((step) => <li key={step}>{t(`connect.${step}`)}</li>)}
-                            </ol>
-                        ) : (
-                            <div style={{ marginTop: 4 }}><Note>{t("connect.again")}</Note></div>
+            <Section title={t("connect.heading")}>
+                <ConnectChannel leagueId={id} state={state} text={t(`connect.${state}`, { channel })}>
+                    {state === "new" ? (
+                        <ol className="list-decimal pl-5" style={{ fontSize: 14, lineHeight: 1.6, marginTop: 8 }}>
+                            {(["step1", "step2", mode === "SELECTED" ? "step3Selected" : "step3"] as const).map((step) => <li key={step}>{t(`connect.${step}`)}</li>)}
+                        </ol>
+                    ) : (
+                        <div style={{ marginTop: 4 }}><Note>{t("connect.again")}</Note></div>
+                    )}
+                </ConnectChannel>
+                {state === "connected" && <div style={{ marginTop: 4 }}><Note>{t("connect.move")}</Note></div>}
+            </Section>
+
+            {state !== "new" && (
+                <>
+                    <Section title={t("next.heading")}>
+                        {nextPost()}
+                        {notScheduled.length > 0 && (
+                            <div style={{ marginTop: 14 }}>
+                                <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>{t("next.notByItself")}</p>
+                                <GameList games={listed(notScheduled)} />
+                            </div>
                         )}
-                    </ConnectChannel>
-                    {state === "connected" && <div style={{ marginTop: 4 }}><Note>{t("connect.move")}</Note></div>}
-                </Section>
-
-                {state !== "new" && (
-                    <>
-                        <Section title={t("next.heading")}>
-                            {nextPost()}
-                            {notScheduled.length > 0 && (
-                                <div style={{ marginTop: 14 }}>
-                                    <p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>{t("next.notByItself")}</p>
-                                    <GameList games={listed(notScheduled)} />
-                                </div>
-                            )}
-                            <PostNow
-                                leagueId={id}
-                                day={planned.now?.day ?? null}
-                                question={t("next.question", { count: planned.now?.games.length ?? 0, channel })}
-                            >
-                                {planned.now && !replacesScheduled && <GameList games={listed(planned.now.games)} />}
-                            </PostNow>
-                            {replacesScheduled && planned.scheduled && (
-                                <div style={{ marginTop: 6 }}>
-                                    <Note>{t("next.noRepeat", { day: dayName(planned.scheduled.at, dayMonth), time: time.format(planned.scheduled.at) })}</Note>
-                                </div>
-                            )}
-                        </Section>
-
-                        <Section title={t("posts.heading")}>
-                            {posts.length === 0 && <Note>{t("posts.none")}</Note>}
-                            <ul className="grid gap-3">
-                                {[...new Set(posts.map((p) => p.day))].map((day) => {
-                                    const ofDay = posts.filter((p) => p.day === day);
-                                    return (
-                                        <li key={day}>
-                                            <ul style={{ fontSize: 14, lineHeight: 1.6 }}>
-                                                {ofDay.map((p, i) => (
-                                                    <li key={i} style={{ color: p.sentAt ? "var(--ink2)" : "var(--loss-ink)" }}>
-                                                        <span style={{ fontWeight: 700 }}>{t(`posts.${p.kind}`, { day: postDay.format(new Date(day)) })}</span>: {p.sentAt ? t("posts.sent", { time: dayAndTime.format(p.sentAt) }) : t("posts.unknown")}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                            <p className="text-ink2" style={{ fontSize: 14 }}>{t("posts.predictions", { count: ofDay[0].predictions })}</p>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </Section>
-
-                        <Section title={t("players.heading")}>
-                            {players.first.length === 0 ? (
-                                <Note>{t("players.none")}</Note>
-                            ) : (
-                                <Players leagueId={id} ownerId={league.ownerId} {...players} count={playing} max={MAX_PLAYERS} />
-                            )}
-                        </Section>
-                    </>
-                )}
-
-                {face && (
-                    <Section title={t("look.heading")}>
-                        <LookSettings
+                        <PostNow
                             leagueId={id}
-                            title={league.chatTitle ?? league.name}
-                            username={league.chatUsername}
-                            face={face}
-                            canUpload={isPictureStorageConfigured()}
-                        />
+                            day={planned.now?.day ?? null}
+                            question={t("next.question", { count: planned.now?.games.length ?? 0, channel })}
+                        >
+                            {planned.now && !replacesScheduled && <GameList games={listed(planned.now.games)} />}
+                        </PostNow>
+                        {replacesScheduled && planned.scheduled && (
+                            <div style={{ marginTop: 6 }}>
+                                <Note>{t("next.noRepeat", { day: dayName(planned.scheduled.at, dayMonth), time: time.format(planned.scheduled.at) })}</Note>
+                            </div>
+                        )}
                     </Section>
-                )}
 
-                {face && isPictureStorageConfigured() && (
-                    <Section title={t("promo.heading")}>
-                        <PromoSettings leagueId={id} promo={face.promo} />
+                    <Section title={t("posts.heading")}>
+                        {posts.length === 0 && <Note>{t("posts.none")}</Note>}
+                        <ul className="grid gap-3">
+                            {[...new Set(posts.map((p) => p.day))].map((day) => {
+                                const ofDay = posts.filter((p) => p.day === day);
+                                return (
+                                    <li key={day}>
+                                        <ul style={{ fontSize: 14, lineHeight: 1.6 }}>
+                                            {ofDay.map((p, i) => (
+                                                <li key={i} style={{ color: p.sentAt ? "var(--ink2)" : "var(--loss-ink)" }}>
+                                                    <span style={{ fontWeight: 700 }}>{t(`posts.${p.kind}`, { day: postDay.format(new Date(day)) })}</span>: {p.sentAt ? t("posts.sent", { time: dayAndTime.format(p.sentAt) }) : t("posts.unknown")}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p className="text-ink2" style={{ fontSize: 14 }}>{t("posts.predictions", { count: ofDay[0].predictions })}</p>
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </Section>
-                )}
 
-                <Section title={t("settings")}>
-                    <ChannelSettingsForm
-                        action={saveChannelSettings.bind(null, id)}
-                        names={zoneNames(locale)}
-                        settings={{ name: league.name, mode, timeZone, gamesTime: league.gamesTime, resultsTime: league.resultsTime }}
+                    <Section title={t("players.heading")}>
+                        {players.first.length === 0 ? (
+                            <Note>{t("players.none")}</Note>
+                        ) : (
+                            <Players leagueId={id} ownerId={league.ownerId} {...players} count={playing} max={MAX_PLAYERS} />
+                        )}
+                    </Section>
+                </>
+            )}
+
+            {face && (
+                <Section title={t("look.heading")}>
+                    <LookSettings
+                        leagueId={id}
+                        title={league.chatTitle ?? league.name}
+                        username={league.chatUsername}
+                        face={face}
+                        canUpload={isPictureStorageConfigured()}
                     />
                 </Section>
-            </div>
+            )}
+
+            {face && isPictureStorageConfigured() && (
+                <Section title={t("promo.heading")}>
+                    <PromoSettings leagueId={id} promo={face.promo} />
+                </Section>
+            )}
+
+            <Section title={t("settings")}>
+                <ChannelSettingsForm
+                    action={saveChannelSettings.bind(null, id)}
+                    names={zoneNames(locale)}
+                    settings={{ name: league.name, mode, timeZone, gamesTime: league.gamesTime, resultsTime: league.resultsTime }}
+                />
+            </Section>
         </div>
     );
 }

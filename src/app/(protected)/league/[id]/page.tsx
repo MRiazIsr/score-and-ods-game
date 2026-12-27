@@ -1,8 +1,5 @@
-import { cache } from "react";
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
-import { getSession } from "@/app/actions/auth";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { publicUrl } from "@/app/lib/oauth/url";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
@@ -15,21 +12,11 @@ import { telegramConfig } from "@/app/server/telegram/config";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
 import { connectionOf } from "../../channels/connection";
+import { findLeague } from "./findLeague";
 import { GameChoice } from "./GameChoice";
 import LeagueClient from "./LeagueClient";
 
 type LeagueParams = { params: Promise<{ id: string }>; searchParams: Promise<{ period?: string | string[]; tournament?: string | string[] }> };
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const findLeague = cache(async (id: string, userId: string) =>
-    UUID.test(id) ? privateLeagueRepository.findForMember(id, userId) : null,
-);
-
-export async function generateMetadata({ params }: LeagueParams): Promise<Metadata> {
-    const session = await getSession();
-    const league = session.isLoggedIn ? await findLeague((await params).id, session.user.userId) : null;
-    return league ? { title: league.name } : {};
-}
 
 export default async function LeaguePage({ params, searchParams }: LeagueParams) {
     const session = await requireUser();
@@ -51,7 +38,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
         const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
         return { entries, below: null, players: entries.length, games: [] };
     };
-    const [{ entries, below, players, games }, banned, prizes, settings, winners, marks] = await Promise.all([
+    const [{ entries, below, games }, banned, prizes, settings, winners, marks] = await Promise.all([
         board(period, shown),
         league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
         prizeView(league.id, locale, me),
@@ -68,8 +55,6 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 id: league.id,
                 name: league.name,
                 tournaments,
-                avatar: league.avatarKey,
-                banner: league.bannerKey,
                 ownerId: league.ownerId,
                 isPublic: league.isPublic,
                 websites: league.widgetSites,
@@ -80,13 +65,11 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
             entries={entries}
             hasResults={hasResults}
             below={below}
-            players={players}
             hasWidgetPlayers={hasWidgetPlayers}
             channel={channel && {
                 state: connectionOf(channel),
                 title: channel.chatTitle,
                 username: channel.chatUsername,
-                settings: channelSettings,
                 games,
             }}
             gameChoice={channel && channelSettings && league.ownerId === me && <GameChoice leagueId={league.id} ownerId={me} />}

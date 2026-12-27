@@ -94,10 +94,13 @@ describe.skipIf(!url)("widget players", async () => {
         expect(await leagues.ban(channel, owner, id)).toBe(false);
         expect(await names(channel)).toEqual([]);
         expect(await users.widgetPlayers(channel, 10)).toEqual([]);
+        expect(await users.widgetPlayerCount(channel)).toBe(0);
         expect(await leagues.bans(channel, owner)).toEqual([{ userId: id, name: "Mark @mark77" }]);
         await leagues.unban(channel, owner, id);
         expect(await names(channel)).toEqual(["Mark @mark77"]);
         expect(await users.widgetPlayers(channel, 10)).toEqual([{ userId: id, name: "Mark @mark77" }]);
+        expect(await users.widgetPlayerCount(channel)).toBe(1);
+        expect(await users.widgetPlayerCount(league)).toBe(0);
     });
 
     test("not in the tables of the whole site", async () => {

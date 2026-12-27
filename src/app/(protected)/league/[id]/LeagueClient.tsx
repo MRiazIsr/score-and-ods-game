@@ -1,7 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition, type ComponentProps, type ReactNode } from "react";
-import Link from "next/link";
+import { useOptimistic, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { banLeagueMember, deleteLeague, leaveLeague, removeLeagueMember, replaceLeagueInvite, renameLeague, setLeaguePublic, setLeagueTournaments, unbanLeagueMember } from "@/app/actions/leagues";
@@ -11,8 +10,6 @@ import { SaveForm } from "@/app/client/components/leagues/SaveForm";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
-import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
-import { OwnerLeagueBand } from "@/app/client/components/leagues/LeaguePictures";
 import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { buttonClass } from "@/app/client/components/ui/Button";
@@ -21,7 +18,6 @@ import { Segmented } from "@/app/client/components/ui/Segmented";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
 import type { Marks, PrizeSettings as PrizeSettingsData, PrizeView, PrizeWinner } from "@/app/server/services/prizes";
 import { PrizeBoard } from "@/app/client/components/leagues/PrizeBoard";
-import { LeagueTabs } from "./LeagueTabs";
 import { PrizeSettings } from "./PrizeSettings";
 import { PrizeWinners } from "./PrizeWinners";
 import type { Connection } from "../../channels/connection";
@@ -33,22 +29,18 @@ interface ChannelSide {
     state: Connection;
     title: string | null;
     username: string | null;
-    /** The tab with the settings can be opened. */
-    settings: boolean;
     /** Posted games that can still be predicted. */
     games: NhlGameView[];
 }
 
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; ownerId: string; isPublic: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
     /** Some table of the league has rows, if not this one: there is something to choose. */
     hasResults: boolean;
     /** The own row when it is below the table. */
     below: { place: number; points: number } | null;
-    /** From Telegram, from the widget and from the site together. */
-    players: number;
     /** Some came through the widget. They are no members, and they go with the league. */
     hasWidgetPlayers: boolean;
     /** Of a league that is played in a Telegram channel. */
@@ -72,7 +64,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, players, hasWidgetPlayers, channel, gameChoice, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, hasWidgetPlayers, channel, gameChoice, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -91,27 +83,11 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
             router.replace(`/league/${league.id}${query.size ? `?${query}` : ""}`, { scroll: false });
         });
 
-    const band: ComponentProps<typeof LeagueBand> = {
-        heading: "h1",
-        eyebrow: (
-            <Link href="/leagues" className="tap text-ink2 hover:text-ink" style={{ fontSize: 13, fontWeight: 600 }}>
-                {t("back")}
-            </Link>
-        ),
-        name: league.name,
-        text: channel || hasWidgetPlayers ? t("channel.playing", { count: players }) : t("members", { count: league.members.length }),
-        tournaments: league.tournaments,
-        avatar: league.avatar,
-        banner: league.banner,
-    };
-
     return (
         <div
             data-sport={sportOf(view.shown === "all" ? league.tournaments : [view.shown])}
-            className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8"
+            className="grid grid-cols-[minmax(0,1fr)] gap-6"
         >
-            {isOwner && canUpload ? <OwnerLeagueBand leagueId={league.id} {...band} /> : <LeagueBand {...band} />}
-            {isOwner && <LeagueTabs id={league.id} active="league" telegram={!!channel?.settings} />}
             {gameChoice}
 
             {league.members.length === 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
