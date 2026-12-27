@@ -1,30 +1,19 @@
 "use server";
 
-import { ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { getSession } from "./auth";
-import { CompetitionsService } from "@/app/server/services/auth/CompetitionsService";
+import { tournamentEntries } from "@/app/server/services/leagueBoard";
 import { logError } from "@/app/lib/errors";
 
-export async function getScoreBoardData(
-    competitionId: number,
-    period: ScoreBoardPeriod,
-): Promise<ScoreBoardData> {
-    const emptyResponse: ScoreBoardData = {
-        competitionId,
-        competitionName: "",
-        entries: [],
-    };
-
+export async function getScoreBoardEntries(code: TournamentCode, period: ScoreBoardPeriod): Promise<ScoreBoardEntry[]> {
     const session = await getSession();
-    if (!session.isLoggedIn) {
-        return emptyResponse;
-    }
+    if (!session.isLoggedIn) return [];
 
     try {
-        const competitionsService = new CompetitionsService();
-        return await competitionsService.getScoreBoardData(competitionId, period);
+        return await tournamentEntries(code, period);
     } catch (err) {
-        logError("actions/scoreboard.getScoreBoardData", err, { competitionId, period });
-        return emptyResponse;
+        logError("actions/scoreboard.getScoreBoardEntries", err, { code, period });
+        return [];
     }
 }

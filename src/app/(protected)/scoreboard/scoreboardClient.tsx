@@ -2,37 +2,36 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Competition, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { Chip } from "@/app/client/components/stadium/Chip";
-import { getScoreBoardData } from "@/app/actions/scoreboard";
+import { getScoreBoardEntries } from "@/app/actions/scoreboard";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 
 interface ScoreboardClientProps {
-    competitions: Competition[];
-    defaultCompetitionId: number;
-    /** The default competition for the season. */
-    initialData: ScoreBoardData;
+    defaultTournament: TournamentCode;
+    /** The default tournament for the season. */
+    initialEntries: ScoreBoardEntry[];
     currentUserId?: string;
 }
 
 export default function ScoreBoardClient({
-    competitions,
-    defaultCompetitionId,
-    initialData,
+    defaultTournament,
+    initialEntries,
     currentUserId,
 }: ScoreboardClientProps) {
     const t = useTranslations();
-    const [selectedCompetitionId, setSelectedCompetitionId] = useState(defaultCompetitionId);
-    const [scoreBoardData, setScoreBoardData] = useState<ScoreBoardData | null>(null);
+    const [code, setCode] = useState(defaultTournament);
+    const [entries, setEntries] = useState<ScoreBoardEntry[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [timeFilter, setTimeFilter] = useState<ScoreBoardPeriod>("season");
-    const isInitial = selectedCompetitionId === defaultCompetitionId && timeFilter === "season";
-    const shown = isInitial ? initialData : scoreBoardData;
+    const isInitial = code === defaultTournament && timeFilter === "season";
+    const shown = isInitial ? initialEntries : entries;
 
     useEffect(() => {
         if (isInitial) return;
@@ -41,8 +40,8 @@ export default function ScoreBoardClient({
             try {
                 setLoading(true);
                 setError(null);
-                const data = await getScoreBoardData(selectedCompetitionId, timeFilter);
-                if (!cancelled) setScoreBoardData(data);
+                const loaded = await getScoreBoardEntries(code, timeFilter);
+                if (!cancelled) setEntries(loaded);
             } catch (err) {
                 console.error("Error fetching scoreboard data:", err);
                 if (!cancelled) setError(t("scoreboard.loadFailed"));
@@ -54,17 +53,13 @@ export default function ScoreBoardClient({
         return () => {
             cancelled = true;
         };
-    }, [isInitial, selectedCompetitionId, timeFilter, t]);
+    }, [isInitial, code, timeFilter, t]);
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
-            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t("scoreboard.subheading")} league={competitions.find((c) => c.id === selectedCompetitionId)}>
+            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t(code === "NHL" ? "nhl.subheading" : "scoreboard.subheading")} league={{ code, emblem: TOURNAMENTS[code].emblem }}>
                 <PeriodToggle value={timeFilter} onChange={setTimeFilter} />
-                <CompetitionDropdown
-                    competitions={competitions}
-                    selectedCompetitionId={selectedCompetitionId}
-                    onSelect={setSelectedCompetitionId}
-                />
+                <CompetitionDropdown selected={code} onSelect={setCode} />
             </PageHead>
 
             {/* scoring legend */}
@@ -95,7 +90,7 @@ export default function ScoreBoardClient({
                     {error}
                 </div>
             ) : shown ? (
-                <ScoreBoardTable data={shown} currentUserId={currentUserId} />
+                <ScoreBoardTable data={{ entries: shown }} currentUserId={currentUserId} />
             ) : null}
         </div>
     );

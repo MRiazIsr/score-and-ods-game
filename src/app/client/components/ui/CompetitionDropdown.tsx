@@ -1,20 +1,15 @@
 "use client";
 
-import { Competition } from "@/app/server/modules/competitions/types";
 import { useState, useEffect, useId, useRef } from "react";
 import Image from "next/image";
+import { TOURNAMENT_CODES, TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface CompetitionDropdownProps {
-    competitions: Competition[];
-    selectedCompetitionId: number;
-    onSelect: (competitionId: number) => void;
+    selected: TournamentCode;
+    onSelect: (code: TournamentCode) => void;
 }
 
-export function CompetitionDropdown({
-    competitions,
-    selectedCompetitionId,
-    onSelect,
-}: CompetitionDropdownProps) {
+export function CompetitionDropdown({ selected, onSelect }: CompetitionDropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -24,9 +19,6 @@ export function CompetitionDropdown({
         setIsOpen(false);
         buttonRef.current?.focus();
     };
-
-    const flatCompetitions = competitions.flat();
-    const selected = flatCompetitions.find((c) => c.id === selectedCompetitionId);
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -70,24 +62,22 @@ export function CompetitionDropdown({
                     transition: "border-color 0.15s",
                 }}
             >
-                {selected && (
-                    <span className="flex items-center gap-2">
-                        <span
-                            style={{
-                                background: "var(--plate)",
-                                borderRadius: "50%",
-                                width: 28,
-                                height: 28,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                            }}
-                        >
-                            <Image src={selected.emblem} alt="" width={20} height={20} className="object-contain" />
-                        </span>
-                        <span className="whitespace-nowrap">{selected.name}</span>
+                <span className="flex items-center gap-2">
+                    <span
+                        style={{
+                            background: "var(--plate)",
+                            borderRadius: "50%",
+                            width: 28,
+                            height: 28,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        <Image src={TOURNAMENTS[selected].emblem} alt="" width={20} height={20} className="object-contain" />
                     </span>
-                )}
+                    <span className="whitespace-nowrap">{TOURNAMENTS[selected].name}</span>
+                </span>
                 <svg
                     aria-hidden
                     className={`transition-transform ${isOpen ? "rotate-180" : ""}`}
@@ -117,16 +107,17 @@ export function CompetitionDropdown({
                         zIndex: 50,
                     }}
                 >
-                    {flatCompetitions.map((c) => {
-                        const active = c.id === selectedCompetitionId;
+                    {TOURNAMENT_CODES.map((code) => {
+                        const { name, emblem } = TOURNAMENTS[code];
+                        const active = code === selected;
                         return (
                             <button
-                                key={c.id}
+                                key={code}
                                 type="button"
                                 aria-pressed={active}
                                 className="focus-inset"
                                 onClick={() => {
-                                    onSelect(c.id);
+                                    onSelect(code);
                                     close();
                                 }}
                                 style={{
@@ -155,9 +146,9 @@ export function CompetitionDropdown({
                                         justifyContent: "center",
                                     }}
                                 >
-                                    <Image src={c.emblem} alt="" width={16} height={16} className="object-contain" />
+                                    <Image src={emblem} alt="" width={16} height={16} className="object-contain" />
                                 </span>
-                                <span>{c.name}</span>
+                                <span>{name}</span>
                             </button>
                         );
                     })}

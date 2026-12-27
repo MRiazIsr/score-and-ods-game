@@ -4,14 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { BetPick } from "@prisma/client";
 import { getBetsData, placeBets } from "@/app/actions/bets";
+import { getNhlBetsData } from "@/app/actions/nhlBets";
 import { BetsBoard, type BetsTab } from "@/app/client/components/bets/BetsBoard";
 import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropdown";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { stageLabel } from "@/app/client/lib/stageLabel";
-import type { Competition } from "@/app/server/modules/competitions/types";
+import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { ROUND_BUDGET, SEASON_BUDGET } from "@/app/server/services/betBank";
 import type { BetsData } from "@/app/server/services/BetsService";
+import type { NhlBetsData } from "@/app/server/services/nhlBets";
+import { NhlBets } from "../nhl/bets/NhlBets";
 
 const RULES = ["odds", "express", "time", "cancelled", "final", "coins"] as const;
 /** Stages where the matchday alone names the round. */
@@ -24,46 +28,59 @@ const MARKETS: BetPick[][] = [
     ["OVER_2_5", "UNDER_2_5"],
 ];
 
+type Loaded = { football: BetsData } | { nhl: NhlBetsData };
+
+async function fetchBets(code: TournamentCode): Promise<Loaded | null> {
+    const { competitionId } = TOURNAMENTS[code];
+    if (competitionId === null) {
+        const nhl = await getNhlBetsData();
+        return nhl && { nhl };
+    }
+    const football = await getBetsData(competitionId);
+    return football && { football };
+}
+
 interface Props {
-    competitions: Competition[];
-    defaultCompetitionId: number;
-    /** The default competition. May be some minutes old, as the menu preloads the page. */
+    /** A football one. */
+    defaultTournament: TournamentCode;
+    /** Of the default tournament. May be some minutes old, as the menu preloads the page. */
     initialData: BetsData | null;
     currentUserId?: string;
 }
 
-export default function BetsClient({ competitions, defaultCompetitionId, initialData, currentUserId }: Props) {
+export default function BetsClient({ defaultTournament, initialData, currentUserId }: Props) {
     const t = useTranslations("bets");
     const tAll = useTranslations();
     const tag = useLocale() === "ru" ? "ru-RU" : "en-GB";
-    const [competitionId, setCompetitionId] = useState(defaultCompetitionId);
-    const [data, setData] = useState(initialData);
+    const [code, setCode] = useState(defaultTournament);
+    const [loaded, setLoaded] = useState<Loaded | null>(initialData && { football: initialData });
     const [loading, setLoading] = useState(false);
     const [tab, setTab] = useState<BetsTab>("matches");
-    // Only the latest request may write: a slow answer for another competition is dropped.
+    // Only the latest request may write: a slow answer for another tournament is dropped.
     const requestRef = useRef(0);
 
-    const load = useCallback(async (id: number) => {
+    const load = useCallback(async (asked: TournamentCode) => {
         const request = ++requestRef.current;
-        const fresh = await getBetsData(id).catch(() => null);
+        const fresh = await fetchBets(asked).catch(() => null);
         if (request !== requestRef.current) return;
-        setData((shown) => fresh ?? shown); // a failed refresh keeps what is on screen
+        setLoaded((shown) => fresh ?? shown); // a failed refresh keeps what is on screen
         setLoading(false);
     }, []);
 
     // Also on arrival, silently: odds change and matches start.
     useEffect(() => {
-        load(competitionId);
-    }, [competitionId, load]);
+        load(code);
+    }, [code, load]);
 
-    const selectCompetition = (id: number) => {
-        if (id === competitionId) return;
-        setCompetitionId(id);
-        setData(null);
+    const selectTournament = (next: TournamentCode) => {
+        if (next === code) return;
+        setCode(next);
+        setLoaded(null);
         setLoading(true);
     };
 
     const coins = (n: number) => n.toLocaleString(tag);
+    const data = loaded && "football" in loaded ? loaded.football : null;
     const numbers = data && { season: coins(data.seasonBudget), round: coins(data.roundBudget), max: coins(data.maxPayout) };
     const roundLabel = ({ stage, matchday }: { stage: string; matchday: number }) =>
         [
@@ -76,19 +93,21 @@ export default function BetsClient({ competitions, defaultCompetitionId, initial
             <PageHead
                 eyebrow={t("label")}
                 title={t("heading")}
-                league={competitions.find((c) => c.id === competitionId)}
-                text={numbers && t("subheading", numbers)}
+                league={{ code, emblem: TOURNAMENTS[code].emblem }}
+                text={code === "NHL" ? tAll("nhl.bets.intro", { season: coins(SEASON_BUDGET), round: coins(ROUND_BUDGET) }) : numbers && t("subheading", numbers)}
             >
-                <CompetitionDropdown competitions={competitions} selectedCompetitionId={competitionId} onSelect={selectCompetition} />
+                <CompetitionDropdown selected={code} onSelect={selectTournament} />
             </PageHead>
 
             {loading ? (
                 <Spinner />
+            ) : loaded && "nhl" in loaded ? (
+                <NhlBets data={loaded.nhl} currentUserId={currentUserId} control={{ tab, onTab: setTab, onRefresh: () => load(code) }} />
             ) : !data || !numbers ? (
                 <EmptyState text={t("loadFailed")} />
             ) : (
                 <BetsBoard<BetPick>
-                    key={competitionId} // another competition starts with an empty slip
+                    key={code} // another tournament starts with an empty slip
                     data={{
                         ...data,
                         rounds: data.rounds.map((r) => ({ id: r.id, label: roundLabel(r), matches: r.matches })),
@@ -112,7 +131,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, initial
                     onTab={setTab}
                     currentUserId={currentUserId}
                     onPlace={(roundId, slips) => placeBets({ roundId, slips })}
-                    onRefresh={() => load(competitionId)}
+                    onRefresh={() => load(code)}
                 />
             )}
         </div>

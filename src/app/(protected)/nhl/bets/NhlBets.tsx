@@ -19,15 +19,18 @@ const EXAMPLE_LINE = "6.5";
 
 interface Props {
     data: NhlBetsData;
-    currentUserId: string;
+    currentUserId?: string;
+    /** On the page of all bets, which keeps the tab and the data itself. */
+    control?: { tab: BetsTab; onTab: (tab: BetsTab) => void; onRefresh: () => Promise<void> };
 }
 
-export function NhlBets({ data, currentUserId }: Props) {
+export function NhlBets({ data, currentUserId, control }: Props) {
     const t = useTranslations("nhl.bets");
     const tBets = useTranslations("bets");
     const tag = useLocale() === "ru" ? "ru-RU" : "en-GB";
     const router = useRouter();
-    const [tab, setTab] = useState<BetsTab>("matches");
+    const [tab, onTab] = useState<BetsTab>("matches");
+    const own = { tab, onTab, onRefresh: () => router.refresh() };
 
     const numbers = { season: SEASON_BUDGET.toLocaleString(tag), round: ROUND_BUDGET.toLocaleString(tag), max: data.maxPayout.toLocaleString(tag) };
     const pickName = (pick: NhlBetPick, line = "–") =>
@@ -56,11 +59,9 @@ export function NhlBets({ data, currentUserId }: Props) {
                     ],
                 }}
                 noOdds={t("noOdds")}
-                tab={tab}
-                onTab={setTab}
+                {...(control ?? own)}
                 currentUserId={currentUserId}
                 onPlace={(roundId, slips) => placeNhlBets({ roundId, slips })}
-                onRefresh={() => router.refresh()}
             />
         </section>
     );
