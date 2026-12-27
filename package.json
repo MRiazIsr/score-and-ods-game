@@ -13,14 +13,15 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "fetcher:dev": "tsx scripts/fetcher/index.ts",
+    "fetcher:dev": "tsx --env-file-if-exists=.env scripts/fetcher/index.ts",
     "fetcher:build": "esbuild scripts/fetcher/index.ts --bundle --platform=node --target=node20 --outfile=dist/fetcher/index.js --external:@prisma/client --external:argon2 --external:.prisma/client",
-    "fetcher:run": "node dist/fetcher/index.js",
+    "fetcher:run": "node --env-file-if-exists=.env dist/fetcher/index.js",
     "channel-posts:build": "esbuild scripts/channelPosts/index.ts --bundle --platform=node --target=node20 --outfile=dist/channelPosts/index.js --external:@prisma/client --external:argon2 --external:.prisma/client"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "argon2": "^0.45.3",
     "aws4fetch": "1.0.20",
     "axios": "^1.22.0",
@@ -43,7 +44,7 @@
     "eslint": "^9.39.0",
     "eslint-config-next": "~16.5.3",
     "postcss": "^8",
-    "prisma": "^5.22.0",
+    "prisma": "7.10.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^5"

@@ -10,6 +10,10 @@ updates:
       minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # Prisma 8 has no @prisma/client: it needs every query rewritten, not a version bump.
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
 
   # Base images in the Dockerfile. A new major of node is a prompt to check its LTS status.
   - package-ecosystem: "docker"

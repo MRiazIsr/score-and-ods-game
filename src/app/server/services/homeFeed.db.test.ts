@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type MatchStatus } from "@prisma/client";
 import type { FeedItem } from "@/app/server/modules/feed/types";
 
@@ -9,7 +10,7 @@ if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATAB
 describe.skipIf(!url)("home page", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
-    const db = new PrismaClient({ datasourceUrl: url });
+    const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { getHomeFeed } = await import("./homeFeed");
     const { DashboardService } = await import("./auth/DashboardService");
 

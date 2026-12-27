@@ -3,7 +3,7 @@
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 1. deps — install all bun deps (prod + dev), needed for build.
-#    libc6-compat + openssl cover Prisma engines on Alpine.
+#    libc6-compat + openssl cover the Prisma schema engine on Alpine.
 #    python3 + make + g++ cover argon2 in the rare case prebuilt binaries miss.
 # ──────────────────────────────────────────────────────────────────────────────
 FROM oven/bun:1-alpine AS deps
@@ -48,7 +48,22 @@ RUN bun run fetcher:build
 RUN bun run channel-posts:build
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 3. runtime — minimal node image running Next.js server + carries the script bundles.
+# 3. prisma-cli — everything `migrate deploy` needs at container start: the CLI with
+#    its dependencies, its config, the schema and the migrations.
+# ──────────────────────────────────────────────────────────────────────────────
+FROM oven/bun:1-alpine AS prisma-cli
+WORKDIR /app
+RUN apk add --no-cache openssl
+COPY package.json bun.lock ./
+# Only `prisma` stays in package.json; bun.lock still decides the versions.
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun -e 'const p = require("./package.json"); await Bun.write("package.json", JSON.stringify({ dependencies: { prisma: p.devDependencies.prisma } }))' && \
+    bun install
+COPY prisma.config.ts ./
+COPY prisma ./prisma
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 4. runtime — minimal node image running Next.js server + carries the script bundles.
 #    We keep node here (not bun) because we only `node server.js`; bun in runtime
 #    would just bloat the image without benefit.
 # ──────────────────────────────────────────────────────────────────────────────
@@ -67,15 +82,14 @@ COPY --from=builder --chown=app:app /app/.next/standalone ./
 COPY --from=builder --chown=app:app /app/.next/static ./.next/static
 COPY --from=builder --chown=app:app /app/public ./public
 
-# Prisma: schema + migrations for `migrate deploy` at container start.
-COPY --from=builder --chown=app:app /app/prisma ./prisma
-
-# Prisma generated client is NOT auto-traced by Next.js standalone — copy explicitly.
+# Prisma client: the bundled scripts load it from node_modules too, so it is copied whole.
 COPY --from=builder --chown=app:app /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=app:app /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder --chown=app:app /app/node_modules/@prisma/client ./node_modules/@prisma/client
+COPY --from=builder --chown=app:app /app/node_modules/@prisma/client-runtime-utils ./node_modules/@prisma/client-runtime-utils
 
-# Prisma CLI binary for `migrate deploy` (bundled via npx).
-COPY --from=builder --chown=app:app /app/node_modules/prisma ./node_modules/prisma
+# Prisma CLI for `migrate deploy`. A CLI that cannot start must fail the build, not the site.
+COPY --from=prisma-cli --chown=app:app /app ./prisma-cli
+RUN cd prisma-cli && node node_modules/prisma/build/index.js version
 
 # argon2 native binding + its runtime deps — NOT auto-traced by Next.js standalone.
 # argon2 uses prebuilt binaries from its own `prebuilds/` dir, loaded via node-gyp-build;
@@ -97,4 +111,4 @@ EXPOSE 3000
 ENTRYPOINT ["dumb-init", "--"]
 # Apply pending Prisma migrations, then start Next.js.
 # If migrate fails, container exits — old container keeps serving.
-CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node server.js"]
+CMD ["sh", "-c", "(cd prisma-cli && node node_modules/prisma/build/index.js migrate deploy) && node server.js"]

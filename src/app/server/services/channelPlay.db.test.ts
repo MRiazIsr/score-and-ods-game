@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { type MatchStatus, PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 import { changedPicks } from "@/app/tg/picks";
@@ -10,7 +11,7 @@ if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATAB
 describe.skipIf(!url)("channelPlay", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
-    const db = new PrismaClient({ datasourceUrl: url });
+    const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { openLeague, savePicks, channelLeagueOnSite, leagueTable } = await import("./channelPlay");
     const { savePrizes } = await import("./prizes");
     const { userRepository } = await import("../db/repositories/userRepository");

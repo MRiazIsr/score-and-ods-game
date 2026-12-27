@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -8,7 +9,7 @@ if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATAB
 describe.skipIf(!url)("the table of a league with players of a widget", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
-    const db = new PrismaClient({ datasourceUrl: url });
+    const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { leagueEntries } = await import("./leagueBoard");
     const { leagueTable, tableOnSite } = await import("./channelPlay");
     const { forgetTables } = await import("./tableCache");
