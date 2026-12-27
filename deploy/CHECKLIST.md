@@ -2,7 +2,7 @@
 
 Пошаговая инструкция для первого деплоя на Hetzner VPS.
 
-**Архитектура:** Cloudflare → HTTPS → VPS:443 (Caddy) → `127.0.0.1:3000` (Next.js Docker). Порты 80 и 443 на сервере общие с соседними сайтами в том же Caddy. Адрес сервера в репозиторий не пишем: он публичный.
+**Архитектура:** Cloudflare → HTTPS → VPS:443 (Caddy) → `127.0.0.1:3001` или `3002` (Next.js Docker, blue-green). Порты 80 и 443 на сервере общие с соседними сайтами в том же Caddy. Адрес сервера в репозиторий не пишем: он публичный.
 
 ## 1. GitHub Secrets
 
@@ -43,7 +43,7 @@
 - ✅ `/opt/pckthscr/{volumes/postgres-data,backups,fetcher}`
 - ✅ `/opt/pckthscr/.age-key` + `BACKUP_AGE_PUBLIC_KEY` в `.env`
 - ✅ `/opt/pckthscr/.env` с секретами, правами 600
-- ✅ Caddy: сайт игры в `/etc/caddy/pickthescore.caddy` (`:443 → 127.0.0.1:3000`), подключён через `/etc/caddy/Caddyfile.host` и `caddy.service.d/zzz-pickthescore.conf`; файлы соседних сайтов не трогаем
+- ✅ Caddy: сайт игры в `/etc/caddy/pickthescore.caddy` (`:443` → адрес из `/etc/caddy/pickthescore-upstream`), подключён через `/etc/caddy/Caddyfile.host` и `caddy.service.d/zzz-pickthescore.conf`; файлы соседних сайтов не трогаем
 - ✅ Сайт игры в Caddy принимает только адреса Cloudflare, остальные соединения обрывает
 
 ## 4. DNS
@@ -63,10 +63,10 @@ dig +short pickthescore.app
 1. Соберёт Docker image, пушнёт в `ghcr.io/mriazisr/score-and-ods-game:SHA`
 2. SSH в VPS, `docker login ghcr.io` через GITHUB_TOKEN
 3. Скопирует compose/systemd-units в `/opt/pckthscr/`
-4. `docker compose up -d postgres app`
+4. `docker compose up -d postgres`, затем `release.sh`: запустит новую версию на свободном месте
 5. App применит миграции Prisma (`prisma migrate deploy`) на старте контейнера
-6. `systemctl enable --now fetcher.timer backup.timer channel-posts.timer`
-7. Healthcheck: `curl http://localhost:3000/api/health` изнутри контейнера
+6. `release.sh` дождётся ответа, переключит Caddy и остановит старую версию
+7. `systemctl enable --now fetcher.timer backup.timer channel-posts.timer`
 
 Если упало — логи в GitHub Actions UI.
 
@@ -77,10 +77,10 @@ dig +short pickthescore.app
 cd /opt/pckthscr
 
 # Контейнеры работают
-docker compose ps          # postgres + app → healthy
+docker compose ps          # postgres + app-blue или app-green → healthy
 
 # App отвечает на loopback
-curl -fsS http://127.0.0.1:3000/api/health
+docker compose exec -T "$(cat active)" curl -fsS http://localhost:3000/api/health
 
 # Миграции применены
 docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB -c "\dt"
