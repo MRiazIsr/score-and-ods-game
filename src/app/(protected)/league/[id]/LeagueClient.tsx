@@ -27,7 +27,7 @@ import { PrizeWinners } from "./PrizeWinners";
 import type { Connection } from "../../channels/connection";
 import { NhlGameList } from "../../nhl/NhlGameList";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
-import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { sportOf, TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface ChannelSide {
     state: Connection;
@@ -106,9 +106,8 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
     };
 
     return (
-        // One tournament puts the page into its colors, the sum of all is neutral.
         <div
-            data-league={view.shown === "all" ? undefined : view.shown}
+            data-sport={sportOf(view.shown === "all" ? league.tournaments : [view.shown])}
             className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8"
         >
             {isOwner && canUpload ? <OwnerLeagueBand leagueId={league.id} {...band} /> : <LeagueBand {...band} />}

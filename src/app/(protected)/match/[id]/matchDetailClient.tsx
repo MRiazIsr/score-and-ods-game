@@ -128,7 +128,7 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
     const awayResults: FormResult[] = awayForm.map((f) => f.result);
 
     return (
-        <div data-league={match.competition.code} style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
+        <div data-sport={sport} style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div
                 className="league-band flex flex-wrap items-center gap-x-3 gap-y-2 md:px-6"
                 style={{ borderRadius: 0, paddingBlock: 10, marginTop: -8 /* the gap under the site header */ }}
