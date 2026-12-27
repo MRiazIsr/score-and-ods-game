@@ -85,11 +85,11 @@ The feature is off (no link, `/channels` is 404) until all four variables are se
 Push to `main` triggers `.github/workflows/deploy.yml`:
 
 1. Build the multi-stage `Dockerfile` (bun deps → `prisma generate` + `bun test` + `next build` + `fetcher:build` → slim Node 24 runtime) and push it to GHCR tagged with the commit SHA and `latest`. Build-time secrets are passed as BuildKit secret files.
-2. SSH to the Hetzner VPS, sync `deploy/*` into `/opt/pckthscr/`, pin `IMAGE_TAG` to the SHA in `.env`, install the systemd units, `docker compose pull` + `up -d`, enable `fetcher.timer` and `backup.timer`, and poll `/api/health` until the container is healthy.
+2. SSH to the Hetzner VPS, sync `deploy/*` into `/opt/pckthscr/`, pin `IMAGE_TAG` to the SHA in `.env`, `docker compose pull`, then `release.sh`: it starts the new version next to the old one, waits until it answers, switches Caddy to it and stops the old one. Last, install the systemd units and enable the timers.
 
-The container entrypoint runs `prisma migrate deploy` before starting the server; if migration fails the container keeps restarting and the site stays down until it is fixed, because Compose has already replaced the previous container.
+The container entrypoint runs `prisma migrate deploy` before starting the server; if migration fails the deploy fails and the previous version stays live. Migrations run while the previous version still serves the site, so they must not break it. The rules and the rollback are in [`deploy/README.md`](deploy/README.md).
 
-The host runs Caddy on port 443 reverse-proxying to the app on 127.0.0.1:3000. Cloudflare is in front and connects to Caddy over HTTPS. A daily `backup.timer` takes an age-encrypted `pg_dump`. Operational details, restore procedure and the go-live checklist live in [`deploy/README.md`](deploy/README.md), [`deploy/RESTORE.md`](deploy/RESTORE.md) and [`deploy/CHECKLIST.md`](deploy/CHECKLIST.md).
+The host runs Caddy on port 443 reverse-proxying to the live app container on 127.0.0.1:3001 or 3002. Cloudflare is in front and connects to Caddy over HTTPS. A daily `backup.timer` takes an age-encrypted `pg_dump`. Operational details, restore procedure and the go-live checklist live in [`deploy/README.md`](deploy/README.md), [`deploy/RESTORE.md`](deploy/RESTORE.md) and [`deploy/CHECKLIST.md`](deploy/CHECKLIST.md).
 
 There is no admin UI: admin/ban flags are toggled directly in Postgres (see `deploy/README.md`).
 

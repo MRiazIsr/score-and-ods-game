@@ -8,8 +8,8 @@ Wants=network-online.target
 Type=oneshot
 User=root
 WorkingDirectory=/opt/pckthscr
-# Runs the bundled script inside the already-running `app` container, like the fetcher.
-ExecStart=/usr/bin/docker compose -f /opt/pckthscr/docker-compose.yml exec -T app node /app/dist/channelPosts/index.js
+# Runs the bundled script inside the live app container, like the fetcher.
+ExecStart=/bin/sh -c 'exec /usr/bin/docker compose exec -T "$$(cat active)" node /app/dist/channelPosts/index.js'
 StandardOutput=journal
 StandardError=journal
 TimeoutStartSec=4min
