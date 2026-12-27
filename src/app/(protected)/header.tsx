@@ -5,18 +5,13 @@ import { useActionState, useRef, useState } from "react";
 import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { usePathname } from "next/navigation";
-import Link, { useLinkStatus } from "next/link";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AppLogo } from "@/app/client/components/stadium/Logo";
 import { LanguageSwitcher } from "@/app/client/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/app/client/components/ui/ThemeToggle";
 import { Button } from "@/app/client/components/ui/Button";
-
-/** Shown at once after a click on a page that is not preloaded yet. Not a loading.tsx: on a first visit React holds the page back for 300 ms once that is on screen. */
-function PendingBar() {
-    const { pending } = useLinkStatus();
-    return pending && <span aria-hidden className="absolute inset-x-0 bottom-0 animate-pulse" style={{ height: 2, background: "var(--brand)" }} />;
-}
+import { PendingBar } from "@/app/client/components/ui/PendingBar";
 
 function useNavItems() {
     const t = useTranslations("nav");
