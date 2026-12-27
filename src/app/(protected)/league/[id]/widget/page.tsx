@@ -59,6 +59,7 @@ export default async function LeagueWidgetPage({ params }: WidgetParams) {
 
     const { id, channel, widgetSites: sites } = league;
     const isOn = sites.length > 0;
+    const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const [t, tLeague, people, face, players] = await Promise.all([
         getTranslations("privateLeague.widget"),
         getTranslations("privateLeague"),
@@ -69,7 +70,8 @@ export default async function LeagueWidgetPage({ params }: WidgetParams) {
     const toTelegram = channel && telegramConfig() && <div><ButtonLink href={`/league/${id}/telegram`} variant="outline" size="sm">{t("toTelegram")}</ButtonLink></div>;
 
     return (
-        <div className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
+        // The colors of the tournament, as on the page of the league.
+        <div data-league={tournaments.length === 1 ? tournaments[0] : undefined} className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
             <LeagueBand
                 heading="h1"
                 eyebrow={
@@ -79,7 +81,7 @@ export default async function LeagueWidgetPage({ params }: WidgetParams) {
                 }
                 name={league.name}
                 text={tLeague(channel ? "channel.playing" : "members", { count: people })}
-                tournaments={tournamentCodes(league.tournaments.map((x) => x.code))}
+                tournaments={tournaments}
                 avatar={league.avatarKey}
                 banner={league.bannerKey}
             />

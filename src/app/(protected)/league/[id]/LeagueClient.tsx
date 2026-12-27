@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition, type ComponentProps } from "react";
+import { useOptimistic, useTransition, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -53,6 +53,8 @@ interface LeagueClientProps {
     hasWidgetPlayers: boolean;
     /** Of a league that is played in a Telegram channel. */
     channel: ChannelSide | null;
+    /** For the owner of such a league: which games the bot posts. */
+    gameChoice: ReactNode;
     /** Those who cannot come back. Only the owner gets them. */
     banned: { userId: string; name: string }[];
     /** The running prizes, and for the owner what can be changed. */
@@ -70,7 +72,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, players, hasWidgetPlayers, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, players, hasWidgetPlayers, channel, gameChoice, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -111,6 +113,7 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
         >
             {isOwner && canUpload ? <OwnerLeagueBand leagueId={league.id} {...band} /> : <LeagueBand {...band} />}
             {isOwner && <LeagueTabs id={league.id} active="league" telegram={!!channel?.settings} />}
+            {gameChoice}
 
             {league.members.length === 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
 

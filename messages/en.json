@@ -947,9 +947,9 @@
             "again": "The posts have stopped, but the players, predictions and the table are kept. Press “Connect a channel” and choose this or another channel in the bot.",
             "move": "To change the channel, remove the bot from the administrators of this channel. Then refresh the page and press “Connect a channel”.",
             "step1": "Press “Connect a channel”. Our Telegram bot opens in a new tab.",
-            "step2": "In the bot, press “Start”, then “Выбрать канал” (choose a channel). The bot gets the right to post messages.",
+            "step2": "In the bot, press “Start”, then “Выбрать канал” (choose a channel) below its message. Confirm the right to post messages.",
             "step3": "Come back here and press “Refresh”. After that the first post comes out on schedule.",
-            "step3Selected": "Come back here and press “Refresh”. The bot posts only the games you tick below.",
+            "step3Selected": "Come back here and press “Refresh”. The bot posts only the games you tick in the tab “League”.",
             "button": "Connect a channel",
             "refresh": "Refresh",
             "opened": "Choose the channel in the bot, then come back and press “Refresh”. The link works for 1 hour.",
@@ -959,7 +959,7 @@
             "heading": "Next post",
             "at": "{day} at {time} the bot will post {count, plural, one {# game} other {# games}} by itself:",
             "none": "There are no games in the next 7 days.",
-            "noneSelected": "No games are selected for the next 7 days, so there will be no posts. Tick them in “Choice of games”.",
+            "noneSelected": "No games are selected for the next 7 days, so there will be no posts. Tick them in the tab “League”.",
             "notScheduled": "No post is scheduled in the next 7 days.",
             "notByItself": "These games do not go out by themselves. Press “Post now”.",
             "disconnected": "Posts will start again when you reconnect the channel.",
@@ -978,7 +978,7 @@
         },
         "games": {
             "heading": "Choice of games",
-            "hint": "Tick the games for the posts and press “Save the choice”. A game does not go out by itself if you tick it after the time of the post, or if its day already has a post. Then press “Post now”.",
+            "hint": "Tick the games for the posts and press “Save the choice”. A game does not go out by itself if you tick it after the time of the post, or if its day already has a post. Then press “Post now” in the tab “Telegram”.",
             "posted": "posted",
             "postedDays": "Already posted: {count}",
             "save": "Save the choice",
@@ -987,7 +987,8 @@
             "all": "The bot posts every NHL game. If you do not want all of them, tick the games yourself.",
             "choose": "Choose the games myself",
             "postAll": "Post all games",
-            "hintNew": "Tick the games for the posts and press “Save the choice”. The bot starts posting them when you connect a channel."
+            "hintNew": "Tick the games for the posts and press “Save the choice”. The bot starts posting them when you connect a channel in the tab “Telegram”.",
+            "zone": "Time of the games: {zone}."
         },
         "posts": {
             "heading": "Last posts",
