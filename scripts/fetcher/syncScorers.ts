@@ -8,9 +8,12 @@ export async function syncScorers(
     api: AxiosInstance,
     competitionId: number,
     seasonId: string,
+    seasonYear: number,
 ): Promise<void> {
     try {
-        const { data } = await api.get<ApiScorersResponse>(`/competitions/${competitionId}/scorers`);
+        const { data } = await api.get<ApiScorersResponse>(`/competitions/${competitionId}/scorers`, {
+            params: { season: seasonYear },
+        });
         if (data.scorers.length === 0) {
             console.log(`[syncScorers ${competitionId}] empty`);
             return;

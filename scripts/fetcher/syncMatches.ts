@@ -31,11 +31,12 @@ export async function syncMatches(
     api: AxiosInstance,
     competitionId: number,
     seasonId: string,
-    _seasonYear: number,
+    seasonYear: number,
 ): Promise<void> {
     const { data } = await api.get<ApiMatchesResponse>(
         `/competitions/${competitionId}/matches`,
-        { headers: UNFOLD_HEADERS },
+        // Not the default season: on the day it changes, that one can still be the old one.
+        { headers: UNFOLD_HEADERS, params: { season: seasonYear } },
     );
 
     if (data.matches.length === 0) {

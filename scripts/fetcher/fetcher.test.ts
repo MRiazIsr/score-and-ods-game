@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import axios, { AxiosError, AxiosHeaders } from "axios";
+import axios, { AxiosError, AxiosHeaders, type AxiosInstance } from "axios";
 import { describeError } from "./apiClient";
-import { normalizeStatus } from "./syncMatches";
+import { normalizeStatus, syncMatches } from "./syncMatches";
+import { syncScorers } from "./syncScorers";
+import { syncStandings } from "./syncStandings";
 
 test("an awarded match counts as finished, so its predictions get scored", () => {
     expect(normalizeStatus("AWARDED")).toBe("FINISHED");
@@ -38,4 +40,25 @@ test("a failed API call is logged without the API key", () => {
 test("other errors are logged as they are", () => {
     const err = new Error("db is down");
     expect(describeError(err)).toBe(err);
+});
+
+// On 2026-08-29 the API already named the new season, but still gave the matches of the old one by default.
+test("matches, standings and scorers are asked for by season", async () => {
+    const asked: unknown[] = [];
+    const api = {
+        get: async (url: string, config?: { params?: unknown }) => {
+            asked.push([url, config?.params]);
+            return { data: { matches: [], standings: [], scorers: [] } };
+        },
+    } as unknown as AxiosInstance;
+
+    await syncMatches(api, 2001, "season-id", 2026);
+    await syncStandings(api, 2001, "season-id", 2026);
+    await syncScorers(api, 2001, "season-id", 2026);
+
+    expect(asked).toEqual([
+        ["/competitions/2001/matches", { season: 2026 }],
+        ["/competitions/2001/standings", { season: 2026 }],
+        ["/competitions/2001/scorers", { season: 2026 }],
+    ]);
 });
