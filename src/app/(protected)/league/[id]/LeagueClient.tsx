@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useTransition, type ComponentProps } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,7 +12,7 @@ import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import type { ScoreBoardEntry, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
-import { LeaguePictures } from "@/app/client/components/leagues/LeaguePictures";
+import { OwnerLeagueBand } from "@/app/client/components/leagues/LeaguePictures";
 import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { buttonClass } from "@/app/client/components/ui/Button";
@@ -43,6 +43,8 @@ interface LeagueClientProps {
     league: { id: string; name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; ownerId: string; isPublic: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
+    /** Some table of the league has rows, if not this one: there is something to choose. */
+    hasResults: boolean;
     /** The own row when it is below the table. */
     below: { place: number; points: number } | null;
     /** From Telegram, from the widget and from the site together. */
@@ -68,7 +70,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, below, players, hasWidgetPlayers, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, players, hasWidgetPlayers, channel, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -87,37 +89,28 @@ export default function LeagueClient({ league, inviteUrl, entries, below, player
             router.replace(`/league/${league.id}${query.size ? `?${query}` : ""}`, { scroll: false });
         });
 
+    const band: ComponentProps<typeof LeagueBand> = {
+        heading: "h1",
+        eyebrow: (
+            <Link href="/leagues" className="tap text-ink2 hover:text-ink" style={{ fontSize: 13, fontWeight: 600 }}>
+                {t("back")}
+            </Link>
+        ),
+        name: league.name,
+        text: channel || hasWidgetPlayers ? t("channel.playing", { count: players }) : t("members", { count: league.members.length }),
+        tournaments: league.tournaments,
+        avatar: league.avatar,
+        banner: league.banner,
+    };
+
     return (
         // One tournament puts the page into its colors, the sum of all is neutral.
         <div
             data-league={view.shown === "all" ? undefined : view.shown}
             className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8"
         >
-            <LeagueBand
-                heading="h1"
-                eyebrow={
-                    <Link href="/leagues" className="tap text-ink2 hover:text-ink" style={{ fontSize: 13, fontWeight: 600 }}>
-                        {t("back")}
-                    </Link>
-                }
-                name={league.name}
-                text={channel || hasWidgetPlayers ? t("channel.playing", { count: players }) : t("members", { count: league.members.length })}
-                tournaments={league.tournaments}
-                avatar={league.avatar}
-                banner={league.banner}
-            />
+            {isOwner && canUpload ? <OwnerLeagueBand leagueId={league.id} {...band} /> : <LeagueBand {...band} />}
             {isOwner && <LeagueTabs id={league.id} active="league" telegram={!!channel?.settings} />}
-            <div className="flex flex-wrap items-center gap-3">
-                {league.tournaments.length > 1 && (
-                    <Segmented
-                        ariaLabel={t("tournaments")}
-                        value={view.shown}
-                        onChange={(id) => change({ shown: id })}
-                        options={[{ id: "all" as const, label: t("allTournaments") }, ...league.tournaments.map((code) => ({ id: code, label: TOURNAMENTS[code].name }))]}
-                    />
-                )}
-                <PeriodToggle value={view.period} onChange={(id) => change({ period: id })} />
-            </div>
 
             {league.members.length === 1 && <InviteBox url={inviteUrl} leagueName={league.name} />}
 
@@ -138,7 +131,24 @@ export default function LeagueClient({ league, inviteUrl, entries, below, player
             )}
 
             <div aria-busy={loading} style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
-                <ScoreBoardTable data={{ entries }} currentUserId={me} marks={marks} />
+                <ScoreBoardTable
+                    data={{ entries }}
+                    currentUserId={me}
+                    marks={marks}
+                    controls={hasResults && (
+                        <>
+                            {league.tournaments.length > 1 && (
+                                <Segmented
+                                    ariaLabel={t("tournaments")}
+                                    value={view.shown}
+                                    onChange={(id) => change({ shown: id })}
+                                    options={[{ id: "all" as const, label: t("allTournaments") }, ...league.tournaments.map((code) => ({ id: code, label: TOURNAMENTS[code].name }))]}
+                                />
+                            )}
+                            <PeriodToggle value={view.period} onChange={(id) => change({ period: id })} />
+                        </>
+                    )}
+                />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
                     {below && <strong className="block text-ink">{t("channel.below", below)}</strong>}
                     {t(channel ? "channel.scoringNote" : hasWidgetPlayers ? "widget.scoringNote" : "scoringNote")}
@@ -185,7 +195,6 @@ export default function LeagueClient({ league, inviteUrl, entries, below, player
                                 required
                             />
                         </SaveForm>
-                        {canUpload && <LeaguePictures leagueId={league.id} has={{ avatar: league.avatar !== null, banner: league.banner !== null }} />}
                         {!channel && <SaveForm
                             save={(form) => setLeagueTournaments(league.id, form.getAll("tournaments").map(String))}
                             button={t("saveTournaments")}

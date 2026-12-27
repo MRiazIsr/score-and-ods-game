@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { MarkList } from "@/app/client/components/leagues/PrizeMarks";
 import { initials } from "@/app/client/lib/initials";
@@ -11,32 +12,18 @@ interface ScoreBoardTableProps {
     currentUserId?: string;
     /** Cups and candies of a league, by user id. */
     marks?: Record<string, Marks>;
+    /** The choice of what the table shows, in its top. */
+    controls?: ReactNode;
 }
 
 function displayName(entry: { tag: string | null; userName: string }): string {
     return entry.tag && entry.tag.length > 0 ? entry.tag : `@${entry.userName}`;
 }
 
-export function ScoreBoardTable({ data, currentUserId, marks = {} }: ScoreBoardTableProps) {
+export function ScoreBoardTable({ data, currentUserId, marks = {}, controls }: ScoreBoardTableProps) {
     const t = useTranslations();
     const entries = data.entries || [];
     const hasEntries = entries.length > 0;
-
-    if (!hasEntries) {
-        return (
-            <div className="card text-ink2 text-center" style={{ padding: "44px 20px" }}>
-                <div
-                    className="font-display"
-                    style={{ fontSize: 22, fontWeight: 700, color: "var(--ink)", letterSpacing: -0.3 }}
-                >
-                    {t("scoreboard.empty.heading")}
-                </div>
-                <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8, maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>
-                    {t("scoreboard.empty.message")}
-                </p>
-            </div>
-        );
-    }
 
     // No medals for zero points.
     const top3: ScoreBoardEntry[] = entries.slice(0, 3).filter((e) => e.points > 0);
@@ -48,74 +35,97 @@ export function ScoreBoardTable({ data, currentUserId, marks = {} }: ScoreBoardT
     const meEntry = entries.find((e) => e.userId === currentUserId);
     const meRank = meEntry ? entries.findIndex((e) => e.userId === meEntry.userId) + 1 : undefined;
 
+    const podium = top3.length > 0 && (
+        <div
+            aria-hidden // the table repeats all of it
+            className="grid items-end gap-1.5 sm:gap-2.5"
+            style={{ gridTemplateColumns: "1fr 1.2fr 1fr" }}
+        >
+            {podiumOrder.map((p, i) => {
+                if (!p) return <div key={i} />;
+                const actualRank = entries.findIndex((e) => e.userId === p.userId) + 1;
+                const isMe = p.userId === currentUserId;
+                return (
+                    <div key={p.userId} style={{ textAlign: "center" }}>
+                        <div style={{ fontSize: 24, marginBottom: 6 }}>{medals[actualRank]}</div>
+                        <div
+                            className="font-display mx-auto"
+                            style={{
+                                width: 48,
+                                height: 48,
+                                marginBottom: 8,
+                                borderRadius: 24,
+                                background: "var(--red-fill)",
+                                color: "var(--on-fill)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 700,
+                                fontSize: 14,
+                            }}
+                        >
+                            {initials(displayName(p))}
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
+                            {displayName(p)}
+                            {isMe && <span style={{ color: "var(--brand)" }}> · {t("scoreboard.you")}</span>}
+                        </div>
+                        <div
+                            className="font-display"
+                            style={{ fontSize: 20, fontWeight: 700, color: "var(--brand)", marginTop: 2 }}
+                        >
+                            {p.points.toLocaleString()}
+                        </div>
+                        <div
+                            className="flex items-center justify-center font-display text-2xl sm:text-[32px]"
+                            style={{
+                                height: heights[i],
+                                marginTop: 10,
+                                background: actualRank === 1 ? "var(--red-fill)" : "var(--card)",
+                                border: `1px solid ${actualRank === 1 ? "var(--red-fill)" : "var(--line)"}`,
+                                borderTopLeftRadius: "var(--r-md)",
+                                borderTopRightRadius: "var(--r-md)",
+                                borderBottom: "none",
+                                color: actualRank === 1 ? "var(--on-fill)" : "var(--ink)",
+                                fontWeight: 700,
+                            }}
+                        >
+                            {actualRank}
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+
     return (
         <div style={{ display: "grid", gap: 24 }}>
-            {/* podium */}
-            {top3.length > 0 && (
-                <div
-                    aria-hidden // the table repeats all of it
-                    className="grid items-end gap-1.5 sm:gap-2.5"
-                    style={{ gridTemplateColumns: "1fr 1.2fr 1fr" }}
-                >
-                    {podiumOrder.map((p, i) => {
-                        if (!p) return <div key={i} />;
-                        const actualRank = entries.findIndex((e) => e.userId === p.userId) + 1;
-                        const isMe = p.userId === currentUserId;
-                        return (
-                            <div key={p.userId} style={{ textAlign: "center" }}>
-                                <div style={{ fontSize: 24, marginBottom: 6 }}>{medals[actualRank]}</div>
-                                <div
-                                    className="font-display mx-auto"
-                                    style={{
-                                        width: 48,
-                                        height: 48,
-                                        marginBottom: 8,
-                                        borderRadius: 24,
-                                        background: "var(--red-fill)",
-                                        color: "var(--on-fill)",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        fontWeight: 700,
-                                        fontSize: 14,
-                                    }}
-                                >
-                                    {initials(displayName(p))}
-                                </div>
-                                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
-                                    {displayName(p)}
-                                    {isMe && <span style={{ color: "var(--brand)" }}> · {t("scoreboard.you")}</span>}
-                                </div>
-                                <div
-                                    className="font-display"
-                                    style={{ fontSize: 20, fontWeight: 700, color: "var(--brand)", marginTop: 2 }}
-                                >
-                                    {p.points.toLocaleString()}
-                                </div>
-                                <div
-                                    className="flex items-center justify-center font-display text-2xl sm:text-[32px]"
-                                    style={{
-                                        height: heights[i],
-                                        marginTop: 10,
-                                        background: actualRank === 1 ? "var(--red-fill)" : "var(--card)",
-                                        border: `1px solid ${actualRank === 1 ? "var(--red-fill)" : "var(--line)"}`,
-                                        borderTopLeftRadius: "var(--r-md)",
-                                        borderTopRightRadius: "var(--r-md)",
-                                        borderBottom: "none",
-                                        color: actualRank === 1 ? "var(--on-fill)" : "var(--ink)",
-                                        fontWeight: 700,
-                                    }}
-                                >
-                                    {actualRank}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
+            {!controls && podium}
 
             {/* table */}
             <div className="card overflow-hidden">
+                {/* In one place with and without rows: a press must not lose the focus. */}
+                {controls && (
+                    <div className="flex flex-wrap items-center gap-3" style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)" }}>
+                        {controls}
+                    </div>
+                )}
+                {/* Below the controls: it comes and goes with the points, and they must not move under the finger. */}
+                {controls && podium && <div className="px-4 pt-4" style={{ borderBottom: "1px solid var(--line)" }}>{podium}</div>}
+                {!hasEntries && (
+                    <div className="text-ink2 text-center" style={{ padding: "44px 20px" }}>
+                        <div
+                            className="font-display"
+                            style={{ fontSize: 22, fontWeight: 700, color: "var(--ink)", letterSpacing: -0.3 }}
+                        >
+                            {t("scoreboard.empty.heading")}
+                        </div>
+                        <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8, maxWidth: 420, marginLeft: "auto", marginRight: "auto" }}>
+                            {t("scoreboard.empty.message")}
+                        </p>
+                    </div>
+                )}
+                {hasEntries && <>
                 <div role="table" aria-label={t("scoreboard.heading")} className="hidden md:block">
                 {/* Desktop header */}
                 <div
@@ -291,6 +301,7 @@ export function ScoreBoardTable({ data, currentUserId, marks = {} }: ScoreBoardT
                     })}
                     </ul>
                 </div>
+                </>}
             </div>
 
             {/* footer note for user not in top list */}
