@@ -31,10 +31,13 @@ interface LeagueBandProps {
     /** A link back. */
     eyebrow?: ReactNode;
     heading: "h1" | "h2";
+    /** Controls on the pictures, see OwnerLeagueBand. */
+    avatarEdit?: ReactNode;
+    bannerEdit?: ReactNode;
 }
 
 /** The top of a private league: it looks like the league itself, whichever tournament is shown below. */
-export function LeagueBand({ name, text, tournaments, avatar, banner, eyebrow, heading: Heading }: LeagueBandProps) {
+export function LeagueBand({ name, text, tournaments, avatar, banner, eyebrow, heading: Heading, avatarEdit, bannerEdit }: LeagueBandProps) {
     const bannerUrl = pictureUrl(banner);
     return (
         <div className="league-band" style={{ background: "var(--dark-fill)" }}>
@@ -46,9 +49,12 @@ export function LeagueBand({ name, text, tournaments, avatar, banner, eyebrow, h
                 </>
             )}
             <div className="relative flex items-center gap-4">
-                <LeagueAvatar name={name} picture={avatar} className="h-[72px] w-[72px] text-[26px] sm:h-24 sm:w-24 sm:text-[34px]" />
-                <div className="min-w-0">
-                    {eyebrow}
+                <div className="relative flex-shrink-0">
+                    <LeagueAvatar name={name} picture={avatar} className="h-[72px] w-[72px] text-[26px] sm:h-24 sm:w-24 sm:text-[34px]" />
+                    {avatarEdit}
+                </div>
+                <div className="min-w-0 flex-1">
+                    {bannerEdit ? <div className="flex flex-wrap items-center justify-between gap-x-2">{eyebrow}{bannerEdit}</div> : eyebrow}
                     <Heading className="font-display text-[24px] sm:text-[32px]" style={{ fontWeight: 700, letterSpacing: -0.6, lineHeight: 1.2, overflowWrap: "anywhere" }}>
                         {name}
                     </Heading>
