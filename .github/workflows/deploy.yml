@@ -42,6 +42,7 @@ jobs:
           echo -n "${{ secrets.SESSION_PASSWORD }}" > /tmp/session_password
           echo -n "${{ secrets.SESSION_COOKIE_NAME }}" > /tmp/session_cookie_name
           echo -n "${{ secrets.API_KEY }}" > /tmp/api_key
+          echo -n "${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}" > /tmp/server_actions_key
 
       - name: Build & push
         uses: docker/build-push-action@v7
@@ -57,10 +58,11 @@ jobs:
             session_password=/tmp/session_password
             session_cookie_name=/tmp/session_cookie_name
             api_key=/tmp/api_key
+            server_actions_key=/tmp/server_actions_key
 
       - name: Cleanup build secrets
         if: always()
-        run: rm -f /tmp/session_password /tmp/session_cookie_name /tmp/api_key
+        run: rm -f /tmp/session_password /tmp/session_cookie_name /tmp/api_key /tmp/server_actions_key
 
   deploy-to-hetzner:
     runs-on: ubuntu-latest
