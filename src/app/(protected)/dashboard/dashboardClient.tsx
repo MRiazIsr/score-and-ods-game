@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { feedKey, type FeedItem, type FeedTeam } from "@/app/server/modules/feed/types";
 import type { UserStats } from "@/app/server/services/auth/DashboardService";
@@ -268,6 +269,9 @@ function Welcome() {
                 ))}
             </ul>
             <p style={{ fontSize: 14, lineHeight: 1.5, marginTop: 14 }}>{t("dashboard.welcome.text")}</p>
+            <Link href="/how-it-works" className="inline-flex items-center underline" style={{ minHeight: 44, marginBottom: -10, fontSize: 14, fontWeight: 700 }}>
+                {t("guide.title")}
+            </Link>
             </div>
         </section>
     );

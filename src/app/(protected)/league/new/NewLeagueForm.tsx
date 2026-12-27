@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { createLeague } from "@/app/actions/leagues";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
@@ -15,6 +16,7 @@ import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 export default function NewLeagueForm({ channels }: { channels: boolean }) {
     const t = useTranslations("privateLeague");
     const tChannels = useTranslations("channels");
+    const tGuide = useTranslations("guide");
     const [state, formAction, pending] = useActionState(createLeague, {});
 
     return (
@@ -22,8 +24,11 @@ export default function NewLeagueForm({ channels }: { channels: boolean }) {
             <h1 className="font-display text-[28px] sm:text-[36px]" style={{ fontWeight: 700, letterSpacing: -0.8 }}>
                 {t("newHeading")}
             </h1>
-            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, margin: "6px 0 24px" }}>{t("newText")}</p>
-            {channels && <ButtonLink href="/channels" variant="outline" size="sm" className="mb-6">{tChannels("title")}</ButtonLink>}
+            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 6 }}>{t("newText")}</p>
+            <Link href="/how-it-works#league" className="inline-flex items-center underline" style={{ minHeight: 44, marginBottom: 12, fontSize: 14, fontWeight: 600 }}>
+                {tGuide("league.link")}
+            </Link>
+            {channels && <div className="mb-6"><ButtonLink href="/channels" variant="outline" size="sm">{tChannels("title")}</ButtonLink></div>}
 
             <ErrorNotification error={state.message} trigger={state} />
             <form action={formAction} noValidate>

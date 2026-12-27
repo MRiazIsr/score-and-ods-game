@@ -11,22 +11,29 @@ interface LegalSection {
     body: string[];
 }
 
+/** The top of a page that is open without an account. */
+export function PublicBar() {
+    const t = useTranslations("aria");
+    return (
+        <div className="flex items-center justify-between">
+            <Link href="/" aria-label={t("homeLink")}>
+                <AppLogo />
+            </Link>
+            <div className="flex items-center gap-2">
+                <ThemeToggle />
+                <LanguageSwitcher />
+            </div>
+        </div>
+    );
+}
+
 export function LegalPage({ page }: { page: "terms" | "privacy" }) {
     const t = useTranslations(`legal.${page}`);
-    const tAria = useTranslations("aria");
     const sections = t.raw("sections") as LegalSection[];
 
     return (
         <main className="mx-auto min-h-screen max-w-[720px] px-5 py-8">
-            <div className="flex items-center justify-between">
-                <Link href="/" aria-label={tAria("homeLink")}>
-                    <AppLogo />
-                </Link>
-                <div className="flex items-center gap-2">
-                    <ThemeToggle />
-                    <LanguageSwitcher />
-                </div>
-            </div>
+            <PublicBar />
             <h1 className="font-display text-[28px] sm:text-[36px]" style={{ fontWeight: 700, marginTop: 40 }}>
                 {t("title")}
             </h1>

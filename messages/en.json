@@ -206,7 +206,7 @@
         },
         "softCta": "Works right now",
         "softCtaHeading": "Start predicting today.",
-        "softCtaDescription": "Call Premier League and Champions League matches and compete with everyone in the global leaderboard. No league required.",
+        "softCtaDescription": "Call Premier League, Champions League and NHL matches and compete with everyone in the global leaderboard. No league required. And on the page “Bets” you can play with virtual coins.",
         "scoring": {
             "heading": "Scoring, plain and simple",
             "subheading": "Three ways to earn points per match.",
@@ -229,7 +229,7 @@
             "label": "Your league"
         },
         "frame2": {
-            "eyebrow": "Football score predictions",
+            "eyebrow": "Score predictions: football and the NHL",
             "h1a": "Make the pick.",
             "h1b": "Top the table.",
             "copy": "Call every fixture before kickoff. An exact score earns +3 points, the right goal difference +2, the right outcome +1.",
@@ -856,6 +856,7 @@
             "blue": "You are invited",
             "red": "to a league.",
             "text": "Predict match scores and compete in a table just for your group. It is free.",
+            "scoring": "An exact score earns 3 points, the goal difference 2, the right outcome 1.",
             "owner": "Created by @{name}",
             "join": "Join the league",
             "signup": "Sign up and join",
@@ -1151,6 +1152,57 @@
             "silver": "Silver cup",
             "bronze": "Bronze cup",
             "candy": "Candy"
+        }
+    },
+    "guide": {
+        "title": "How it works",
+        "intro": "You predict match scores and collect points. Play in the global table, in a league with friends or in a Telegram channel. It is free.",
+        "contents": "Parts of the page",
+        "play": {
+            "heading": "How to play",
+            "text": "Football and the NHL. The rules are the same for every match.",
+            "steps": {
+                "1": "Predict the score before the match starts. Until then you can change your prediction.",
+                "2": "Get your points after the match. The closer the prediction, the more points.",
+                "3": "Follow your place in the table: for the week, the season and all time."
+            },
+            "note": "The score of regulation time counts. A match that ends 4–3 in overtime is 3–3 for us."
+        },
+        "bets": {
+            "heading": "Bets and coins",
+            "text": "Bets are a separate game with virtual coins. You do not have to play it.",
+            "steps": {
+                "1": "Coins and points are different things. Bets do not change your points for predictions, and they have a table of their own.",
+                "2": "You get coins at the start of the season and some more every round. They cannot be bought or cashed out.",
+                "3": "The detailed rules are on the page “Bets”, in the tab “Rules”."
+            }
+        },
+        "league": {
+            "heading": "Your own league",
+            "link": "How to set up a league",
+            "text": "The table of a league has only its members. You predict once, and it counts in all your leagues with that tournament.",
+            "steps": {
+                "1": "Open the page “Leagues” and press “Create a league”. Enter a name and tick the tournaments.",
+                "2": "Decide who can join. With “Public league” ticked, all players see the league and join without a link. Otherwise they need the invite link.",
+                "3": "Send your friends the invite link from the page of the league. A league can have up to {max} members.",
+                "4": "Upload an avatar and a banner at the top of the page of the league.",
+                "5": "The rest is under “Manage the league”: the name, the tournaments, the prizes and the members. The prizes are promised and handed over by you, not by Pick The Score.",
+                "6": "You can show the league on your own website. The code for it is in the tab “Website”."
+            }
+        },
+        "telegram": {
+            "heading": "A league in a Telegram channel",
+            "link": "How to connect a channel",
+            "text": "Your subscribers predict NHL scores right in Telegram. The bot posts the games, the results and the table in the channel. You must be the owner of the channel or an administrator who can add administrators.",
+            "steps": {
+                "1": "Open the page “League for a Telegram channel”. Enter a name, choose the games, the time zone and the times of the posts. Press “Create the league”.",
+                "2": "The tab “Telegram” of the new league opens. Press “Connect a channel”, and the site opens our bot.",
+                "3": "In the bot, press “Start”, then “Выбрать канал” (choose a channel). Confirm the right to post messages. The bot needs no other rights.",
+                "4": "Come back to the site and press “Refresh”. The posts come out on schedule. If you do not want to wait, press “Post now”.",
+                "5": "If you did not choose all games, tick the ones you need in the tab “League” and press “Save the choice”.",
+                "6": "The colors, the pictures and the advertising banner are in the tab “Telegram”, the prizes in the tab “League”."
+            },
+            "note": "In such a league only the games that the bot has posted in the channel earn points. Subscribers and members from the site are in one table."
         }
     }
 }

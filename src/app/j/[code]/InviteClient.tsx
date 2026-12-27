@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { joinLeague, type LeagueActionState } from "@/app/actions/leagues";
 import { StrangersNotice } from "@/app/client/components/leagues/StrangersNotice";
@@ -23,6 +24,7 @@ interface InviteClientProps {
 export default function InviteClient({ code, signedIn, loginHref, signupHref, league }: InviteClientProps) {
     const t = useTranslations("privateLeague.invite");
     const tl = useTranslations("privateLeague");
+    const tGuide = useTranslations("guide");
     const [state, join, pending] = useActionState<LeagueActionState>(() => joinLeague(code), null);
 
     if (!league) {
@@ -52,7 +54,10 @@ export default function InviteClient({ code, signedIn, loginHref, signupHref, le
                     banner={league.banner}
                 />
             </div>
-            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginBottom: 18 }}>{t("text")}</p>
+            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("text")} {t("scoring")}</p>
+            <Link href="/how-it-works" className="inline-flex items-center underline" style={{ minHeight: 44, marginBottom: 8, fontSize: 14, fontWeight: 600 }}>
+                {tGuide("title")}
+            </Link>
             <StrangersNotice channel={league.channel} widget={league.widget} />
             {signedIn ? (
                 <>

@@ -2,7 +2,7 @@
 
 import { useSession } from "@/app/lib/auth/SessionContext";
 import { useActionState, useRef, useState } from "react";
-import { ChartNoAxesColumn, House, Ticket, Trophy } from "lucide-react";
+import { ChartNoAxesColumn, CircleHelp, House, Ticket, Trophy } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -84,7 +84,9 @@ export default function Header() {
                                         transition: "background 0.15s, color 0.15s",
                                     }}
                                 >
-                                    {item.label}
+                                    {/* a tablet has no room for the long names */}
+                                    <span className="lg:hidden">{item.short}</span>
+                                    <span className="hidden lg:inline">{item.label}</span>
                                     <PendingBar />
                                 </Link>
                             );
@@ -94,6 +96,14 @@ export default function Header() {
 
                 {/* right: avatar + sign out */}
                 <div className="hidden items-center gap-2 md:flex lg:gap-3">
+                    <Link
+                        href="/how-it-works"
+                        aria-label={t("guide.title")}
+                        title={t("guide.title")}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center text-ink2 hover:text-ink"
+                    >
+                        <CircleHelp size={18} aria-hidden />
+                    </Link>
                     <ThemeToggle />
                     <LanguageSwitcher />
                     <div className="hidden whitespace-nowrap text-right text-ink2 lg:block" style={{ fontSize: 13, lineHeight: 1.2 }}>
@@ -171,6 +181,10 @@ export default function Header() {
                     <div className="text-ink2" style={{ flexBasis: "100%", fontSize: 14 }}>
                         {t("header.signedInAs")} <strong style={{ color: "var(--ink)" }}>{name}</strong>
                     </div>
+                    <Link href="/how-it-works" onClick={() => setMenuOpen(false)} className="flex items-center gap-2" style={{ flexBasis: "100%", minHeight: 44, fontSize: 14, fontWeight: 600 }}>
+                        <CircleHelp size={18} aria-hidden />
+                        {t("guide.title")}
+                    </Link>
                     <LanguageSwitcher />
                     <ThemeToggle />
                     <form action={logOut}>
