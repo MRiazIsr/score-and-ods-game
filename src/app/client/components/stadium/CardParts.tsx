@@ -17,7 +17,7 @@ export function CardHead({ href, emblem, label, teams, right }: { href: string; 
         >
             <Link href={href} className="flex min-h-[44px] min-w-0 items-center gap-2 md:min-h-[36px]" style={{ color: "var(--ink2)", textDecoration: "none" }}>
                 {emblem && (
-                    <span className="flex flex-shrink-0 items-center justify-center" style={{ width: 24, height: 24, background: "#FFFFFF", borderRadius: "var(--r-sm)" }}>
+                    <span className="flex shrink-0 items-center justify-center" style={{ width: 24, height: 24, background: "#FFFFFF", borderRadius: "var(--r-sm)" }}>
                         <Image src={emblem} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain" }} />
                     </span>
                 )}

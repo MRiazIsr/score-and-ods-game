@@ -48,13 +48,13 @@ export function ErrorNotification({
                 color: "var(--loss-ink)",
             }}
         >
-            <XCircle className="h-5 w-5 flex-shrink-0" aria-hidden />
+            <XCircle className="h-5 w-5 shrink-0" aria-hidden />
             <p style={{ flex: 1, fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>{error}</p>
             <button
                 type="button"
                 onClick={handleClose}
                 aria-label={t("closeNotice")}
-                className="flex flex-shrink-0 items-center justify-center"
+                className="flex shrink-0 items-center justify-center"
                 style={{ width: 44, height: 44, margin: "-10px -12px -10px 0" }}
             >
                 <X className="h-4 w-4" aria-hidden />

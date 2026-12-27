@@ -118,7 +118,7 @@ export function LookSettings({ leagueId, title, username, face, canUpload, widge
 
     const color = (label: string, value: string, set: (value: string) => void) => (
         <label className="flex items-center gap-2" style={{ fontSize: 15, fontWeight: 600 }}>
-            <input type="color" value={value} onChange={(e) => set(e.target.value)} className="h-11 w-14 cursor-pointer" />
+            <input type="color" value={value} onChange={(e) => set(e.target.value)} className="h-11 w-14 cursor-pointer bg-[ButtonFace]" />
             {label}
         </label>
     );

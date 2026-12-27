@@ -279,7 +279,7 @@ function MatchRow<P extends string>({
                     <span aria-hidden style={{ color: "var(--ink2)" }}>–</span>
                     <TeamName team={match.away} />
                 </div>
-                <div className="flex-shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}><LocalTime format={(tz) => format.kickoff(match.utcDate, tz)} /></div>
+                <div className="shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}><LocalTime format={(tz) => format.kickoff(match.utcDate, tz)} /></div>
             </div>
             <div className="flex flex-col sm:flex-row sm:gap-4" style={{ marginTop: 10, rowGap: PICK_GAP }}>
                 {markets.map((picks) => (

@@ -46,11 +46,11 @@ export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTe
                         const on = !prefs.hidden.includes(code);
                         return (
                             <button key={code} type="button" aria-pressed={on} onClick={() => change({ tournament: code, shown: !on })} className={switchClass} style={switchStyle(on)}>
-                                <span className="flex flex-shrink-0 items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF", borderRadius: "var(--r-sm)" }}>
+                                <span className="flex shrink-0 items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF", borderRadius: "var(--r-sm)" }}>
                                     <Image src={TOURNAMENTS[code].emblem} alt="" width={24} height={24} style={{ width: 24, height: 24, objectFit: "contain", filter: on ? undefined : "grayscale(1)" }} />
                                 </span>
                                 <span className="flex-1">{TOURNAMENTS[code].name}</span>
-                                <Check aria-hidden className="h-4 w-4 flex-shrink-0" style={{ color: "var(--brand)", visibility: on ? undefined : "hidden" }} />
+                                <Check aria-hidden className="h-4 w-4 shrink-0" style={{ color: "var(--brand)", visibility: on ? undefined : "hidden" }} />
                             </button>
                         );
                     })}
@@ -67,9 +67,9 @@ export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTe
                     className={switchClass}
                     style={switchStyle(count > 0)}
                 >
-                    <Star aria-hidden className="h-4 w-4 flex-shrink-0" fill={count ? "currentColor" : "none"} style={{ color: "var(--brand)" }} />
+                    <Star aria-hidden className="h-4 w-4 shrink-0" fill={count ? "currentColor" : "none"} style={{ color: "var(--brand)" }} />
                     <span className="flex-1">{count ? t("teamsCount", { count }) : t("teams")}</span>
-                    <ChevronDown aria-hidden className={`h-4 w-4 flex-shrink-0 ${open ? "rotate-180" : ""}`} />
+                    <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 ${open ? "rotate-180" : ""}`} />
                 </button>
             </div>
             <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: failed ? 8 : 0 }}>{failed && t("failed")}</p>
@@ -97,11 +97,11 @@ export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTe
                                                     className="focus-inset flex min-h-[44px] items-center gap-2.5 px-2.5 text-left md:min-h-[40px]"
                                                     style={{ background: favorite ? "var(--brand-soft)" : "transparent", border: "1px solid var(--line)", borderRadius: "var(--r-md)", fontSize: 14, fontWeight: 600 }}
                                                 >
-                                                    <span className="flex flex-shrink-0 items-center justify-center" style={{ width: 28, height: 28, background: "var(--plate)", borderRadius: "var(--r-sm)" }}>
+                                                    <span className="flex shrink-0 items-center justify-center" style={{ width: 28, height: 28, background: "var(--plate)", borderRadius: "var(--r-sm)" }}>
                                                         {crest && <Image src={crest} alt="" width={22} height={22} style={{ width: 22, height: 22, objectFit: "contain" }} />}
                                                     </span>
                                                     <span className="min-w-0 flex-1">{name}</span>
-                                                    <Star aria-hidden className="h-4 w-4 flex-shrink-0" fill={favorite ? "currentColor" : "none"} style={{ color: favorite ? "var(--brand)" : "var(--ink2)" }} />
+                                                    <Star aria-hidden className="h-4 w-4 shrink-0" fill={favorite ? "currentColor" : "none"} style={{ color: favorite ? "var(--brand)" : "var(--ink2)" }} />
                                                 </button>
                                             );
                                         })}
