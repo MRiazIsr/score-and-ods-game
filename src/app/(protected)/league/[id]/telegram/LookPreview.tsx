@@ -18,7 +18,7 @@ interface LookPreviewProps {
     username: string | null;
     avatar: string | null;
     banner: string | null;
-    look: Look | null;
+    look: Look;
     /** The address of the background picture. */
     picture: string | null;
     promo: NonNullable<Face>["promo"];
@@ -29,16 +29,16 @@ interface LookPreviewProps {
 export function LookPreview(props: LookPreviewProps) {
     // The games have the time of this browser.
     const hydrated = useHydrated();
-    const colors = props.look && lookColors(props.look);
+    const colors = lookColors(props.look);
     return (
         <NextIntlClientProvider locale="ru" messages={{ app, aria: { loading: app.loading } }}>
             {/* inert: it is a picture of the app, nothing in it can be pressed */}
             <div
                 inert
                 lang="ru"
-                data-look={colors?.mode}
+                data-look={colors.mode}
                 className="relative isolate mx-auto h-[640px] w-full max-w-[375px] overflow-hidden border border-line"
-                style={{ ...colors?.tokens, background: "var(--backdrop, var(--paper))", color: "var(--ink)", borderRadius: "var(--r-lg)" }}
+                style={{ ...colors.tokens, background: "var(--backdrop)", color: "var(--ink)", borderRadius: "var(--r-lg)" }}
             >
                 {props.picture && <div aria-hidden className="tg-backdrop absolute inset-0 -z-10" style={{ backgroundImage: `url(${props.picture})` }} />}
                 {hydrated && <Screen {...props} />}
