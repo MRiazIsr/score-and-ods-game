@@ -28,6 +28,8 @@ export async function GET(request: NextRequest) {
     const config = getGoogleConfig();
     if (!config) return failure("oauth_not_configured");
 
+    if (request.nextUrl.searchParams.get("error") === "access_denied") return failure("oauth_cancelled");
+
     if (!code || !stateParam || !cookieState || stateParam !== cookieState) {
         return failure("oauth_state_mismatch");
     }

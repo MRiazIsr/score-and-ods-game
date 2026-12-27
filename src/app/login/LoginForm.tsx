@@ -18,6 +18,7 @@ import { FormFieldsKeysEntity } from "@/app/server/entities/FormFieldsKeysEntity
 
 const OAUTH_ERROR_KEYS: Record<string, string> = {
     oauth_not_configured: "notConfigured",
+    oauth_cancelled: "cancelled",
     oauth_state_mismatch: "stateMismatch",
     oauth_email_unverified: "emailUnverified",
     oauth_failed: "failed",

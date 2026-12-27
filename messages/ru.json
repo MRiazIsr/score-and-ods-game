@@ -104,6 +104,7 @@
             "continueGoogle": "Войти через Google",
             "or": "или",
             "notConfigured": "Этот способ входа пока недоступен",
+            "cancelled": "Вход через Google отменён.",
             "stateMismatch": "Сессия входа истекла. Попробуйте ещё раз.",
             "emailUnverified": "Google не подтвердил ваш email.",
             "failed": "Не удалось войти через провайдера. Попробуйте ещё раз."
