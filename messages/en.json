@@ -90,6 +90,7 @@
             "continueGoogle": "Continue with Google",
             "or": "or",
             "notConfigured": "This sign-in method is not configured yet",
+            "cancelled": "Google sign-in was cancelled.",
             "stateMismatch": "Login session expired. Please try again.",
             "emailUnverified": "Google did not verify your email.",
             "failed": "Provider sign-in failed. Please try again."
