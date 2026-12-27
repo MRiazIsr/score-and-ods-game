@@ -14,7 +14,7 @@ import { requireUser } from "@/app/lib/auth/requireUser";
 import { publicUrl } from "@/app/lib/oauth/url";
 import { MAX_SITES } from "@/app/lib/widgetSites";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
-import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
+import { sportOf, tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { widgetPlayersForOwner } from "@/app/server/services/channelPlay";
 import { peopleIn } from "@/app/server/services/friendLeagues";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
@@ -70,8 +70,7 @@ export default async function LeagueWidgetPage({ params }: WidgetParams) {
     const toTelegram = channel && telegramConfig() && <div><ButtonLink href={`/league/${id}/telegram`} variant="outline" size="sm">{t("toTelegram")}</ButtonLink></div>;
 
     return (
-        // The colors of the tournament, as on the page of the league.
-        <div data-league={tournaments.length === 1 ? tournaments[0] : undefined} className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
+        <div data-sport={sportOf(tournaments)} className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
             <LeagueBand
                 heading="h1"
                 eyebrow={

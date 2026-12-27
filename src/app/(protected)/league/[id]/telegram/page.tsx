@@ -126,7 +126,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
     };
 
     return (
-        <div data-league="NHL" className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
+        <div data-sport="hockey" className="mx-auto grid w-full max-w-[1080px] grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-12 pt-6 sm:px-6 md:pt-8">
             <LeagueBand
                 heading="h1"
                 eyebrow={

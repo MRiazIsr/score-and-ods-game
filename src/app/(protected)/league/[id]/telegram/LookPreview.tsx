@@ -37,7 +37,6 @@ export function LookPreview(props: LookPreviewProps) {
                 inert
                 lang="ru"
                 data-look={colors?.mode}
-                data-usual={colors ? undefined : ""}
                 className="relative isolate mx-auto h-[640px] w-full max-w-[375px] overflow-hidden border border-line"
                 style={{ ...colors?.tokens, background: "var(--backdrop, var(--paper))", color: "var(--ink)", borderRadius: "var(--r-lg)" }}
             >
