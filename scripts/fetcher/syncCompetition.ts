@@ -51,8 +51,8 @@ export async function syncCompetition(
 
     await syncTeams(api, competitionId, season.id);
     await syncMatches(api, competitionId, season.id, seasonYear);
-    await syncStandings(api, competitionId, season.id);
-    await syncScorers(api, competitionId, season.id);
+    await syncStandings(api, competitionId, season.id, seasonYear);
+    await syncScorers(api, competitionId, season.id, seasonYear);
 
     console.log(`[syncCompetition ${competitionId}] done`);
 }
