@@ -43,9 +43,13 @@ const Settings = z.object({
 const GameIds = z.array(z.int().positive().max(2_147_483_647)).max(200);
 
 const errorTexts = () => getTranslations("channels.errors");
-const refresh = () => revalidatePath("/league/[id]/telegram", "page");
 /** The league is also in the lists of the site, which the browser keeps. */
 const refreshLeagues = () => revalidatePath("/league/[id]", "page");
+/** The choice of games is on the page of the league, the rest is in its tab. */
+const refresh = () => {
+    revalidatePath("/league/[id]/telegram", "page");
+    refreshLeagues();
+};
 const tooOften = (action: string, me: string) => !consumeRateLimit(`channels.${action}:${me}`, PER_MINUTE, 60_000).allowed;
 
 /** The checks all actions share. `act` gives nothing when the player may not do it; a message means that nothing was changed. */

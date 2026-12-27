@@ -19,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
     // Not logged: the parser's message quotes the body.
     const update = await request.json().catch(() => null);
     try {
-        await handleUpdate(update, createBotApi(config.token));
+        await handleUpdate(update, createBotApi(config.token), config.username);
     } catch (e) {
         // Only the kind of error: a message of the database can quote the update.
         const { code, name } = (e ?? {}) as { code?: string; name?: string };

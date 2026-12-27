@@ -15,6 +15,7 @@ import { telegramConfig } from "@/app/server/telegram/config";
 import { leagueEntries } from "@/app/server/services/leagueBoard";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
 import { connectionOf } from "../../channels/connection";
+import { GameChoice } from "./GameChoice";
 import LeagueClient from "./LeagueClient";
 
 type LeagueParams = { params: Promise<{ id: string }>; searchParams: Promise<{ period?: string | string[]; tournament?: string | string[] }> };
@@ -41,6 +42,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
     const { channel } = league;
+    const channelSettings = telegramConfig() !== null;
     const [locale, hasWidgetPlayers] = await Promise.all([getLocale(), userRepository.hasWidgetPlayers(league.id)]);
     const board = async () => {
         if (channel) return channelLeagueOnSite(league.id, me, period);
@@ -81,9 +83,10 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 state: connectionOf(channel),
                 title: channel.chatTitle,
                 username: channel.chatUsername,
-                settings: telegramConfig() !== null,
+                settings: channelSettings,
                 games,
             }}
+            gameChoice={channel && channelSettings && league.ownerId === me && <GameChoice leagueId={league.id} ownerId={me} />}
             banned={banned}
             prizes={prizes}
             prizeSettings={settings}
