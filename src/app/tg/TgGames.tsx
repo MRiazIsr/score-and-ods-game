@@ -189,7 +189,7 @@ function GameRow({ game, typed, joined, now, onType }: GameRowProps) {
                 </p>
             </div>
             {open ? (
-                <div role="group" aria-label={teams} aria-describedby={note} className="flex-shrink-0 [&_input]:scroll-mb-28">
+                <div role="group" aria-label={teams} aria-describedby={note} className="shrink-0 [&_input]:scroll-mb-28">
                     <CompactScoreInput
                         homeScore={score.home}
                         awayScore={score.away}
@@ -200,7 +200,7 @@ function GameRow({ game, typed, joined, now, onType }: GameRowProps) {
                     />
                 </div>
             ) : (
-                <div className="flex-shrink-0 text-right text-ink2" style={{ fontSize: 13, lineHeight: 1.4 }}>
+                <div className="shrink-0 text-right text-ink2" style={{ fontSize: 13, lineHeight: 1.4 }}>
                     {regulation && (
                         <p>
                             <span className="font-display text-ink" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>{regulation.home}:{regulation.away}</span>

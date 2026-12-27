@@ -11,7 +11,7 @@ export function LeagueAvatar({ name, picture, className }: { name: string; pictu
     return (
         <span
             aria-hidden
-            className={`relative flex flex-shrink-0 items-center justify-center overflow-hidden font-display ${className}`}
+            className={`relative flex shrink-0 items-center justify-center overflow-hidden font-display ${className}`}
             style={{ background: "#1E3A8A", color: "var(--on-fill)", borderRadius: "var(--r-lg)", fontWeight: 700 }}
         >
             {/* The initials stay below: they show while the picture loads, or when it cannot. */}
@@ -49,7 +49,7 @@ export function LeagueBand({ name, text, tournaments, avatar, banner, eyebrow, h
                 </>
             )}
             <div className="relative flex items-center gap-4">
-                <div className="relative flex-shrink-0">
+                <div className="relative shrink-0">
                     <LeagueAvatar name={name} picture={avatar} className="h-[72px] w-[72px] text-[26px] sm:h-24 sm:w-24 sm:text-[34px]" />
                     {avatarEdit}
                 </div>

@@ -14,7 +14,7 @@ export function LinkTabs({ items, ariaLabel }: LinkTabsProps) {
                     key={href}
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className="focus-inset flex-shrink-0 whitespace-nowrap px-2.5 py-[7px] sm:px-3.5"
+                    className="focus-inset shrink-0 whitespace-nowrap px-2.5 py-[7px] sm:px-3.5"
                     style={{
                         fontSize: 13,
                         fontWeight: 600,

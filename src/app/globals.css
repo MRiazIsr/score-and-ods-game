@@ -1,9 +1,34 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Classes are collected from src/app only. */
+@import "tailwindcss" source(".");
+
+/* `inline`: a class must read var(--ink) where it stands, because .league-band and data-look change the tokens below the root. */
+@theme inline {
+    /* Stadium palette, the values are below */
+    --color-paper: var(--paper);
+    --color-ink: var(--ink);
+    --color-ink2: var(--ink2);
+    --color-line: var(--line);
+    --color-brand: var(--brand);
+    --color-brand-soft: var(--brand-soft);
+    --font-sans: var(--font-inter), -apple-system, system-ui, sans-serif;
+    --shadow-s1: 0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(15,25,15,0.06);
+}
+
+/* Single-element rules go here: outside of a layer they would win over every Tailwind class. */
+@layer base {
+    /* As it was with Tailwind 3 */
+    button:enabled { cursor: pointer; }
+    ::placeholder { color: #9CA3AF; }
+    ::-webkit-datetime-edit-fields-wrapper { padding: 1px 0; }
+
+    /* Finger-sized targets on phones, together with `tap` below */
+    @media (max-width: 767px) {
+        button, select { min-height: 44px; }
+    }
+}
 
 /* Color tokens: the only place these values are defined. Components and
-   tailwind.config.ts reference them as var(--name). `data-look` marks a channel's own look of the mini app,
+   the theme above reference them as var(--name). `data-look` marks a channel's own look of the mini app,
    see lib/look.ts: it takes the light or the dark block and lays its own colors over it.
    `data-usual` is the preview of the mini app without one: it stays free of the league palettes below. */
 [data-usual], [data-look="light"], :root {
@@ -216,16 +241,19 @@
 /* The button color can be close to the surface: the chosen tab and the main button keep a shape. */
 [data-look] [aria-pressed="true"], [data-look] .btn-primary:enabled { box-shadow: inset 0 0 0 1.5px var(--field-line); }
 
-/* The top of a league page: white on the league color, with its mark large in the corner. */
-.league-band {
-    --ink: var(--on-fill);
-    --ink2: rgba(255,255,255,0.8);
-    position: relative;
-    overflow: hidden;
-    padding: 18px;
-    background: var(--brand-fill);
-    color: var(--ink);
-    border-radius: var(--r-lg);
+/* The top of a league page: white on the league color, with its mark large in the corner.
+   In a layer, so that md:px-6 on the same element wins. */
+@layer components {
+    .league-band {
+        --ink: var(--on-fill);
+        --ink2: rgba(255,255,255,0.8);
+        position: relative;
+        overflow: hidden;
+        padding: 18px;
+        background: var(--brand-fill);
+        color: var(--ink);
+        border-radius: var(--r-lg);
+    }
 }
 .league-mark {
     position: absolute;
@@ -290,23 +318,22 @@ html, body {
     .btn-brand { background: var(--brand-fill); color: var(--on-fill); }
     .btn-outline { border-color: var(--field-line); color: var(--ink); }
     .btn-danger { border-color: var(--field-line); color: var(--brand-ink); }
-    .btn:disabled { background: var(--line); border-color: transparent; color: var(--ink2); cursor: not-allowed; }
+    @media (max-width: 767px) { .btn-sm { min-height: 44px; } }
     /* A label around a hidden file input. */
     .file-button { position: relative; cursor: pointer; }
-    .file-button:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
-    .file-button[aria-disabled="true"] { background: var(--busy-fill); color: var(--on-fill); cursor: default; }
     /* A control that lies on a picture: light in both themes. */
     .on-picture { background: var(--on-fill); color: var(--dark-fill); }
-    .btn[aria-busy="true"] { background: var(--busy-fill); color: var(--on-fill); }
-    @media (max-width: 767px) { .btn-sm { min-height: 44px; } }
-    @media (hover: hover) {
-        .btn-primary:enabled:hover, a.btn-primary:hover, .btn-brand:enabled:hover, a.btn-brand:hover { filter: brightness(1.15); }
-        .btn-outline:enabled:hover, a.btn-outline:hover, .btn-danger:enabled:hover { background: var(--line-soft); }
-    }
 }
 
-/* Stadium button reset */
-button { font: inherit; }
+/* States of a button. Outside of the layer: they win over a Tailwind background on the same button. */
+.btn:disabled { background: var(--line); border-color: transparent; color: var(--ink2); cursor: not-allowed; }
+.file-button:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.file-button[aria-disabled="true"] { background: var(--busy-fill); color: var(--on-fill); cursor: default; }
+.btn[aria-busy="true"] { background: var(--busy-fill); color: var(--on-fill); }
+@media (hover: hover) {
+    .btn-primary:enabled:hover, a.btn-primary:hover, .btn-brand:enabled:hover, a.btn-brand:hover { filter: brightness(1.15); }
+    .btn-outline:enabled:hover, a.btn-outline:hover, .btn-danger:enabled:hover { background: var(--line-soft); }
+}
 
 /* Keyboard focus. `focus-inset` is for controls whose parent cuts off anything outside it. */
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
@@ -336,7 +363,6 @@ html { scroll-padding: 72px 0 calc(var(--tab-bar) + 16px); }
 /* Finger-sized targets on phones. `tap` is for links that act as buttons;
    `tap-free` opts out where the control sits inside a bigger one. */
 @media (max-width: 767px) {
-    button, select { min-height: 44px; }
     .tap { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
     .tap-free { min-height: 0; }
 }

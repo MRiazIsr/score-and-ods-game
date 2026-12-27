@@ -15,7 +15,7 @@ export function ThemeToggle() {
             aria-label={t("darkTheme")}
             title={t("darkTheme")}
             onClick={() => chooseTheme(dark ? "light" : "dark")}
-            className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-ink2 hover:text-ink md:h-9 md:w-9"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-ink2 hover:text-ink md:h-9 md:w-9"
         >
             {/* CSS picks the icon: the server does not know the theme */}
             <Moon size={18} aria-hidden className="theme-moon" />
