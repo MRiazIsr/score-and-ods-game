@@ -9,6 +9,7 @@ import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropd
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { Spinner } from "@/app/client/components/ui/Spinner";
+import { useFailure } from "@/app/client/lib/useFailure";
 import { stageLabel } from "@/app/client/lib/stageLabel";
 import type { Competition } from "@/app/server/modules/competitions/types";
 import type { BetsData } from "@/app/server/services/BetsService";
@@ -39,17 +40,22 @@ export default function BetsClient({ competitions, defaultCompetitionId, initial
     const [competitionId, setCompetitionId] = useState(defaultCompetitionId);
     const [data, setData] = useState(initialData);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string>();
+    const failure = useFailure();
     const [tab, setTab] = useState<BetsTab>("matches");
     // Only the latest request may write: a slow answer for another competition is dropped.
     const requestRef = useRef(0);
 
     const load = useCallback(async (id: number) => {
         const request = ++requestRef.current;
-        const fresh = await getBetsData(id).catch(() => null);
+        const fresh = await getBetsData(id).catch((err) => {
+            setError(failure(err, t("loadFailed")));
+            return null;
+        });
         if (request !== requestRef.current) return;
         setData((shown) => fresh ?? shown); // a failed refresh keeps what is on screen
         setLoading(false);
-    }, []);
+    }, [failure, t]);
 
     // Also on arrival, silently: odds change and matches start.
     useEffect(() => {
@@ -85,7 +91,7 @@ export default function BetsClient({ competitions, defaultCompetitionId, initial
             {loading ? (
                 <Spinner />
             ) : !data || !numbers ? (
-                <EmptyState text={t("loadFailed")} />
+                <EmptyState text={error ?? t("loadFailed")} />
             ) : (
                 <BetsBoard<BetPick>
                     key={competitionId} // another competition starts with an empty slip

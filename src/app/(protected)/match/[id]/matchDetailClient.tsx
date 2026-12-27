@@ -81,7 +81,7 @@ function useOutcomeLabel() {
 export default function MatchDetailClient({ sport, match, season, homeForm, awayForm, crowd, h2h, final, prefs: savedPrefs }: MatchDetailClientProps) {
     const t = useTranslations();
     const hockey = sport === "hockey";
-    const { prefs, change, failed } = useFeedPrefs(savedPrefs);
+    const { prefs, change, error } = useFeedPrefs(savedPrefs);
     const favorite = (teamId: number) => {
         const on = prefs.teams[sport].includes(teamId);
         return { on, toggle: () => change({ sport, teamId, favorite: !on }) };
@@ -204,7 +204,7 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
                     )}
                     <TeamHero team={match.awayTeam} wdl={awayWDL} form={awayResults} hockey={hockey} favorite={favorite(match.awayTeam.id)} reverse />
                 </div>
-                <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: failed ? 12 : 0 }}>{failed && t("feed.failed")}</p>
+                <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: error ? 12 : 0 }}>{error}</p>
             </div>
 
             <div className="mx-auto max-w-[780px] px-4 pb-10 md:px-6">

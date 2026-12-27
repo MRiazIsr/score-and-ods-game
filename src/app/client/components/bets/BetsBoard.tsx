@@ -12,6 +12,7 @@ import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import { possiblePayout, totalOdds } from "@/app/client/lib/betMath";
 import { focusOnMount } from "@/app/client/lib/focus";
+import { useFailure } from "@/app/client/lib/useFailure";
 import type { Bank, BetLeaderboardRow } from "@/app/server/services/betBank";
 
 const TABS = ["matches", "slips", "leaderboard", "rules"] as const;
@@ -126,6 +127,7 @@ function useFormat() {
 /** Bank, matches with odds, the slip, placed slips, table and rules: the same for every sport. */
 export function BetsBoard<P extends string>({ data, markets, names, rules, noOdds, tab, onTab, currentUserId, onPlace, onRefresh }: BetsBoardProps<P>) {
     const t = useTranslations("bets");
+    const failure = useFailure();
     const format = useFormat();
     const [slip, setSlip] = useState<Slip<P> | null>(null);
     const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -207,7 +209,7 @@ export function BetsBoard<P extends string>({ data, markets, names, rules, noOdd
                             }
                             onRemove={({ match, pick }) => toggle(slip!.roundId, match.id, pick)}
                             onPlace={async (slips) => {
-                                const result = await onPlace(slip!.roundId, slips).catch(() => ({ success: false, message: t("place.failed") }));
+                                const result = await onPlace(slip!.roundId, slips).catch((err) => ({ success: false, message: failure(err, t("place.failed")) }));
                                 if (result.success) setSlip(null);
                                 setNotice({ ok: result.success, text: result.message });
                                 await onRefresh();

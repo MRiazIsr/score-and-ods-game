@@ -1,5 +1,7 @@
 import { useOptimistic, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { setFavoriteTeam, showTournament } from "@/app/actions/feed";
+import { useFailure } from "@/app/client/lib/useFailure";
 import type { FeedPrefs, Sport } from "@/app/server/modules/feed/types";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
@@ -21,15 +23,20 @@ const send = (c: Change) => ("tournament" in c ? showTournament(c.tournament, c.
 /** The choice for the home page. A change shows at once and goes back by itself when it could not be saved. */
 export function useFeedPrefs(saved: FeedPrefs) {
     const [prefs, show] = useOptimistic(saved, applyChange);
-    const [failed, setFailed] = useState(false);
+    const t = useTranslations("feed");
+    const failure = useFailure();
+    const [error, setError] = useState<string>();
     const [, startTransition] = useTransition();
     const change = (c: Change) => {
-        setFailed(false); // here, not after a success: that could hide the failure of another quick tap
+        setError(undefined); // here, not after a success: that could hide the failure of another quick tap
         startTransition(async () => {
             show(c);
-            const { ok } = await send(c).catch(() => ({ ok: false })); // offline
-            if (!ok) setFailed(true);
+            try {
+                if (!(await send(c)).ok) setError(t("failed"));
+            } catch (err) {
+                setError(failure(err, t("failed"))); // offline or an old page
+            }
         });
     };
-    return { prefs, change, failed };
+    return { prefs, change, error };
 }

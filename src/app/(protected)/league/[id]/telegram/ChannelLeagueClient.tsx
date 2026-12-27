@@ -11,6 +11,7 @@ import { Chip } from "@/app/client/components/stadium/Chip";
 import { Button, buttonClass } from "@/app/client/components/ui/Button";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { isFocusLost } from "@/app/client/lib/focus";
+import { useFailure } from "@/app/client/lib/useFailure";
 import type { AdminPlayer } from "@/app/server/db/repositories/channelTableRepository";
 import type { Connection } from "../../../channels/connection";
 
@@ -39,6 +40,7 @@ function ActionButton({ run, ...look }: ComponentProps<typeof Button> & { run: (
 export function ConnectChannel({ leagueId, state, text, children }: { leagueId: string; state: Connection; text: string; children: ReactNode }) {
     const t = useTranslations("channels.connect");
     const tErrors = useTranslations("channels.errors");
+    const failure = useFailure();
     const router = useRouter();
     const [result, setResult] = useState<{ url?: string; message?: string }>({});
     const status = useRef<HTMLParagraphElement>(null);
@@ -56,7 +58,7 @@ export function ConnectChannel({ leagueId, state, text, children }: { leagueId: 
         // Opened by the click itself: a browser blocks a tab that comes after the answer of the server.
         const tab = window.open("", "_blank");
         if (tab) tab.opener = null;
-        const answer = await connectChannel(leagueId).catch(() => ({ message: tErrors("failed") }));
+        const answer = await connectChannel(leagueId).catch((err) => ({ message: failure(err, tErrors("failed")) }));
         setResult(answer);
         if ("url" in answer) tab?.location.replace(answer.url);
         else tab?.close();
@@ -93,6 +95,7 @@ export function ConnectChannel({ leagueId, state, text, children }: { leagueId: 
 export function PostNow({ leagueId, day, question, children }: { leagueId: string; day: string | null; question: string; children: ReactNode }) {
     const t = useTranslations("channels.next");
     const tOutcome = useTranslations("channels.outcome");
+    const failure = useFailure();
     const [result, setResult] = useState<{ ok: boolean; message: string }>();
     const outcome = useRef<HTMLDivElement>(null);
 
@@ -111,7 +114,7 @@ export function PostNow({ leagueId, day, question, children }: { leagueId: strin
                     action={async () => {
                         setResult(undefined);
                         // Without an answer from the server the post may have been sent all the same.
-                        setResult(await postChannelNow(leagueId, day).catch(() => ({ ok: false, message: tOutcome("unknown") })));
+                        setResult(await postChannelNow(leagueId, day).catch((err) => ({ ok: false, message: failure(err, tOutcome("unknown")) })));
                         return null;
                     }}
                 >
@@ -130,13 +133,14 @@ export function PostNow({ leagueId, day, question, children }: { leagueId: strin
 export function SwitchMode({ leagueId, mode }: { leagueId: string; mode: ChannelGameMode }) {
     const t = useTranslations("channels.games");
     const tErrors = useTranslations("channels.errors");
+    const failure = useFailure();
     const [error, setError] = useState<string>();
     return (
         <div style={{ marginTop: 14 }}>
             <ActionButton
                 variant="outline"
                 run={async () => {
-                    const answer = await setChannelMode(leagueId, mode === "ALL" ? "SELECTED" : "ALL").catch(() => ({ message: tErrors("failed") }));
+                    const answer = await setChannelMode(leagueId, mode === "ALL" ? "SELECTED" : "ALL").catch((err) => ({ message: failure(err, tErrors("failed")) }));
                     setError(answer?.message);
                 }}
             >
@@ -150,6 +154,7 @@ export function SwitchMode({ leagueId, mode }: { leagueId: string; mode: Channel
 export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGames[] }) {
     const t = useTranslations("channels.games");
     const tErrors = useTranslations("channels.errors");
+    const failure = useFailure();
     const games = days.flatMap((d) => d.games);
     const [ticked, setTicked] = useState(() => new Set(games.filter((g) => g.ticked).map((g) => g.id)));
     const [pending, start] = useTransition();
@@ -164,7 +169,7 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
     const save = () => start(async () => {
         // Only what is on the page: a game that has started meanwhile is not there any more.
         const answer = await selectChannelGames(leagueId, games.filter((g) => !g.posted && ticked.has(g.id)).map((g) => g.id))
-            .catch(() => ({ message: tErrors("failed") }));
+            .catch((err) => ({ message: failure(err, tErrors("failed")) }));
         setResult({ error: answer?.message });
     });
 
@@ -298,6 +303,7 @@ export function Players({ leagueId, ownerId, first, newest, count, max, hint }: 
 function HidePlayer({ leagueId, player, onChange }: { leagueId: string; player: Row; onChange: () => void }) {
     const t = useTranslations("channels.players");
     const tErrors = useTranslations("channels.errors");
+    const failure = useFailure();
     const [error, setError] = useState<string>();
     const change = player.hidden ? "show" : "hide";
     return (
@@ -308,7 +314,7 @@ function HidePlayer({ leagueId, player, onChange }: { leagueId: string; player: 
                 aria-label={t(`${change}Name`, { name: player.name })}
                 run={async () => {
                     onChange();
-                    const answer = await setChannelPlayerHidden(leagueId, player.userId, !player.hidden).catch(() => ({ message: tErrors("failed") }));
+                    const answer = await setChannelPlayerHidden(leagueId, player.userId, !player.hidden).catch((err) => ({ message: failure(err, tErrors("failed")) }));
                     setError(answer?.message);
                 }}
             >
