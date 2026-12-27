@@ -29,8 +29,8 @@ async function send(method: "GET" | "PUT" | "DELETE", key: string, init: Request
 }
 
 /** Saves under a new name and returns it. A name never gets a second content, so pictures can be cached. */
-export async function putPicture(webp: Buffer): Promise<string> {
-    const key = `${randomUUID()}.webp`;
+export async function putPicture(webp: Buffer, prefix = ""): Promise<string> {
+    const key = `${prefix}${randomUUID()}.webp`;
     try {
         const res = await send("PUT", key, { body: new Uint8Array(webp), headers: { "Content-Type": "image/webp" } });
         if (!res.ok) throw new Error(`Picture storage answered ${res.status} to PUT`);

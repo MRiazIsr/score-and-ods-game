@@ -6,7 +6,7 @@ let user = 0;
 let configured = true;
 const isOwner = mock(async () => true);
 const setPicture = mock(async (..._args: unknown[]): Promise<{ replaced: string | null } | null> => ({ replaced: "old.webp" }));
-const putPicture = mock(async () => "new.webp");
+const putPicture = mock(async (_webp: Buffer, _prefix?: string) => "new.webp");
 const removePicture = mock(async (_key: string) => {});
 const toLeaguePicture = mock(async (): Promise<Buffer | null> => Buffer.from("webp"));
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
@@ -45,6 +45,15 @@ test("the owner removes a picture", async () => {
     expect(setPicture).toHaveBeenCalledWith(ID, `u${user}`, "avatar", null);
     expect(removePicture.mock.calls).toEqual([["old.webp"]]);
     expect(putPicture).not.toHaveBeenCalled();
+});
+
+test("the picture of a prize is only stored, under the name of its league: the form saves it with the prizes", async () => {
+    const response = await POST(new Request("http://localhost/x", { method: "POST", body: "file" }), { params: Promise.resolve({ id: ID, kind: "prize" }) });
+    expect([response.status, await response.json()]).toEqual([200, { key: "new.webp" }]);
+    expect(putPicture.mock.calls[0][1]).toBe(`${ID}_`);
+    expect(await call(DELETE, { kind: "prize" })).toEqual([404, "notAllowed"]);
+    expect(setPicture).not.toHaveBeenCalled();
+    expect(removePicture).not.toHaveBeenCalled();
 });
 
 test("a visitor and a player without a username are refused", async () => {

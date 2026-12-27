@@ -1,8 +1,8 @@
 import { randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
-import type { PictureKind } from "@/app/lib/leaguePictures";
 import { TOURNAMENTS, tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prisma } from "../client";
+import { prizePictures, prizeRepository } from "./prizeRepository";
 import { widgetName } from "./userRepository";
 
 export const MAX_MEMBERS = 100;
@@ -77,7 +77,7 @@ export interface SavedLook { background: string; accent: string; button: string 
 
 /** The league if it is the player's, locked, so that two changes at once cannot mix. */
 async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
-    const [own] = await tx.$queryRaw<Record<(typeof PICTURE_COLUMN)[PictureKind], string | null>[]>`
+    const [own] = await tx.$queryRaw<Record<(typeof PICTURE_COLUMN)[keyof typeof PICTURE_COLUMN], string | null>[]>`
         SELECT "avatar_key" AS "avatarKey", "banner_key" AS "bannerKey", "background_key" AS "backgroundKey", "promo_key" AS "promoKey"
         FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
     return own;
@@ -152,8 +152,9 @@ export const privateLeagueRepository = {
         return prisma.$transaction(async (tx) => {
             const own = await lockOwn(tx, id, ownerId);
             if (!own) return null;
+            const ofPrizes = prizePictures(await prizeRepository.periods(id, tx));
             await tx.privateLeague.delete({ where: { id } });
-            return Object.values(own).filter((key) => key !== null);
+            return [...Object.values(own).filter((key) => key !== null), ...ofPrizes];
         });
     },
 
@@ -162,7 +163,7 @@ export const privateLeagueRepository = {
     },
 
     /** Returns the name of the picture it had, or null when the league is not the player's. */
-    async setPicture(id: string, ownerId: string, kind: PictureKind, key: string | null): Promise<{ replaced: string | null } | null> {
+    async setPicture(id: string, ownerId: string, kind: keyof typeof PICTURE_COLUMN, key: string | null): Promise<{ replaced: string | null } | null> {
         return prisma.$transaction(async (tx) => {
             const own = await lockOwn(tx, id, ownerId);
             if (!own) return null;

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { removeLeaguePrizes, saveLeaguePrizeNote, saveLeaguePrizes } from "@/app/actions/prizes";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
+import { PrizePicture } from "@/app/client/components/leagues/LeaguePictures";
 import { SaveForm } from "@/app/client/components/leagues/SaveForm";
 import { Button } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
@@ -18,7 +19,7 @@ const KINDS = ["WEEK", "SEASON", "DATES"] as const;
 type Kind = (typeof KINDS)[number];
 
 /** The block "Prizes" of "Manage the league". */
-export function PrizeSettings({ leagueId, settings }: { leagueId: string; settings: Settings }) {
+export function PrizeSettings({ leagueId, settings, canUpload }: { leagueId: string; settings: Settings; canUpload: boolean }) {
     const t = useTranslations("prizes");
     const [kind, setKind] = useState<Kind>("WEEK");
     const [chosen, setChosen] = useState<TournamentCode>();
@@ -54,6 +55,7 @@ export function PrizeSettings({ leagueId, settings }: { leagueId: string; settin
                         tournament={kind === "SEASON" ? tournament : undefined}
                         period={period}
                         today={settings.today}
+                        canUpload={canUpload}
                     />
                     {period && (
                         <LeagueAction
@@ -93,15 +95,23 @@ interface PeriodFormProps {
     tournament?: TournamentCode;
     period: Settings["periods"][number] | undefined;
     today: string;
+    canUpload: boolean;
 }
 
+/** What the fields of a prize start with. `fresh`: added here, with the next free place filled in for the owner. */
+interface Row { id: number; from: number; to?: number; text?: string; picture?: string; range?: boolean; fresh?: boolean }
+
 /** The prizes of one period with its own button. */
-function PeriodForm({ leagueId, kind, tournament, period, today }: PeriodFormProps) {
+function PeriodForm({ leagueId, kind, tournament, period, today, canUpload }: PeriodFormProps) {
     const t = useTranslations("prizes.settings");
     const top = period?.prizes.flatMap((p) => ("from" in p ? [p] : [])) ?? [];
     const bottom = period?.prizes.flatMap((p) => ("fromBottom" in p ? [p] : []))[0];
-    const [rows, setRows] = useState(() => top.length ? top.map((_, i) => i) : [0]);
+    const [rows, setRows] = useState<Row[]>(() => top.length ? top.map((p, id) => ({ ...p, id, range: p.to > p.from })) : [{ id: 0, from: 1, fresh: true }]);
+    const [bottomPicture, setBottomPicture] = useState(bottom?.picture);
     const nextRow = useRef(rows.length);
+    const change = (id: number, part: Partial<Row>) => setRows((old) => old.map((r) => (r.id === id ? { ...r, ...part } : r)));
+    const sorted = (pictures: (string | undefined)[]) => pictures.filter(Boolean).sort().join();
+    const picturesChanged = sorted([...rows.map((r) => r.picture), bottomPicture]) !== sorted(period?.prizes.map((p) => p.picture) ?? []);
     const begun = kind === "DATES" && !!period && period.from <= today;
 
     const save = (form: FormData) => {
@@ -114,17 +124,26 @@ function PeriodForm({ leagueId, kind, tournament, period, today }: PeriodFormPro
             repeats: form.has("repeats"),
             from: text("from") || undefined,
             to: text("to") || undefined,
-            rows: rows
-                .map((i) => ({ first: text(`first-${i}`), last: text(`last-${i}`), text: text(`text-${i}`) }))
-                .filter((r) => r.first || r.last || r.text) // an untouched row is no prize
-                .map((r) => ({ from: Number(r.first), to: Number(r.last || r.first), text: r.text })),
-            bottom: bottomPlace || bottomText ? { place: Number(bottomPlace || 1), text: bottomText } : null,
+            rows: rows.flatMap(({ id, from, picture, fresh }) => {
+                const [first, last, prize] = [text(`first-${id}`), text(`last-${id}`), text(`text-${id}`)];
+                const untouched = !prize && !picture && !last && (!first || (fresh && first === String(from)));
+                return untouched ? [] : [{ from: Number(first), to: Number(last || first), text: prize, picture }];
+            }),
+            bottom: bottomPlace || bottomText || bottomPicture ? { place: Number(bottomPlace || 1), text: bottomText, picture: bottomPicture } : null,
         });
     };
 
-    const number = (id: string, label: string, value?: number) => (
+    const addRow = (form: HTMLFormElement) => {
+        const values = new FormData(form);
+        const used = rows.flatMap((r) => [Number(values.get(`first-${r.id}`)), Number(values.get(`last-${r.id}`))]);
+        setRows([...rows, { id: nextRow.current++, from: Math.max(0, ...used) + 1, fresh: true }]);
+    };
+    const switchRange = ({ id, range }: Row, form: HTMLFormElement) =>
+        change(id, range ? { range: false } : { range: true, to: Number(new FormData(form).get(`first-${id}`)) + 1 });
+
+    const number = (id: string, label: string, value?: number, placeHolder = "") => (
         <div style={{ width: 92 }}>
-            <Input id={id} name={id} type="number" label={label} placeHolder="1" value={value === undefined ? undefined : String(value)} />
+            <Input id={id} name={id} type="number" label={label} placeHolder={placeHolder} value={value === undefined ? undefined : String(value)} />
         </div>
     );
 
@@ -146,29 +165,31 @@ function PeriodForm({ leagueId, kind, tournament, period, today }: PeriodFormPro
                 </div>
             ))}
             {rows.map((row, i) => (
-                <fieldset key={row} className="flex flex-wrap items-start gap-x-2">
+                <fieldset key={row.id} className="flex flex-wrap items-start gap-x-2">
                     <legend className="sr-only">{t("text")} {i + 1}</legend>
-                    {number(`first-${row}`, t("placeFrom"), top[row]?.from)}
-                    {number(`last-${row}`, t("placeTo"), top[row] && top[row].to !== top[row].from ? top[row].to : undefined)}
+                    {number(`first-${row.id}`, t(row.range ? "placeFrom" : "place"), row.from)}
+                    {row.range && number(`last-${row.id}`, t("placeTo"), row.to)}
+                    <Button variant="outline" size="sm" className="mt-6 h-[50px]" onClick={(e) => switchRange(row, e.currentTarget.form!)}>{t(row.range ? "single" : "range")}</Button>
                     <div className="min-w-[180px] flex-1">
-                        <Input id={`text-${row}`} name={`text-${row}`} type="text" label={t("text")} placeHolder="" value={top[row]?.text} autoComplete="off" />
+                        <Input id={`text-${row.id}`} name={`text-${row.id}`} type="text" label={t("text")} placeHolder="" value={row.text} autoComplete="off" />
                     </div>
-                    {rows.length > 1 && (
-                        <Button variant="outline" size="sm" className="mt-6" aria-label={t("removePlace", { n: i + 1 })} onClick={() => setRows(rows.filter((r) => r !== row))}>×</Button>
-                    )}
+                    {canUpload && <PrizePicture leagueId={leagueId} picture={row.picture} onChange={(picture) => change(row.id, { picture })} />}
+                    <Button variant="outline" size="sm" className="mt-6 h-[50px]" aria-label={t("removePrize", { n: i + 1 })} onClick={() => setRows(rows.filter((r) => r !== row))}>×</Button>
                 </fieldset>
             ))}
             {rows.length < ROWS_MAX && (
-                <Button variant="outline" size="sm" onClick={() => setRows([...rows, nextRow.current++])}>{t("addPlace")}</Button>
+                <Button variant="outline" size="sm" onClick={(e) => addRow(e.currentTarget.form!)}>{t("addPrize")}</Button>
             )}
             <fieldset className="mt-4 flex flex-wrap items-start gap-x-2" aria-describedby="bottom-hint">
                 <legend style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t("bottom")}</legend>
-                {number("bottom-place", t("bottomPlace"), bottom?.fromBottom)}
+                {number("bottom-place", t("place"), bottom?.fromBottom, "1")}
                 <div className="min-w-[180px] flex-1">
                     <Input id="bottom-text" name="bottom-text" type="text" label={t("text")} placeHolder="" value={bottom?.text} autoComplete="off" />
                 </div>
+                {canUpload && <PrizePicture leagueId={leagueId} picture={bottomPicture} onChange={setBottomPicture} />}
                 <p id="bottom-hint" className="w-full text-ink2" style={{ fontSize: 13, marginTop: -8 }}>{t("bottomHint")}</p>
             </fieldset>
+            {picturesChanged && <p role="status" style={{ fontSize: 13, marginTop: 10 }}>{t("picturesChanged")}</p>}
         </SaveForm>
     );
 }

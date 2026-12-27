@@ -13,10 +13,11 @@ test("serves a picture that may be cached", async () => {
     const res = await get(KEY);
     expect([res.status, res.headers.get("content-type"), await res.text()]).toEqual([200, "image/webp", "bytes"]);
     expect(res.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect((await get(`${KEY.replace(".webp", "")}_${KEY}`)).status).toBe(200); // of a prize
 });
 
 test("asks the storage only for names we make", async () => {
-    for (const key of ["../secret", "a.webp", `${KEY}.png`, KEY.replace(".webp", "")]) expect((await get(key)).status).toBe(404);
+    for (const key of ["../secret", "a.webp", `${KEY}.png`, KEY.replace(".webp", ""), `x_${KEY}`]) expect((await get(key)).status).toBe(404);
     expect(readPicture).not.toHaveBeenCalled();
 });
 

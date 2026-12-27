@@ -25,7 +25,8 @@ async function changePrizes(
     if (!userId) redirect("/login");
     try {
         const refused = Id.safeParse(leagueId).success ? await change(userId) : "notOwner";
-        if (refused) return { message: refused === "notOwner" ? tLeague("notAllowed") : t(refused) };
+        if (refused === "notOwner") return { message: tLeague("notAllowed") };
+        if (refused) return { message: typeof refused === "object" ? t("placeTwice", { place: refused.twice }) : t(refused) };
     } catch (err) {
         logError(`actions/prizes.${tag}`, err, { userId, leagueId });
         return { message: tLeague("failed") };
@@ -39,7 +40,7 @@ export async function saveLeaguePrizes(leagueId: string, input: unknown): Promis
     return changePrizes("saveLeaguePrizes", leagueId, async (me) => {
         const read = PrizeInput.safeParse(input);
         // The form sends numbers only, so a wrong shape is a place that is not a whole number.
-        return read.success ? savePrizes(leagueId, me, read.data) : "places";
+        return read.success ? savePrizes(leagueId, me, read.data) : "place";
     });
 }
 

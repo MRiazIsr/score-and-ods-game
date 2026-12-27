@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { pictureUrl } from "@/app/lib/leaguePictures";
 import { TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
 import type { PrizeView } from "@/app/server/services/prizes";
 import { Candy, Cup } from "./PrizeMarks";
@@ -49,9 +51,14 @@ export function PrizeBoard({ view: { periods, winners, won, note } }: { view: Pr
                                         {bottom ? <Candy label={t("candy")} />
                                             : prize.from <= 3 && <Cup place={prize.from as 1 | 2 | 3} label={place} />}
                                     </span>
-                                    <span className="min-w-0">
+                                    <span className="min-w-0 flex-1">
                                         <span className="text-ink2" style={{ fontSize: 13, fontWeight: 700 }}>{place}</span>
                                         <span className="block font-bold">{prize.text}</span>
+                                        {prize.picture && (
+                                            <span className="relative my-2 block h-40">
+                                                <Image src={pictureUrl(prize.picture)!} alt="" fill unoptimized style={{ objectFit: "contain", objectPosition: "left" }} />
+                                            </span>
+                                        )}
                                         <span className="block text-ink2" style={{ fontSize: 13 }}>
                                             {/* each name isolated, so that one written right to left does not reorder the list */}
                                             {holders.length === 0 ? t("nobody") : t("now", { names: holders.map((name) => `\u2068${name}\u2069`).join(", ") })}
