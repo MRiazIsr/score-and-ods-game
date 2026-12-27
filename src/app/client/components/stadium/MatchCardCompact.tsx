@@ -8,7 +8,7 @@ import { LocalTime } from "@/app/client/components/stadium/LocalTime";
 import type { Match } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { Chip } from "./Chip";
-import { CardHead, FavoriteMark, PickLink, StatsLink } from "./CardParts";
+import { CardHead, FavoriteMark, PickLink, PickResult, ScoreLabel, StatsLink } from "./CardParts";
 import { FormDots } from "./FormDots";
 import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput";
 import { calculatePoints } from "@/app/server/services/ScoringService";
@@ -294,50 +294,15 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
     })();
 
     const footer = (() => {
+        if (finished) {
+            if (!match.predictedScore?.isPredicted || !hasResult) return null;
+            return (
+                <div style={{ marginTop: 12 }}>
+                    <PickResult pick={match.predictedScore} points={calculatePoints(match.predictedScore, { home: regHome, away: regAway })} />
+                </div>
+            );
+        }
         if (mode === "view") {
-            if (finished && match.predictedScore?.isPredicted) {
-                const pts = calculatePoints(
-                    { home: match.predictedScore.home, away: match.predictedScore.away },
-                    { home: regHome ?? 0, away: regAway ?? 0 },
-                );
-                const positive = pts > 0;
-                return (
-                    <div
-                        className="flex items-center justify-between"
-                        style={{
-                            marginTop: 10,
-                            padding: "8px 10px",
-                            background: positive ? "var(--brand-soft)" : "var(--loss-soft)",
-                            borderRadius: "var(--r-md)",
-                        }}
-                    >
-                        <span
-                            style={{
-                                fontSize: 12,
-                                fontWeight: 600,
-                                color: positive ? "var(--brand)" : "var(--loss-ink)",
-                            }}
-                        >
-                            {t("match.yourPick", {
-                                home: match.predictedScore.home,
-                                away: match.predictedScore.away,
-                            })}
-                        </span>
-                        <span
-                            className="font-display"
-                            style={{
-                                fontSize: 14,
-                                fontWeight: 700,
-                                color: positive ? "var(--brand)" : "var(--loss-ink)",
-                            }}
-                        >
-                            {positive
-                                ? t("match.predictionPoints", { pts })
-                                : t("match.noPts")}
-                        </span>
-                    </div>
-                );
-            }
             if (live && match.predictedScore?.isPredicted) {
                 return (
                     <div
@@ -367,8 +332,6 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
         }
 
         // mode === "predict"
-        if (finished) return null;
-
         return (
             <div
                 className="flex flex-wrap items-center justify-between"
@@ -488,6 +451,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
                         stacked={mode === "predict" || pickLink}
                     />
                     <div className="flex flex-col items-center justify-center">
+                        {hasResult && <ScoreLabel regulation={showAfterEt || showPenalties} />}
                         {center}
                         {showAfterEt && (
                             <span style={{ fontSize: 12, color: "var(--ink2)", marginTop: 2 }}>
