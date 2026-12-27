@@ -28,6 +28,7 @@ async function targetOf(params: Params["params"]): Promise<Target | NextResponse
 
 /** Points the league to the new picture, or to none, and removes the file it had. */
 async function setPicture({ id, kind, userId }: Target, key: string | null): Promise<NextResponse> {
+    if (kind === "prize") return refuse(404, "notAllowed"); // it is kept with the prizes, see services/prizes.ts
     const result = await privateLeagueRepository.setPicture(id, userId, kind, key);
     if (!result) return refuse(403, "notAllowed");
     if (result.replaced) await removePicture(result.replaced);
@@ -52,6 +53,10 @@ export async function POST(request: Request, { params }: Params) {
         const picture = await toLeaguePicture(file, target.kind);
         if (!picture) return refuse(415, "pictureType");
 
+        if (target.kind === "prize") {
+            // shortcut: a picture whose prizes are never saved stays in the storage, clean up by the names when that becomes much
+            return NextResponse.json({ key: await putPicture(picture, `${target.id}_`) });
+        }
         key = await putPicture(picture);
         const response = await setPicture(target, key);
         if (!response.ok) await removePicture(key);

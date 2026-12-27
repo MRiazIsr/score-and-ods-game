@@ -208,7 +208,7 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
                         <SaveForm save={(form) => setLeaguePublic(league.id, form.has("public"))} button={t("savePublic")} saved={t("publicSaved")}>
                             <PublicPicker ticked={league.isPublic} />
                         </SaveForm>
-                        {prizeSettings && <PrizeSettings leagueId={league.id} settings={prizeSettings} />}
+                        {prizeSettings && <PrizeSettings leagueId={league.id} settings={prizeSettings} canUpload={canUpload} />}
                         {winners.length > 0 && <PrizeWinners leagueId={league.id} winners={winners} />}
                         {league.memberCount > league.members.length && (
                             <p className="text-ink2" style={{ fontSize: 13 }}>{t("channel.newest", { shown: league.members.length, count: league.memberCount })}</p>

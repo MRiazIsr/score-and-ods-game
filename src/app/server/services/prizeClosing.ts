@@ -1,5 +1,6 @@
 import { logError } from "@/app/lib/errors";
 import { prizeRepository, type AwardData, type Period, type PeriodChange, type PrizeLeague, type PrizePart } from "../db/repositories/prizeRepository";
+import { removePicture } from "./pictureStorage";
 import { addDays, leagueDay, periodCanClose, seasonIsOver, winners } from "./leaguePrizes";
 
 // Fixing the winners of the periods that are over. The hourly fetcher runs it, after the points are awarded.
@@ -28,7 +29,7 @@ async function due(leagueId: string, league: PrizeLeague, period: Period, now: D
 
 /** Closes the first period of the league that can be closed. False when there is none. */
 async function closeNext(leagueId: string, league: PrizeLeague, now: Date): Promise<boolean> {
-    return prizeRepository.closeStep(leagueId, async (periods) => {
+    const pictures = await prizeRepository.closeStep(leagueId, async (periods) => {
         for (const period of periods) {
             const found = await due(leagueId, league, period, now);
             if (!found) continue;
@@ -42,6 +43,8 @@ async function closeNext(leagueId: string, league: PrizeLeague, now: Date): Prom
         }
         return null;
     });
+    await Promise.all((pictures ?? []).map(removePicture));
+    return pictures !== null;
 }
 
 /** Every period of every league that is over. A league that fails does not hold back the others. */

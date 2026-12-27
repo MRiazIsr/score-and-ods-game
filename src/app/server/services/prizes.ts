@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { UNSAFE } from "@/app/lib/leagueName";
+import { isPrizePicture } from "@/app/lib/leaguePictures";
 import { TOURNAMENT_CODES, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prizeRepository, type Award, type Period, type PeriodChange, type PrizeLeague, type PrizePart } from "../db/repositories/prizeRepository";
 import { addDays, leagueDay, seasonIsOver, weekOf, winners, type Prize } from "./leaguePrizes";
+import { removePicture } from "./pictureStorage";
 import { kept } from "./tableCache";
 
 // Setting the prizes up and showing them. The rules are in docs/superpowers/specs/2026-12-24-league-prizes-design.md.
@@ -13,7 +15,7 @@ export const PRIZES_MAX = 10;
 export const PLACE_MAX = 100;
 const HOLDERS_SHOWN = 5;
 
-const Row = z.object({ from: z.number().int(), to: z.number().int(), text: z.string() });
+const Row = z.object({ from: z.number().int(), to: z.number().int(), text: z.string(), picture: z.string().optional() });
 export const PrizeInput = z.object({
     kind: z.enum(["WEEK", "SEASON", "DATES"]),
     tournament: z.enum(TOURNAMENT_CODES as [TournamentCode, ...TournamentCode[]]).optional(),
@@ -21,10 +23,11 @@ export const PrizeInput = z.object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
     rows: z.array(Row).max(50),
-    bottom: z.object({ place: z.number().int(), text: z.string() }).nullable(),
+    bottom: z.object({ place: z.number().int(), text: z.string(), picture: z.string().optional() }).nullable(),
 });
 export type PrizeInput = z.infer<typeof PrizeInput>;
-export type PrizeRefusal = "places" | "text" | "empty" | "tooMany" | "dates" | "tournament" | "seasonOver";
+/** `twice`: the first place that two prizes have. */
+export type PrizeRefusal = "place" | "placeOrder" | { twice: number } | "text" | "empty" | "tooMany" | "dates" | "tournament" | "seasonOver";
 
 const clean = (text: string) => text.replace(/\s+/g, " ").replace(UNSAFE, "").trim();
 
@@ -32,10 +35,14 @@ export function readPrizes({ rows, bottom }: PrizeInput): Prize[] | PrizeRefusal
     const top = [...rows].sort((a, b) => a.from - b.from);
     if (!top.length && !bottom) return "empty";
     if (top.length > PRIZES_MAX) return "tooMany";
-    const places = top.every((r, i) => r.from >= 1 && r.to >= r.from && r.to <= PLACE_MAX && (i === 0 || r.from > top[i - 1].to));
-    if (!places || (bottom && (bottom.place < 1 || bottom.place > PLACE_MAX))) return "places";
-    const prizes: Prize[] = top.map(({ from, to, text }) => ({ from, to, text: clean(text) }));
-    if (bottom) prizes.push({ fromBottom: bottom.place, text: clean(bottom.text) });
+    const places = [...top.flatMap((r) => [r.from, r.to]), ...(bottom ? [bottom.place] : [])];
+    if (places.some((place) => place < 1 || place > PLACE_MAX)) return "place";
+    if (top.some((r) => r.to < r.from)) return "placeOrder";
+    const twice = top.find((r, i) => i > 0 && r.from <= top[i - 1].to);
+    if (twice) return { twice: twice.from };
+    const shown = ({ text, picture }: { text: string; picture?: string }) => ({ text: clean(text), ...(picture && { picture }) });
+    const prizes: Prize[] = top.map((r) => ({ from: r.from, to: r.to, ...shown(r) }));
+    if (bottom) prizes.push({ fromBottom: bottom.place, ...shown(bottom) });
     return prizes.every((p) => p.text && p.text.length <= PRIZE_TEXT_MAX) ? prizes : "text";
 }
 
@@ -112,24 +119,28 @@ async function context(leagueId: string, target: Target, now: Date): Promise<Now
 export async function savePrizes(leagueId: string, ownerId: string, input: PrizeInput, now: Date = new Date()):
     Promise<PrizeRefusal | "notOwner" | null> {
     const prizes = readPrizes(input);
-    if (typeof prizes === "string") return prizes;
+    if (!Array.isArray(prizes)) return prizes;
+    if (prizes.some((p) => p.picture && !isPrizePicture(p.picture, leagueId))) return "notOwner";
     const at = await context(leagueId, input, now);
     if (typeof at === "string") return at;
     let refused: "dates" | null = null;
-    const own = await prizeRepository.change(leagueId, ownerId, (periods) => {
+    const pictures = await prizeRepository.change(leagueId, ownerId, (periods) => {
         const change = saveChange(periods, input, prizes, at);
         if (typeof change !== "string") return change;
         refused = change;
         return {};
     });
-    return own ? refused : "notOwner";
+    await Promise.all((pictures ?? []).map(removePicture));
+    return pictures ? refused : "notOwner";
 }
 
 export async function removePrizes(leagueId: string, ownerId: string, target: Target, now: Date = new Date()):
     Promise<PrizeRefusal | "notOwner" | null> {
     const at = await context(leagueId, target, now);
     if (typeof at === "string") return at;
-    return (await prizeRepository.change(leagueId, ownerId, (periods) => removeChange(periods, target, at))) ? null : "notOwner";
+    const pictures = await prizeRepository.change(leagueId, ownerId, (periods) => removeChange(periods, target, at));
+    await Promise.all((pictures ?? []).map(removePicture));
+    return pictures ? null : "notOwner";
 }
 
 /** False when the text is too long or the league is not the owner's. */

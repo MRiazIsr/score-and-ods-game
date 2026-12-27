@@ -4,7 +4,8 @@ import { mondayOf, nhlToday } from "./nhlWeek";
 // The rules of the prizes of a league, see docs/superpowers/specs/2026-12-24-league-prizes-design.md
 // Days are "YYYY-MM-DD": the NHL's own date (US Eastern) for the NHL, UTC for football.
 
-export type Prize = { text: string } & ({ from: number; to: number } | { fromBottom: number });
+/** `picture`: its name in the storage. */
+export type Prize = { text: string; picture?: string } & ({ from: number; to: number } | { fromBottom: number });
 
 export interface Winner<T> { place: number; fromBottom: boolean; text: string; player: T }
 
