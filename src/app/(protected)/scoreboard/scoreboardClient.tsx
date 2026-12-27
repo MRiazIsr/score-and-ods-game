@@ -9,6 +9,7 @@ import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { Spinner } from "@/app/client/components/ui/Spinner";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { getScoreBoardData } from "@/app/actions/scoreboard";
+import { useFailure } from "@/app/client/lib/useFailure";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 
 interface ScoreboardClientProps {
@@ -26,6 +27,7 @@ export default function ScoreBoardClient({
     currentUserId,
 }: ScoreboardClientProps) {
     const t = useTranslations();
+    const failure = useFailure();
     const [selectedCompetitionId, setSelectedCompetitionId] = useState(defaultCompetitionId);
     const [scoreBoardData, setScoreBoardData] = useState<ScoreBoardData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -45,7 +47,7 @@ export default function ScoreBoardClient({
                 if (!cancelled) setScoreBoardData(data);
             } catch (err) {
                 console.error("Error fetching scoreboard data:", err);
-                if (!cancelled) setError(t("scoreboard.loadFailed"));
+                if (!cancelled) setError(failure(err, t("scoreboard.loadFailed")));
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -54,7 +56,7 @@ export default function ScoreBoardClient({
         return () => {
             cancelled = true;
         };
-    }, [isInitial, selectedCompetitionId, timeFilter, t]);
+    }, [isInitial, selectedCompetitionId, timeFilter, t, failure]);
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
