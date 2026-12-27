@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { saveNhlPick } from "@/app/actions/nhl";
-import { CardHead, FavoriteMark, PickLink, StatsLink } from "@/app/client/components/stadium/CardParts";
+import { CardHead, FavoriteMark, PickLink, PickResult, ScoreLabel, StatsLink } from "@/app/client/components/stadium/CardParts";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { Button } from "@/app/client/components/ui/Button";
 import { CompactScoreInput } from "@/app/client/components/ui/CompactScoreInput";
@@ -102,6 +102,7 @@ export function NhlGameCard({ game, time, mode = "predict", home: onHome = false
                 <div className="grid items-center gap-2" style={{ gridTemplateColumns: "1fr auto 1fr" }}>
                     <Team team={home} favorite={favorites.includes(home.id)} />
                     <div className="flex flex-col items-center" style={{ gap: 4 }}>
+                        {regulation && <ScoreLabel regulation={final !== null} />}
                         {open && mode === "view" ? (
                             <PickLink href={href} pick={pick} teams={teams} />
                         ) : open ? (
@@ -125,7 +126,7 @@ export function NhlGameCard({ game, time, mode = "predict", home: onHome = false
                                 {t(`nhl.final.${final.by}`, { home: final.home, away: final.away })}
                             </span>
                         )}
-                        {onHome && !final && <span className="text-center" style={{ fontSize: 12, color: "var(--ink2)" }}>{t("nhl.regulationOnly")}</span>}
+                        {onHome && !final && !regulation && <span className="text-center" style={{ fontSize: 12, color: "var(--ink2)" }}>{t("nhl.regulationOnly")}</span>}
                     </div>
                     <Team team={away} favorite={favorites.includes(away.id)} />
                 </div>
@@ -161,15 +162,10 @@ export function NhlGameCard({ game, time, mode = "predict", home: onHome = false
                                 </Button>
                             )}
                         </>
+                    ) : pick && points !== null ? (
+                        <PickResult pick={pick} points={points} />
                     ) : pick ? (
-                        <>
-                            <span style={{ fontWeight: 600 }}>{t("match.yourPick", { home: pick.home, away: pick.away })}</span>
-                            {points !== null && (
-                                <span className="font-display" style={{ fontSize: 14, fontWeight: 700, color: points > 0 ? "var(--brand)" : "var(--loss-ink)" }}>
-                                    {points > 0 ? t("match.predictionPoints", { pts: points }) : t("match.noPts")}
-                                </span>
-                            )}
-                        </>
+                        <span style={{ fontWeight: 600 }}>{t("match.yourPick", { home: pick.home, away: pick.away })}</span>
                     ) : (
                         <span>{t("match.noPick")}</span>
                     )}

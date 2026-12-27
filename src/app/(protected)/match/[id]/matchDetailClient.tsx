@@ -9,6 +9,7 @@ import type { MatchOnPage } from "@/app/server/modules/competitions/types";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import type { CrowdBucket } from "@/app/server/services/auth/CrowdService";
 import { BackLink } from "@/app/client/components/ui/BackLink";
+import { PickResult, ScoreLabel } from "@/app/client/components/stadium/CardParts";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { LeagueLogo } from "@/app/client/components/ui/PageHead";
 import { Stepper } from "@/app/client/components/stadium/Stepper";
@@ -167,6 +168,7 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
                     <TeamHero team={match.homeTeam} wdl={homeWDL} form={homeResults} hockey={hockey} favorite={favorite(match.homeTeam.id)} />
                     {(isFinished || isLive) && regHome !== null && regAway !== null ? (
                         <div>
+                            <ScoreLabel regulation={showAfterEt || showPenalties || !!final} />
                             <div
                                 className="font-display text-3xl sm:text-[40px]"
                                 style={{ fontWeight: 800, letterSpacing: -1, whiteSpace: "nowrap", color: "var(--ink)" }}
@@ -313,7 +315,11 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
                         </form>
                     )}
 
-                    {locked && match.predictedScore?.isPredicted && (
+                    {isFinished && match.predictedScore?.isPredicted && regHome !== null && regAway !== null ? (
+                        <div style={{ marginTop: 16 }}>
+                            <PickResult pick={match.predictedScore} points={calculatePoints(match.predictedScore, { home: regHome, away: regAway })} />
+                        </div>
+                    ) : locked && match.predictedScore?.isPredicted && (
                         <div
                             style={{
                                 marginTop: 16,

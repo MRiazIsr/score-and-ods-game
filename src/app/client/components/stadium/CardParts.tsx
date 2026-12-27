@@ -79,6 +79,32 @@ export function PickLink({ href, pick, teams }: { href: string; pick: { home: nu
     );
 }
 
+/** Above the score. After extra time or a shootout the main number is the regulation one, and the final score is below it. */
+export function ScoreLabel({ regulation }: { regulation: boolean }) {
+    const t = useTranslations("match");
+    return <span className="block text-center" style={{ fontSize: 12, lineHeight: 1.3, color: "var(--ink2)" }}>{t(regulation ? "regulationScore" : "score")}</span>;
+}
+
+/** Of a finished match: the pick and what it earned, green with points and red without. */
+export function PickResult({ pick, points }: { pick: { home: number; away: number }; points: number }) {
+    const t = useTranslations("match");
+    const won = points > 0;
+    return (
+        <div
+            className="flex w-full items-center justify-between gap-3"
+            style={{
+                padding: "8px 10px",
+                background: won ? "var(--win-soft)" : "var(--loss-soft)",
+                color: won ? "var(--win-ink)" : "var(--loss-ink)",
+                borderRadius: "var(--r-md)",
+            }}
+        >
+            <span style={{ fontSize: 13, fontWeight: 600 }}>{t("yourPick", { home: pick.home, away: pick.away })}</span>
+            <span className="font-display" style={{ fontSize: 14, fontWeight: 700 }}>{won ? t("predictionPoints", { pts: points }) : t("noPts")}</span>
+        </div>
+    );
+}
+
 /** Next to the name of a favourite team. */
 export function FavoriteMark() {
     const t = useTranslations("feed");

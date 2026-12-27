@@ -541,6 +541,8 @@
         "h2h": "Head-to-head (this season)",
         "noH2H": "No previous meetings in the current season.",
         "footer": "{competition} · Season {season}",
+        "score": "Match score",
+        "regulationScore": "Regular time",
         "yourPick": "Your pick: {home}–{away}",
         "noPts": "No pts",
         "liveResultPending": "Live · result pending",
