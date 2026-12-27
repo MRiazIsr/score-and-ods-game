@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { type ChannelGameMode, type ChannelLeague, type Prisma, PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 import type { BotApi, SendResult } from "@/app/server/telegram/botApi";
@@ -16,7 +17,7 @@ describe.skipIf(!url)("channelPosting", async () => {
     Object.assign(process.env, {
         TELEGRAM_BOT_TOKEN: "1:x", TELEGRAM_BOT_USERNAME: "my_bot", TELEGRAM_APP_NAME: "play", TELEGRAM_WEBHOOK_SECRET: "s",
     });
-    const db = new PrismaClient({ datasourceUrl: url });
+    const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { runDuePosts, postNow, plannedPosts } = await import("./channelPosting");
     const { channelLeagueRepository: leagues } = await import("../db/repositories/channelLeagueRepository");
     const { channelPostRepository } = await import("../db/repositories/channelPostRepository");

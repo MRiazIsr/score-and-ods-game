@@ -93,7 +93,7 @@ export function NhlGameCard({ game, time, mode = "predict", home: onHome = false
     return (
         <article ref={articleRef} aria-label={teams} className="card overflow-hidden" style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.04), 0 6px 18px rgba(15,25,15,0.05)" }}>
             {onHome ? (
-                <CardHead href={href} emblem={TOURNAMENTS.NHL.emblem} label={TOURNAMENTS.NHL.name} teams={teams} right={chip ?? <span className="flex-shrink-0" style={{ fontWeight: 500 }}>{time}</span>} />
+                <CardHead href={href} emblem={TOURNAMENTS.NHL.emblem} label={TOURNAMENTS.NHL.name} teams={teams} right={chip ?? <span className="shrink-0" style={{ fontWeight: 500 }}>{time}</span>} />
             ) : (
                 <CardHead href={href} label={time} teams={teams} right={chip} />
             )}

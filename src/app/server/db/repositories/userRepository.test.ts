@@ -61,7 +61,10 @@ test("a username is stored only while the player has not chosen one", async () =
 
 test("two players submit one username at once: the second hears that it is taken", async () => {
     updateMany.mockImplementationOnce(async () => {
-        throw Object.assign(new Error("Unique constraint failed"), { code: "P2002", meta: { target: ["username"] } });
+        throw Object.assign(new Error("Unique constraint failed"), {
+            code: "P2002",
+            meta: { driverAdapterError: { cause: { table: "users", constraint: { index: "users_username_key" } } } },
+        });
     });
     expect(await userRepository.chooseUsername("u1", "mark")).toBe("taken");
 });

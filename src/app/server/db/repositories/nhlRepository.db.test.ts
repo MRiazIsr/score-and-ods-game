@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import type { NhlGameRow } from "@/app/server/modules/nhl/types";
 
@@ -9,7 +10,7 @@ if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATAB
 describe.skipIf(!url)("nhlRepository", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
-    const db = new PrismaClient({ datasourceUrl: url });
+    const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { nhlRepository: nhl } = await import("./nhlRepository");
     const { userRepository } = await import("./userRepository");
     const { RULES_VERSION } = await import("@/app/server/services/ScoringService");

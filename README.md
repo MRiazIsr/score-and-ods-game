@@ -9,7 +9,7 @@ Scoring rule (`src/app/server/services/ScoringService.ts`): 3 points for an exac
 - **Framework**: Next.js 15 (App Router, `output: "standalone"`), React 19, TypeScript
 - **Styling**: TailwindCSS 3
 - **i18n**: next-intl (`messages/en.json`, `messages/ru.json`)
-- **Database**: PostgreSQL 16 via Prisma 5
+- **Database**: PostgreSQL 16 via Prisma 7
 - **Auth**: iron-session cookie sessions; password (argon2id), Google OAuth
 - **Data sources**: [football-data.org](https://www.football-data.org/) v4 API; the NHL's own web API (`api-web.nhle.com`, no key, undocumented)
 - **Runtime/tooling**: bun (install + build), Node 24 (production runtime)
@@ -23,7 +23,8 @@ Prerequisites: bun, Docker + Docker Compose, Node 24.
 bun install
 cp .env.example .env      # then fill in the values
 docker compose up -d      # Postgres 16 on host port 5435
-bunx prisma migrate dev   # apply migrations + generate the client
+bunx prisma migrate dev   # apply migrations
+bunx prisma generate      # generate the client, also after every schema change
 bun run dev               # http://localhost:3000
 ```
 

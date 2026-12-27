@@ -21,7 +21,7 @@ interface PageHeadProps {
 /** The logo is drawn for a light background, so it stands on a white plate in both themes. */
 export function LeagueLogo({ emblem, className }: { emblem: string; className: string }) {
     return (
-        <span className={`flex flex-shrink-0 items-center justify-center p-1 ${className}`} style={{ background: "#FFFFFF", borderRadius: "var(--r-lg)" }}>
+        <span className={`flex shrink-0 items-center justify-center p-1 ${className}`} style={{ background: "#FFFFFF", borderRadius: "var(--r-lg)" }}>
             <Image src={emblem} alt="" loading="eager" width={96} height={96} className="h-full w-full object-contain" />
         </span>
     );
@@ -41,7 +41,7 @@ export function PageHead({ eyebrow, title, text, league, children }: PageHeadPro
             {text && <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 4, maxWidth: 640 }}>{text}</p>}
         </div>
     );
-    const controls = children && <div className="flex flex-shrink-0 flex-wrap items-center gap-3">{children}</div>;
+    const controls = children && <div className="flex shrink-0 flex-wrap items-center gap-3">{children}</div>;
 
     if (!league) {
         return (

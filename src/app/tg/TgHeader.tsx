@@ -31,7 +31,7 @@ export function TgHeader({ title, avatar, banner, headingRef, subscribe }: TgHea
                 {title}
             </h1>
             {subscribe && (
-                <Button variant="outline" size="sm" className="flex-shrink-0 bg-[var(--card)]" onClick={subscribe}>
+                <Button variant="outline" size="sm" className="shrink-0 bg-[var(--card)]" onClick={subscribe}>
                     {t("subscribe")}
                 </Button>
             )}

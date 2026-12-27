@@ -74,8 +74,8 @@ export const channelPostRepository = {
             const last = (await tx.channelPost.aggregate({ where: post, _max: { part: true } }))._max.part;
             if (last !== null && !more) return "already";
             // In one statement: a tick can appear or vanish after the games were read, and another day can take a game.
-            // AT TIME ZONE: a date in raw SQL would be written in the zone of the session.
-            const rows = games.map((g) => Prisma.sql`(${leagueId}::uuid, ${g.id}, ${day}::date, ${g.startsAt}::timestamptz AT TIME ZONE 'UTC')`);
+            // As text with its zone: the driver sends a date in raw SQL without one, and the zone of the session would apply.
+            const rows = games.map((g) => Prisma.sql`(${leagueId}::uuid, ${g.id}, ${day}::date, ${g.startsAt.toISOString()}::timestamptz AT TIME ZONE 'UTC')`);
             const taken = await tx.$queryRaw<{ gameId: number }[]>`
                 INSERT INTO channel_league_games AS g (league_id, game_id, day, posted_start)
                 VALUES ${Prisma.join(rows)}

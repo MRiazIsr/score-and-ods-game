@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
                         aria-pressed={active}
                         disabled={disabled}
                         onClick={() => onChange(id)}
-                        className="focus-inset flex-shrink-0 whitespace-nowrap px-2.5 py-[7px] sm:px-3.5"
+                        className="focus-inset shrink-0 whitespace-nowrap px-2.5 py-[7px] sm:px-3.5"
                         style={{
                             fontSize: 13,
                             fontWeight: 600,

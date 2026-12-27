@@ -17,9 +17,13 @@ interface PrismaLikeError {
 const isPrismaError = (e: unknown): e is PrismaLikeError =>
     !!e && typeof e === "object" && "code" in e && typeof (e as PrismaLikeError).code === "string";
 
-/** A unique index on `field` refused the row: somebody else was faster. */
-export const isUniqueViolation = (e: unknown, field: string): boolean =>
-    isPrismaError(e) && e.code === "P2002" && !!(e.meta?.target as string[] | undefined)?.includes(field);
+/** A unique index on the column `field` refused the row: somebody else was faster. */
+export const isUniqueViolation = (e: unknown, field: string): boolean => {
+    if (!isPrismaError(e) || e.code !== "P2002") return false;
+    // With a driver adapter Prisma names the index, not the columns; its migrations name it <table>_<column>_key.
+    const { cause } = (e.meta?.driverAdapterError ?? {}) as { cause?: { table?: string; constraint?: { index?: string } } };
+    return cause?.constraint?.index === `${cause?.table}_${field}_key`;
+};
 
 /**
  * Log an error with a named context tag + structured metadata.

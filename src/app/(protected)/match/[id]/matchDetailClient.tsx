@@ -458,7 +458,7 @@ function FormTile({ team, form, hockey }: { team: MatchOnPage["homeTeam"]; form:
                             }}
                         >
                             <span style={{ color: "var(--ink2)" }}>{t(f.isHome ? "homeOpponent" : "awayOpponent", { opponent: f.opponent })}</span>
-                            <span className="flex flex-shrink-0 items-center" style={{ gap: 8 }}>
+                            <span className="flex shrink-0 items-center" style={{ gap: 8 }}>
                                 {hockey && (f.decidedBy === "OT" || f.decidedBy === "SO") && <span style={{ fontSize: 12, color: "var(--ink2)" }}>{tNhl(f.decidedBy)}</span>}
                                 <span className="font-display" style={{ fontWeight: 700 }}>
                                     {f.scored}–{f.conceded}

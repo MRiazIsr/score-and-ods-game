@@ -12,7 +12,7 @@ export function SectionHead({ title, chip }: SectionHeadProps) {
             >
                 {title}
             </h2>
-            {chip && <div className="flex-shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}>{chip}</div>}
+            {chip && <div className="shrink-0" style={{ fontSize: 12, color: "var(--ink2)" }}>{chip}</div>}
         </div>
     );
 }

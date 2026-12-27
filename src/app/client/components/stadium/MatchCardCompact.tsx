@@ -116,7 +116,7 @@ function TeamRow({
     );
 
     const textNode = (
-        <div className={`min-w-0 ${stacked ? "max-sm:w-full max-sm:!text-center" : ""}`} style={{ textAlign: isRight ? "right" : "left" }}>
+        <div className={`min-w-0 ${stacked ? "max-sm:w-full max-sm:text-center!" : ""}`} style={{ textAlign: isRight ? "right" : "left" }}>
             <div
                 className="font-display"
                 style={{
@@ -140,7 +140,7 @@ function TeamRow({
     return (
         <div
             className={`flex items-center min-w-0 ${isRight ? "justify-end" : "justify-start"} ${
-                stacked ? `max-sm:justify-start ${isRight ? "max-sm:flex-col-reverse max-sm:!justify-end" : "max-sm:flex-col"}` : ""
+                stacked ? `max-sm:justify-start ${isRight ? "max-sm:flex-col-reverse max-sm:justify-end!" : "max-sm:flex-col"}` : ""
             }`}
             style={{ gap: 10 }}
         >
@@ -237,7 +237,7 @@ export function MatchCardCompact({ match, homeForm, awayForm, mode = "view", onS
         if (live) return <Chip tone="live">{t("match.live")}</Chip>;
         if (finished) return <Chip tone="final">{t("match.final")}</Chip>;
         return (
-            <span className="flex-shrink-0" style={{ fontWeight: 500, fontSize: 12, color: "var(--ink2)" }}>
+            <span className="shrink-0" style={{ fontWeight: 500, fontSize: 12, color: "var(--ink2)" }}>
                 <LocalTime format={(tz) => formatKickoff(match.utcDate, tz)} />
             </span>
         );

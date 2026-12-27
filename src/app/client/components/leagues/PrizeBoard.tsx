@@ -45,7 +45,7 @@ export function PrizeBoard({ view: { periods, winners, won, note } }: { view: Pr
                             return (
                                 <li key={place} className="flex gap-3" style={{ fontSize: 15, lineHeight: 1.45, overflowWrap: "anywhere" }}>
                                     {/* The marks the winners will get: a cup only for places 1 to 3. */}
-                                    <span aria-hidden={!bottom} className="flex w-6 flex-shrink-0 justify-center pt-0.5">
+                                    <span aria-hidden={!bottom} className="flex w-6 shrink-0 justify-center pt-0.5">
                                         {bottom ? <Candy label={t("candy")} />
                                             : prize.from <= 3 && <Cup place={prize.from as 1 | 2 | 3} label={place} />}
                                     </span>
@@ -70,7 +70,7 @@ export function PrizeBoard({ view: { periods, winners, won, note } }: { view: Pr
                     <ul className="mt-2 grid gap-2">
                         {group.list.map((w) => (
                             <li key={`${w.place} ${w.fromBottom}`} className={`flex gap-3 ${w.mine ? "font-bold text-brand" : ""}`} style={{ fontSize: 15, lineHeight: 1.45, overflowWrap: "anywhere" }}>
-                                <span className="flex w-6 flex-shrink-0 justify-center pt-0.5">
+                                <span className="flex w-6 shrink-0 justify-center pt-0.5">
                                     {mark(w.place, w.fromBottom, t("place", { from: w.place })) || <span className="text-ink2 font-display" style={{ fontSize: 14 }}>{w.place}</span>}
                                 </span>
                                 <span className="min-w-0"><bdi>{w.name}</bdi> <span className="text-ink2 font-normal">— {w.prize}</span></span>

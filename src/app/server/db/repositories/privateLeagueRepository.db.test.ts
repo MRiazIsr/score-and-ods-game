@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -8,7 +9,7 @@ if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATAB
 describe.skipIf(!url)("privateLeagueRepository", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
-    const db = new PrismaClient({ datasourceUrl: url });
+    const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { privateLeagueRepository: leagues, MAX_LEAGUES_PER_PLAYER, MAX_MEMBERS, STRIKES } = await import("./privateLeagueRepository");
     const { CompetitionsService } = await import("@/app/server/services/auth/CompetitionsService");
 

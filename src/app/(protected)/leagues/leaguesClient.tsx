@@ -111,7 +111,7 @@ export default function LeaguesClient({ leagues, friendLeagues, publicLeagues }:
                                 type="button"
                                 onClick={() => setTab(tabKey)}
                                 aria-pressed={isActive}
-                                className="focus-inset flex-shrink-0 whitespace-nowrap"
+                                className="focus-inset shrink-0 whitespace-nowrap"
                                 style={{
                                     padding: "10px 14px",
                                     fontSize: 13,
@@ -340,7 +340,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         {league.name}
                     </h2>
                 </div>
-                <ButtonLink href={league.href} variant="brand" size="sm" className="flex-shrink-0">
+                <ButtonLink href={league.href} variant="brand" size="sm" className="shrink-0">
                     {t("action.openArrow")}
                 </ButtonLink>
             </div>

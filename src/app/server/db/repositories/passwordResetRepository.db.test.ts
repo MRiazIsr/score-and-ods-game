@@ -4,6 +4,7 @@
  * Without TEST_DATABASE_URL it is skipped, as in the Docker build.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { PrismaPg } from "@prisma/adapter-pg";
 import type { PrismaClient } from "@prisma/client";
 import type { passwordResetRepository as Repository } from "./passwordResetRepository";
 
@@ -17,7 +18,7 @@ describe.skipIf(!url)("password reset tokens", () => {
 
     beforeAll(async () => {
         const { PrismaClient } = await import("@prisma/client");
-        db = new PrismaClient({ datasourceUrl: url });
+        db = new PrismaClient({ adapter: new PrismaPg(url!) });
         tokens = (await import("./passwordResetRepository")).passwordResetRepository;
     });
     afterAll(async () => {

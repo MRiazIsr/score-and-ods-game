@@ -40,7 +40,7 @@ export function CompetitionDropdown({
 
     return (
         <div
-            className="relative flex-shrink-0"
+            className="relative shrink-0"
             ref={dropdownRef}
             onKeyDown={(e) => {
                 if (e.key === "Escape" && isOpen) close();

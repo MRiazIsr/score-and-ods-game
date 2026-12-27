@@ -94,7 +94,10 @@ test("sign-up stores a generated username that the player still has to replace",
 
 test("two sign-ups with one email at once: the second hears that it is taken", async () => {
     create.mockImplementationOnce(async () => {
-        throw Object.assign(new Error("Unique constraint failed"), { code: "P2002", meta: { target: ["email"] } });
+        throw Object.assign(new Error("Unique constraint failed"), {
+            code: "P2002",
+            meta: { driverAdapterError: { cause: { table: "users", constraint: { index: "users_email_key" } } } },
+        });
     });
     await expect(service.createUser({ email: "mark@x.com", password: right })).rejects.toThrow(
         "User with this email already exists",
