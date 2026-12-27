@@ -13,9 +13,11 @@ test("makes a WebP of the right size out of JPG, PNG and WebP", async () => {
     }
 });
 
-test("an advertisement is made smaller, not cut", async () => {
+test("an advertisement and a prize are made smaller, not cut", async () => {
     const promo = await sharp((await toLeaguePicture(await solid(2400, 1200).png().toBuffer(), "promo"))!).metadata();
     expect([promo.width, promo.height]).toEqual([800, 400]);
+    const prize = await sharp((await toLeaguePicture(await solid(2400, 1200).png().toBuffer(), "prize"))!).metadata();
+    expect([prize.width, prize.height]).toEqual([800, 400]);
 });
 
 test("a phone photo is turned the right way and loses its hidden data", async () => {

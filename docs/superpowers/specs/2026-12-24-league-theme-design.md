@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** Approved by the owner on 2026-12-24 from a sketch, with one addition: the league has to be recognised by its logo, not only by words.
+**Changed by the owner on 2026-12-27:** all leagues share one design, the neutral one. Only our logo in the header changes, by the sport of the page (`data-sport`); a page with several sports or none keeps the red one.
 
 **Intent.** The player sees at once which league a page belongs to.
 

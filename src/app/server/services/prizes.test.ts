@@ -22,8 +22,11 @@ describe("readPrizes", () => {
     });
 
     test("places 1 to 100, none twice", () => {
-        for (const rows of [[row(0)], [row(101)], [row(3, 2)], [row(1, 3), row(3)]]) expect(read({ rows })).toBe("places");
-        expect(read({ rows: [], bottom: { place: 0, text: "x" } })).toBe("places");
+        for (const rows of [[row(0)], [row(101)], [row(1, 101)]]) expect(read({ rows })).toBe("place");
+        expect(read({ rows: [], bottom: { place: 0, text: "x" } })).toBe("place");
+        expect(read({ rows: [row(3, 2)] })).toBe("placeOrder");
+        expect(read({ rows: [row(3), row(1, 3)] })).toEqual({ twice: 3 });
+        expect(read({ rows: [row(2), row(1, 5)] })).toEqual({ twice: 2 });
         expect(read({ rows: [row(1, 100)] })).toEqual([{ from: 1, to: 100, text: "x" }]);
     });
 
@@ -33,6 +36,11 @@ describe("readPrizes", () => {
         expect(read({ rows: Array.from({ length: 11 }, (_, i) => row(i + 1)) })).toBe("tooMany");
         expect(read({ rows: [], bottom: null })).toBe("empty");
         expect(read({ rows: [], bottom: { place: 2, text: "candy" } })).toEqual([{ fromBottom: 2, text: "candy" }]);
+    });
+
+    test("a prize keeps its picture, and has no field without one", () => {
+        const prizes = read({ rows: [{ ...row(1), picture: "a.webp" }, row(2)], bottom: { place: 1, text: "candy", picture: "b.webp" } });
+        expect(prizes).toStrictEqual([{ from: 1, to: 1, text: "x", picture: "a.webp" }, { from: 2, to: 2, text: "x" }, { fromBottom: 1, text: "candy", picture: "b.webp" }]);
     });
 
     test("the input is checked for its shape", () => {

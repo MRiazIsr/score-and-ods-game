@@ -2,7 +2,7 @@
 
 import { Competition, Match, MatchdayTab, tabKey } from "@/app/server/modules/competitions/types";
 import { useState, useEffect, useCallback, useTransition, useRef, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { unstable_isUnrecognizedActionError, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { getCompetitionMatches } from "@/app/actions/matches";
 import { Spinner } from "@/app/client/components/ui/Spinner";
@@ -57,8 +57,9 @@ export default function MatchesClient({ competition, matchTabs }: Props) {
                     if (requestId !== requestIdRef.current) return;
                     setMatches(data?.matches ?? []);
                     setFormByTeam(data?.formByTeam ?? {});
-                } catch {
+                } catch (err) {
                     if (requestId !== requestIdRef.current) return;
+                    if (unstable_isUnrecognizedActionError(err)) throw err; // an old page: the tab cannot load again, error.tsx says so
                     // The fixture list must never outlive the tab it belongs to:
                     // drop it so the empty state renders under the new highlight
                     // instead of the previous matchday's editable cards. Clicking

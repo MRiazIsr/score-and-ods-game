@@ -61,6 +61,7 @@ Everything else is a proposal of the builder, to be approved together with this 
    The week and own dates count all tournaments of the league together. A season belongs to one tournament, because the seasons of football and the NHL end at different times:
    in a league with several tournaments the owner chooses which one, and each can have its own season prizes.
 4. A prize is a place, or a range of places, and a text of up to 80 characters. Up to 10 prizes for a period, places 1 to 100, no place twice.
+   It can have a picture (since 2026-12-27), which the players see with the running prizes. The winners' lists have the text only.
 5. **From the bottom:** one more prize, for a place counted from the end of the table: 1 is the last one, 2 the one before.
 6. "How to get the prize" is one text for the league, up to 200 characters. Winners see it.
 7. Own dates begin today or later and last up to a year. So nobody picks winners of a period that is already known.
@@ -189,7 +190,7 @@ Step 2 has to be out before the first week with prizes ends; otherwise that week
 
 ## Not included
 
-Winners in the channel's posts, a mark "handed over" visible to players, pictures of prizes, repeating own dates or months, several contests with own dates at once,
+Winners in the channel's posts, a mark "handed over" visible to players, repeating own dates or months, several contests with own dates at once,
 cups for periods before this feature.
 
 ## Verification

@@ -7,6 +7,7 @@ import type { ChannelSettingsState } from "@/app/actions/channelLeagues";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
+import { useFailure } from "@/app/client/lib/useFailure";
 import { useHydrated } from "@/app/client/lib/useHydrated";
 import { withOffset, zoneName } from "@/app/client/lib/zoneName";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
@@ -46,10 +47,11 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
     const t = useTranslations("channels");
     const locale = useLocale();
     const hydrated = useHydrated();
+    const failure = useFailure();
     const [state, submit, pending] = useActionState<ChannelSettingsState, FormData>(
         (last, form) => action(last, form).catch((err) => {
             unstable_rethrow(err); // the redirect to a new league
-            return { message: t("errors.failed") };
+            return { message: failure(err, t("errors.failed")) };
         }),
         {},
     );

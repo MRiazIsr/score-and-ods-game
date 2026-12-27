@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ComponentProps } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Trash2 } from "lucide-react";
 import { isFocusLost } from "@/app/client/lib/focus";
 import { Button, buttonClass } from "@/app/client/components/ui/Button";
-import { PICTURE_MAX_BYTES, PICTURE_TYPES, type PictureKind } from "@/app/lib/leaguePictures";
+import { PICTURE_MAX_BYTES, PICTURE_TYPES, pictureUrl, type PictureKind } from "@/app/lib/leaguePictures";
 import { LeagueBand } from "./LeagueBand";
 
 type Result = { kind: PictureKind; ok: boolean; text: string } | null;
 
-/** One picture of the league, saved as soon as it is chosen. `input` goes into a label with the class "file-button". */
-function usePicture(leagueId: string, kind: PictureKind, has: boolean, [result, setResult]: [Result, (result: Result) => void]) {
+/**
+ * One picture of the league, saved as soon as it is chosen. `input` goes into a label with the class "file-button".
+ * `taken`: for a picture that is only uploaded here and saved with something else.
+ */
+function usePicture(leagueId: string, kind: PictureKind, has: boolean, [result, setResult]: [Result, (result: Result) => void], taken?: (key?: string) => void) {
     const t = useTranslations("privateLeague");
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -26,9 +30,11 @@ function usePicture(leagueId: string, kind: PictureKind, has: boolean, [result, 
         start(async () => {
             try {
                 const res = await fetch(`/api/league/${leagueId}/picture/${kind}`, { method: file ? "POST" : "DELETE", body: file });
-                const { error } = (await res.json()) as { error?: string };
-                setResult(res.ok ? { kind, ok: true, text: t(file ? "pictureSaved" : "pictureRemoved") } : { kind, ok: false, text: error ?? t("errors.failed") });
-                if (res.ok) router.refresh();
+                const { error, key } = (await res.json()) as { error?: string; key?: string };
+                if (!res.ok) return setResult({ kind, ok: false, text: error ?? t("errors.failed") });
+                setResult({ kind, ok: true, text: t(taken ? "pictureUploaded" : file ? "pictureSaved" : "pictureRemoved") });
+                if (taken) taken(key);
+                else router.refresh();
             } catch {
                 setResult({ kind, ok: false, text: t("errors.failed") });
             }
@@ -57,7 +63,12 @@ function usePicture(leagueId: string, kind: PictureKind, has: boolean, [result, 
             }}
         />
     );
-    return { input, pending, remove: () => send(null), removeLabel: `${t("pictureRemove")}: ${t(kind)}` };
+    const remove = () => {
+        if (!taken) return send(null);
+        taken();
+        setResult({ kind, ok: true, text: t("pictureRemoved") });
+    };
+    return { input, pending, remove, removeLabel: `${t("pictureRemove")}: ${t(kind)}` };
 }
 
 function PictureStatus({ result, className }: { result: Result; className?: string }) {
@@ -86,6 +97,44 @@ export function PictureRow({ leagueId, kind, has }: { leagueId: string; kind: Pi
             </div>
             <PictureStatus result={state[0]} />
         </div>
+    );
+}
+
+/** The picture of one prize, changed on itself. The players see it when the prizes are saved. */
+export function PrizePicture({ leagueId, picture, onChange }: { leagueId: string; picture?: string; onChange: (key?: string) => void }) {
+    const t = useTranslations("privateLeague");
+    const state = useState<Result>(null);
+    const { input, pending, remove, removeLabel } = usePicture(leagueId, "prize", !!picture, state, onChange);
+    return (
+        <>
+            <div style={{ marginBottom: 14 }}>{/* as below an Input */}
+                <span aria-hidden className="block uppercase text-ink2" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5, marginBottom: 6 }}>{t("prize")}</span>
+                <div className="relative w-fit">
+                    <label
+                        className={`file-button flex h-[50px] w-[50px] items-center justify-center overflow-hidden rounded-[var(--r-md)] ${pending ? "animate-pulse" : ""}`}
+                        style={{ border: "1.5px solid var(--field-line)" }}
+                        aria-disabled={pending}
+                        aria-busy={pending}
+                    >
+                        {picture ? <Image src={pictureUrl(picture)!} alt="" fill unoptimized style={{ objectFit: "cover" }} /> : <ImagePlus aria-hidden className="h-5 w-5" />}
+                        {input}
+                    </label>
+                    {picture && !pending && (
+                        <button
+                            type="button"
+                            aria-label={removeLabel}
+                            title={t("pictureRemove")}
+                            onClick={remove}
+                            className="tap-free on-picture absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full after:absolute after:-inset-2"
+                        >
+                            <Trash2 aria-hidden className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                </div>
+            </div>
+            {/* Success is seen on the picture itself. */}
+            <PictureStatus result={state[0]} className={state[0]?.ok ? "sr-only" : "order-last w-full"} />
+        </>
     );
 }
 

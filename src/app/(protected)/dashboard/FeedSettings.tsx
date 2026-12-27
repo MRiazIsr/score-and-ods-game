@@ -26,7 +26,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 /** What the home page shows: a switch for each tournament, and the favourite teams. */
 export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTeam[] }) {
     const t = useTranslations("feed");
-    const { prefs, change, failed } = useFeedPrefs(saved);
+    const { prefs, change, error } = useFeedPrefs(saved);
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     // Favourites come first, in the order of the moment the list was opened: a tap must not move the teams.
@@ -72,7 +72,7 @@ export function FeedSettings({ saved, teams }: { saved: FeedPrefs; teams: FeedTe
                     <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 ${open ? "rotate-180" : ""}`} />
                 </button>
             </div>
-            <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: failed ? 8 : 0 }}>{failed && t("failed")}</p>
+            <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: error ? 8 : 0 }}>{error}</p>
 
             {open && (
                 <div id="feed-teams" className="card" style={{ marginTop: 10, padding: 14 }}>

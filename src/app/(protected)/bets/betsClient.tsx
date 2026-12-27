@@ -10,6 +10,7 @@ import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropd
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { Spinner } from "@/app/client/components/ui/Spinner";
+import { useFailure } from "@/app/client/lib/useFailure";
 import { stageLabel } from "@/app/client/lib/stageLabel";
 import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { ROUND_BUDGET, SEASON_BUDGET } from "@/app/server/services/betBank";
@@ -55,17 +56,22 @@ export default function BetsClient({ defaultTournament, initialData, currentUser
     const [code, setCode] = useState(defaultTournament);
     const [loaded, setLoaded] = useState<Loaded | null>(initialData && { football: initialData });
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string>();
+    const failure = useFailure();
     const [tab, setTab] = useState<BetsTab>("matches");
     // Only the latest request may write: a slow answer for another tournament is dropped.
     const requestRef = useRef(0);
 
     const load = useCallback(async (asked: TournamentCode) => {
         const request = ++requestRef.current;
-        const fresh = await fetchBets(asked).catch(() => null);
+        const fresh = await fetchBets(asked).catch((err) => {
+            setError(failure(err, t("loadFailed")));
+            return null;
+        });
         if (request !== requestRef.current) return;
         setLoaded((shown) => fresh ?? shown); // a failed refresh keeps what is on screen
         setLoading(false);
-    }, []);
+    }, [failure, t]);
 
     // Also on arrival, silently: odds change and matches start.
     useEffect(() => {
@@ -104,7 +110,7 @@ export default function BetsClient({ defaultTournament, initialData, currentUser
             ) : loaded && "nhl" in loaded ? (
                 <NhlBets data={loaded.nhl} currentUserId={currentUserId} control={{ tab, onTab: setTab, onRefresh: () => load(code) }} />
             ) : !data || !numbers ? (
-                <EmptyState text={t("loadFailed")} />
+                <EmptyState text={error ?? t("loadFailed")} />
             ) : (
                 <BetsBoard<BetPick>
                     key={code} // another tournament starts with an empty slip

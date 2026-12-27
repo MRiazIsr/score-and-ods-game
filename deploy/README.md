@@ -65,6 +65,8 @@ A second rollback goes forward again. After a failed deploy the free place holds
 - Add tables and columns in the same release as the code that uses them. A new column needs a default or must allow `NULL`.
 - Delete or rename them one release after the last code that uses them.
 
+**Open pages** keep working after a deploy, because every build uses the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (GitHub secret, 32 random bytes in base64). A new key breaks the buttons of the pages that are open at that moment, until they are reloaded. The same happens to a button whose server action was moved or renamed.
+
 **A changed `.env`** reaches the app with `./release.sh`, as a release of the same version.
 
 ## Pictures of private leagues (once)

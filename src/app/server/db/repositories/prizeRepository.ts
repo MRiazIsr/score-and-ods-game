@@ -40,6 +40,8 @@ export interface AwardData {
 }
 export type Award = AwardData & { id: string; handedAt: Date | null; createdAt: Date };
 
+export const prizePictures = (periods: Period[]) => periods.flatMap((p) => p.prizes.flatMap((prize) => prize.picture ?? []));
+
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
 const columns = (data: Partial<PeriodData>) => ({
@@ -115,6 +117,15 @@ const standing = Prisma.sql`
     COUNT(*) FILTER (WHERE s.points_rule = 'outcome')::int AS outcome`;
 const bestFirst = Prisma.sql`points DESC, exact DESC, difference DESC, outcome DESC, p.joined_at, p.user_id`;
 
+/** Returns the names of the pictures no prize of the league has any more. */
+async function apply(tx: Prisma.TransactionClient, leagueId: string, before: Period[], { create = [], update = [], remove = [] }: PeriodChange): Promise<string[]> {
+    for (const data of create) await tx.prizePeriod.create({ data: { ...(columns(data) as Prisma.PrizePeriodUncheckedCreateInput), leagueId } });
+    for (const { id, data } of update) await tx.prizePeriod.update({ where: { id, leagueId }, data: columns(data) });
+    if (remove.length) await tx.prizePeriod.deleteMany({ where: { id: { in: remove }, leagueId } });
+    const kept = prizePictures(await prizeRepository.periods(leagueId, tx));
+    return prizePictures(before).filter((key) => !kept.includes(key));
+}
+
 export const prizeRepository = {
     async league(leagueId: string): Promise<PrizeLeague | null> {
         const found = await prisma.privateLeague.findUnique({
@@ -144,18 +155,15 @@ export const prizeRepository = {
 
     /**
      * Changes the periods of a league of this owner. The league is locked, so two changes, or a change and a closing, cannot mix.
-     * False when the league is not the owner's.
+     * Returns the names of the pictures no prize has any more, or null when the league is not the owner's.
      */
-    async change(leagueId: string, ownerId: string, decide: (periods: Period[]) => PeriodChange): Promise<boolean> {
+    async change(leagueId: string, ownerId: string, decide: (periods: Period[]) => PeriodChange): Promise<string[] | null> {
         return prisma.$transaction(async (tx) => {
             const own = await tx.$queryRaw<unknown[]>`
                 SELECT 1 FROM "private_leagues" WHERE "id" = ${leagueId}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
-            if (!own.length) return false;
-            const { create = [], update = [], remove = [] } = decide(await this.periods(leagueId, tx));
-            for (const data of create) await tx.prizePeriod.create({ data: { ...(columns(data) as Prisma.PrizePeriodUncheckedCreateInput), leagueId } });
-            for (const { id, data } of update) await tx.prizePeriod.update({ where: { id, leagueId }, data: columns(data) });
-            if (remove.length) await tx.prizePeriod.deleteMany({ where: { id: { in: remove }, leagueId } });
-            return true;
+            if (!own.length) return null;
+            const periods = await this.periods(leagueId, tx);
+            return apply(tx, leagueId, periods, decide(periods));
         });
     },
 
@@ -208,18 +216,16 @@ export const prizeRepository = {
 
     /**
      * Closes one period: its winners are stored and its row moves on, in one transaction with the league locked,
-     * so a second run finds it closed. False when `decide` finds nothing to close.
+     * so a second run finds it closed. Returns the names of the pictures no prize has any more, or null when `decide` finds nothing to close.
      */
-    async closeStep(leagueId: string, decide: (periods: Period[]) => Promise<{ awards: AwardData[]; change: PeriodChange } | null>): Promise<boolean> {
+    async closeStep(leagueId: string, decide: (periods: Period[]) => Promise<{ awards: AwardData[]; change: PeriodChange } | null>): Promise<string[] | null> {
         return prisma.$transaction(async (tx) => {
             await tx.$queryRaw`SELECT 1 FROM "private_leagues" WHERE "id" = ${leagueId}::uuid FOR UPDATE`;
-            const step = await decide(await this.periods(leagueId, tx));
-            if (!step) return false;
+            const periods = await this.periods(leagueId, tx);
+            const step = await decide(periods);
+            if (!step) return null;
             await tx.prizeAward.createMany({ data: step.awards.map((a) => ({ ...a, leagueId, from: new Date(a.from), to: new Date(a.to) })) });
-            const { update = [], remove = [] } = step.change;
-            for (const { id, data } of update) await tx.prizePeriod.update({ where: { id, leagueId }, data: columns(data) });
-            if (remove.length) await tx.prizePeriod.deleteMany({ where: { id: { in: remove }, leagueId } });
-            return true;
+            return apply(tx, leagueId, periods, step.change);
         }, { timeout: 60_000 }); // the ranking of a big league takes seconds
     },
 

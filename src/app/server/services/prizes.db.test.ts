@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
@@ -11,6 +11,8 @@ describe.skipIf(!url)("prizes", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
+    const removePicture = mock(async (_key: string) => {});
+    mock.module("./pictureStorage", () => ({ removePicture }));
     const { savePrizes, removePrizes, runningPrizes, savePrizeNote, prizeSettings } = await import("./prizes");
     const { prizeRepository } = await import("../db/repositories/prizeRepository");
     const { forgetTables } = await import("./tableCache");
@@ -134,6 +136,27 @@ describe.skipIf(!url)("prizes", async () => {
         expect(await periods(league)).toEqual([["WEEK", "2026-12-21", "2026-12-27", "jersey"], ["WEEK", "2026-12-28", null, "cap"]]);
         expect(await removePrizes(league, owner, { kind: "WEEK" }, monday)).toBeNull();
         expect(await periods(league)).toEqual([["WEEK", "2026-12-21", "2026-12-27", "jersey"]]);
+    });
+
+    test("a picture goes away with the last prize that has it, and one of another league is refused", async () => {
+        const league = await privateLeague(["NHL"]);
+        const [a, b] = [1, 2].map(() => `${league}_${crypto.randomUUID()}.webp`);
+        const save = (picture: string | undefined, now = NOW) =>
+            savePrizes(league, owner, { kind: "WEEK", repeats: true, rows: [{ from: 1, to: 1, text: "car", picture }], bottom: null }, now);
+        const removed = () => removePicture.mock.calls.splice(0).map(([key]) => key);
+        const { privateLeagueRepository } = await import("../db/repositories/privateLeagueRepository");
+        removed();
+
+        expect(await save(`${crypto.randomUUID()}_${crypto.randomUUID()}.webp`)).toBe("notOwner");
+        expect(await save(`${crypto.randomUUID()}.webp`)).toBe("notOwner");
+        expect(await save(a)).toBeNull();
+        expect(removed()).toEqual([]);
+        expect(await save(b)).toBeNull();
+        expect(removed()).toEqual([a]);
+        const monday = new Date("2026-12-28T12:00:00Z");
+        expect(await save(undefined, monday)).toBeNull(); // the ended week still has it
+        expect(removed()).toEqual([]);
+        expect(await privateLeagueRepository.delete(league, owner)).toEqual([b]);
     });
 
     test("who is on the places now, in a repeating week also weeks later", async () => {

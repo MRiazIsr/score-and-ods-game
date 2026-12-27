@@ -29,9 +29,8 @@
 
 /* Color tokens: the only place these values are defined. Components and
    the theme above reference them as var(--name). `data-look` marks a channel's own look of the mini app,
-   see lib/look.ts: it takes the light or the dark block and lays its own colors over it.
-   `data-usual` is the preview of the mini app without one: it stays free of the league palettes below. */
-[data-usual], [data-look="light"], :root {
+   see lib/look.ts: it takes the light or the dark block and lays its own colors over it. */
+[data-look="light"], :root {
     /* surfaces and text */
     --paper: #F4F2EC;
     --card: #FFFFFF;
@@ -97,7 +96,7 @@
 [data-look="light"] { color-scheme: light; }
 
 /* Dark theme. The attribute is set before the first paint, see lib/theme.ts. */
-:root[data-theme="dark"] [data-usual], [data-look="dark"], :root[data-theme="dark"] {
+[data-look="dark"], :root[data-theme="dark"] {
     color-scheme: dark;
 
     --paper: #0F1311;
@@ -144,86 +143,11 @@
     --disabled-ink: #7C847B;
 }
 
-/* League palettes. A page marks itself with data-league, and the whole document follows, header included.
-   They come after the dark theme: the light block of a league applies in both themes, its dark block sets every color again. */
-/* Premier League: purple and magenta */
-:root:has([data-league="PL"]) {
-    --paper: #F6F1F8;
-    --line: #E4D9E9;
-    --line-soft: #F3EDF6;
-    --plate: #F6F1F8;
-    --brand: #4B1260;
-    --brand-soft: #EEDDF6;
-    --brand-ink: #B5004E;
-    --brand-fill: #4B1260;
-    --red-fill: #B5004E;
-}
-:root[data-theme="dark"]:has([data-league="PL"]) {
-    --paper: #140B19;
-    --card: #1F1426;
-    --line: #3D2C47;
-    --line-soft: #2C1E35;
-    --plate: #EDE6F0;
-    --brand: #D9B3F0;
-    --brand-soft: #3F2152;
-    --brand-ink: #FF9CC4;
-    --brand-fill: #5B2476;
-    --red-fill: #B5004E;
-}
-/* Champions League: night navy and blue, soft corners */
-:root:has([data-league="CL"]) {
-    --paper: #EEF1FA;
-    --line: #D3DAF0;
-    --line-soft: #EDF0FA;
-    --plate: #EEF1FA;
-    --brand: #14257A;
-    --brand-soft: #DCE3FB;
-    --brand-ink: #1246B5;
-    --brand-fill: #14257A;
-    --red-fill: #1246B5;
-    --r-sm: 8px;
-    --r-md: 12px;
-    --r-lg: 18px;
-}
-:root[data-theme="dark"]:has([data-league="CL"]) {
-    --paper: #0A0E1F;
-    --card: #131A33;
-    --line: #2B3558;
-    --line-soft: #1E2743;
-    --plate: #E4E8F4;
-    --brand: #A9BBFF;
-    --brand-soft: #1F2C60;
-    --brand-ink: #8FBBFF;
-    --brand-fill: #20328F;
-    --red-fill: #1D5BD6;
-}
-/* NHL: ice and steel, sharp corners */
-:root:has([data-league="NHL"]) {
-    --paper: #E9F2F7;
-    --line: #C6DBE6;
-    --line-soft: #E6F0F5;
-    --plate: #E9F2F7;
-    --brand: #0B4A68;
-    --brand-soft: #D3E8F3;
-    --brand-ink: #0B5E85;
-    --brand-fill: #13232E;
-    --red-fill: #0B5E85;
-    --r-sm: 1px;
-    --r-md: 2px;
-    --r-lg: 3px;
-}
-:root[data-theme="dark"]:has([data-league="NHL"]) {
-    --paper: #0A1116;
-    --card: #131D24;
-    --line: #2B3B45;
-    --line-soft: #1D2A33;
-    --plate: #E1EBF0;
-    --brand: #A5D3EC;
-    --brand-soft: #173544;
-    --brand-ink: #8CCBEE;
-    --brand-fill: #1B3F52;
-    --red-fill: #0F6A96;
-}
+/* Our logo: the original red, the center circle of a pitch, or ice with its red line. All leagues share one design,
+   only the logo in the header follows the sport, which a page tells with data-sport. */
+.logo-mark { background: var(--logo-fill); color: var(--on-fill); }
+:root:has([data-sport="football"]) .logo-mark { background: var(--logo-football); }
+:root:has([data-sport="hockey"]) .logo-mark { background: #FFFFFF; color: var(--logo-fill); box-shadow: inset 0 0 0 1.5px; }
 
 /* A channel's own look. The background can be any color or a picture, so text never stands on it directly.
    In the mini app <html> carries the look and the picture lies behind a see-through body. */
@@ -241,7 +165,7 @@
 /* The button color can be close to the surface: the chosen tab and the main button keep a shape. */
 [data-look] [aria-pressed="true"], [data-look] .btn-primary:enabled { box-shadow: inset 0 0 0 1.5px var(--field-line); }
 
-/* The top of a league page: white on the league color, with its mark large in the corner.
+/* The top of a league page: white on a solid color.
    In a layer, so that md:px-6 on the same element wins. */
 @layer components {
     .league-band {
@@ -255,20 +179,6 @@
         border-radius: var(--r-lg);
     }
 }
-.league-mark {
-    position: absolute;
-    top: 50%;
-    right: -24px;
-    width: 220px;
-    height: 220px;
-    object-fit: contain;
-    transform: translateY(-50%);
-    opacity: 0.14;
-    filter: brightness(0) invert(1); /* one-color logos become white */
-    pointer-events: none;
-}
-[data-league="NHL"] .league-mark { opacity: 0.3; filter: none; }
-@media (max-width: 639px) { .league-mark { display: none; } } /* it would lie under the text */
 
 /* The theme button shows where a press leads */
 .theme-sun { display: none; }

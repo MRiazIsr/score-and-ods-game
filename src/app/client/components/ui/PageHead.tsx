@@ -1,7 +1,8 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { sportOf } from "@/app/server/modules/leagues/tournaments";
 
-/** Whose page this is. `code` also picks the palette, see the league palettes in globals.css. */
+/** Whose page this is. `code` also picks our logo in the header, see .logo-mark in globals.css. */
 export interface LeagueIdentity {
     code: string;
     emblem: string;
@@ -12,7 +13,7 @@ interface PageHeadProps {
     eyebrow?: ReactNode;
     title: string;
     text?: ReactNode;
-    /** Puts the title on a band with the logo, and the whole page into the colors of the league. */
+    /** Puts the title on a band with the logo of the league. */
     league?: LeagueIdentity;
     /** Filters and the like: right of the title, under it on a phone or with a league. */
     children?: ReactNode;
@@ -52,10 +53,9 @@ export function PageHead({ eyebrow, title, text, league, children }: PageHeadPro
         );
     }
     return (
-        <div data-league={league.code} className="flex flex-col gap-4">
+        <div data-sport={sportOf([league.code])} className="flex flex-col gap-4">
             <div className="league-band">
-                {league.emblem && <Image src={league.emblem} alt="" loading="eager" width={220} height={220} className="league-mark" />}
-                <div className="relative flex items-center gap-4">
+                <div className="flex items-center gap-4">
                     {league.emblem && <LeagueLogo emblem={league.emblem} className="h-[72px] w-[72px] sm:h-24 sm:w-24" />}
                     {words}
                 </div>

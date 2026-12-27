@@ -4,7 +4,7 @@ import { join } from "path";
 import { contrast } from "./look";
 
 const css = readFileSync(join(__dirname, "../globals.css"), "utf8");
-export const block = (selector: string): Record<string, string> => {
+const block = (selector: string): Record<string, string> => {
     const body = css.split(`${selector} {`)[1].split("\n}")[0];
     return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
 };
