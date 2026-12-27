@@ -227,4 +227,15 @@ describe.skipIf(!url)("nhlRepository", async () => {
         expect(await nhl.scoreboardRows({})).toHaveLength(3); // every season
         expect(await nhl.scoreboardRows({ userIds: [banned] })).toEqual([]);
     });
+
+    test("counts the games and the points of one season, without the cancelled games", async () => {
+        await save([game(1), game(2), game(3, { status: "CANCELED" }), game(4, { season: 20252026 })]);
+        for (const id of [1, 4]) await nhl.savePrediction(user, id, 3, 3, NOW);
+        await save([game(1, overtime(4, 3)), game(4, { season: 20252026, ...overtime(4, 3) })]);
+        await nhl.scoreFinished(SEASON);
+        await nhl.scoreFinished(20252026);
+        expect(await nhl.countGames(SEASON)).toBe(2);
+        expect(await nhl.points(user, { season: SEASON })).toBe(3);
+        expect(await nhl.points(user)).toBe(6);
+    });
 });

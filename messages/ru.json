@@ -32,7 +32,6 @@
     "nav": {
         "dashboard": "Главная",
         "leagues": "Лиги",
-        "channels": "Каналы",
         "bets": "Ставки",
         "nhl": "NHL",
         "scoreboard": "Таблица лидеров",
@@ -296,6 +295,7 @@
         "hitRate": "Попадания, последние 25",
         "fixtures": "Матчей",
         "matchdays": "Туров",
+        "weeks": "Недель",
         "yourPoints": "Ваши очки",
         "heading": "Ваша статистика"
     },
@@ -578,11 +578,6 @@
         "awayOpponent": "В гостях · {opponent}",
         "decidedPenalties": "по пенальти",
         "decidedExtraTime": "доп. время"
-    },
-    "sport": {
-        "label": "Вид спорта",
-        "football": "⚽ Футбол",
-        "hockey": "🏒 Хоккей"
     },
     "sidebar": {
         "friendLeagues": "Лиги с друзьями",

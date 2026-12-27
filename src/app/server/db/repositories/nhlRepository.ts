@@ -142,9 +142,14 @@ export const nhlRepository = {
         });
     },
 
-    /** Points of a player, of all games or of those that start inside [gte, lt). */
-    async points(userId: string, startsAt?: { gte: Date; lt: Date }): Promise<number> {
-        const { _sum } = await prisma.nhlPrediction.aggregate({ _sum: { pointsAwarded: true }, where: { userId, game: { startsAt } } });
+    /** Without the cancelled ones, e.g. a playoff game 7 that was not needed. */
+    async countGames(season: number): Promise<number> {
+        return prisma.nhlGame.count({ where: { season, status: { not: "CANCELED" } } });
+    },
+
+    /** Points of a player, of all games or of these only. */
+    async points(userId: string, game?: Prisma.NhlGameWhereInput): Promise<number> {
+        const { _sum } = await prisma.nhlPrediction.aggregate({ _sum: { pointsAwarded: true }, where: { userId, game } });
         return _sum.pointsAwarded ?? 0;
     },
 
