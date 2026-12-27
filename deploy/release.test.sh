@@ -12,7 +12,11 @@ cp "$here/release.sh" "$dir/"
 cat > "$dir/bin/stand-in" <<'STUB'
 #!/usr/bin/env bash
 name=$(basename "$0")
-case $name in docker | systemctl) echo "$name $*" >> "$DIR/calls" ;; esac
+case "$name $*" in
+  "docker compose ps "*) printf 'ghcr.io/me/game:%s\n' new previous; exit ;;
+  "docker images "*) [ "${!#}" = ghcr.io/me/game ] && printf 'ghcr.io/me/game:%s\n' new previous older oldest; exit ;;
+  docker* | systemctl*) echo "$name $*" >> "$DIR/calls" ;;
+esac
 case " $BROKEN " in *" $name "*) exit 1 ;; esac
 STUB
 chmod +x "$dir/bin/stand-in"
@@ -35,12 +39,13 @@ up='docker compose up -d --no-deps'
 stop='docker compose stop'
 logs='docker compose logs --tail=100'
 reload='systemctl reload caddy'
+clean='docker rmi ghcr.io/me/game:older ghcr.io/me/game:oldest'
 
-check "blue is live: green takes over, then blue stops" 3001 "" "" 0 3002 "$up app-green|$reload|$stop -t 30 app-blue"
+check "blue is live: green takes over, then blue stops" 3001 "" "" 0 3002 "$up app-green|$reload|$stop -t 30 app-blue|$clean"
 [ "$(cat "$dir/active")" = app-green ] || { echo "FAILED: the timers do not follow the switch"; exit 1; }
-check "green is live: blue takes over, then green stops" 3002 "" "" 0 3001 "$up app-blue|$reload|$stop -t 30 app-green"
+check "green is live: blue takes over, then green stops" 3002 "" "" 0 3001 "$up app-blue|$reload|$stop -t 30 app-green|$clean"
 check "a version that does not answer never gets the traffic" 3001 curl "" 1 3001 "$up app-green|$logs app-green|$stop app-green"
 check "Caddy refuses the switch: the old version stays" 3001 systemctl "" 1 3001 "$up app-green|$reload|$reload|$logs app-green|$stop app-green"
-check "rollback starts the stopped container, not a new one" 3002 "" --rollback 0 3001 "docker compose start app-blue|$reload|$stop -t 30 app-green"
+check "rollback starts the stopped container, not a new one" 3002 "" --rollback 0 3001 "docker compose start app-blue|$reload|$stop -t 30 app-green|$clean"
 check "a second release at the same time is refused" 3001 flock "" 1 3001 ""
 check "a wrong argument changes nothing" 3001 "" --rolback 1 3001 ""
