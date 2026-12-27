@@ -8,7 +8,7 @@ import { publicUrl } from "@/app/lib/oauth/url";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
-import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
+import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
 import { channelLeagueOnSite, tableOnSite } from "@/app/server/services/channelPlay";
 import { telegramConfig } from "@/app/server/telegram/config";
@@ -44,7 +44,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const { channel } = league;
     const channelSettings = telegramConfig() !== null;
     const [locale, hasWidgetPlayers] = await Promise.all([getLocale(), userRepository.hasWidgetPlayers(league.id)]);
-    const board = async () => {
+    const board = async (period: ScoreBoardPeriod, shown: TournamentCode | "all") => {
         if (channel) return channelLeagueOnSite(league.id, me, period);
         // Thousands can come through a widget: too many for leagueEntries.
         if (hasWidgetPlayers) return { ...(await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown)), games: [] };
@@ -52,13 +52,15 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
         return { entries, below: null, players: entries.length, games: [] };
     };
     const [{ entries, below, players, games }, banned, prizes, settings, winners, marks] = await Promise.all([
-        board(),
+        board(period, shown),
         league.ownerId === me ? privateLeagueRepository.bans(league.id, me) : [],
         prizeView(league.id, locale, me),
         league.ownerId === me ? prizeSettings(league.id) : null,
         league.ownerId === me ? prizeWinners(league.id, me, locale) : [],
         leagueMarks(league.id),
     ]);
+    // Not by the shown table alone: from an empty week a player must get back to the season.
+    const hasResults = entries.length > 0 || (await board("all", "all")).entries.length > 0;
 
     return (
         <LeagueClient
@@ -76,6 +78,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
             }}
             inviteUrl={publicUrl(`/j/${league.inviteCode}`).href}
             entries={entries}
+            hasResults={hasResults}
             below={below}
             players={players}
             hasWidgetPlayers={hasWidgetPlayers}

@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test the release script
+        run: bash deploy/release.test.sh
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 

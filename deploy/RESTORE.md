@@ -69,7 +69,7 @@ source /opt/pckthscr/.env
 BACKUP_FILE="pckthscr-20260424-030000.dump.age"
 
 # 1. Stop app + timers to avoid new writes mid-restore.
-docker compose -f /opt/pckthscr/docker-compose.yml stop app
+docker compose -f /opt/pckthscr/docker-compose.yml stop app-blue app-green
 sudo systemctl stop fetcher.timer channel-posts.timer
 
 # 2. Decrypt.
@@ -87,7 +87,7 @@ docker compose -f /opt/pckthscr/docker-compose.yml exec -T postgres \
     pg_restore -U "$POSTGRES_USER" -d "${POSTGRES_DB}" < /tmp/restore.dump
 
 # 5. Start app (applies any pending Prisma migrations on boot). Not channel-posts.timer yet, see below.
-docker compose -f /opt/pckthscr/docker-compose.yml up -d app
+docker compose -f /opt/pckthscr/docker-compose.yml start "$(cat /opt/pckthscr/active)"
 sudo systemctl start fetcher.timer
 
 # 6. Smoke test.

@@ -136,10 +136,10 @@ jobs:
 
           cp .repo-staging/deploy/docker-compose.yml .
           cp .repo-staging/deploy/*.service .repo-staging/deploy/*.timer .
-          cp .repo-staging/deploy/backup.sh .repo-staging/deploy/restore-latest.sh .
+          cp .repo-staging/deploy/backup.sh .repo-staging/deploy/restore-latest.sh .repo-staging/deploy/release.sh .
           cp .repo-staging/deploy/RESTORE.md .
           rm -rf .repo-staging
-          chmod +x backup.sh restore-latest.sh
+          chmod +x backup.sh restore-latest.sh release.sh
 
           # 2. Pin IMAGE_TAG for this deploy.
           grep -v '^IMAGE_TAG=' .env > .env.tmp || true
@@ -176,25 +176,14 @@ jobs:
           # 3. Log in to ghcr.io.
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "${ACTOR}" --password-stdin
 
-          # 4. Install systemd units.
-          cp fetcher.service fetcher.timer backup.service backup.timer channel-posts.service channel-posts.timer /etc/systemd/system/
-          systemctl daemon-reload
-
-          # 5. Pull + (re)start containers.
+          # 4. Start the new version next to the old one and switch to it once it answers.
+          # /dev/null: this script comes through stdin, a child must not read the rest of it.
           docker compose pull
           docker compose up -d postgres
-          docker compose up -d app
+          ./release.sh < /dev/null
 
-          # 6. Enable timers.
+          # 5. Install systemd units and enable timers.
+          cp fetcher.service fetcher.timer backup.service backup.timer channel-posts.service channel-posts.timer /etc/systemd/system/
+          systemctl daemon-reload
           systemctl enable --now fetcher.timer backup.timer channel-posts.timer
-
-          # 7. Wait for app health.
-          for i in $(seq 1 30); do
-            if docker compose exec -T app curl -fsS http://localhost:3000/api/health > /dev/null 2>&1; then
-              echo "App is healthy."
-              exit 0
-            fi
-            [ "$i" = 30 ] && { echo "Health check failed"; docker compose logs --tail=100 app; exit 1; }
-            sleep 2
-          done
           REMOTE

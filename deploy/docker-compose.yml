@@ -3,12 +3,13 @@
 #
 # NOTE: no Caddy container — the system-level Caddy on the host has a site for
 # pickthescore.app on 443 (/etc/caddy/pickthescore.caddy) that reverse-proxies
-# to 127.0.0.1:3000 (where this compose exposes the app). Cloudflare orange-cloud
-# terminates TLS at the edge and connects to the VPS over HTTPS.
+# to the live app container. Cloudflare orange-cloud terminates TLS at the edge
+# and connects to the VPS over HTTPS.
 #
 # Services:
 #   - postgres: Postgres 16 with persistent bind-mount
-#   - app:      Next.js app image from ghcr.io (runs `prisma migrate deploy` + server.js)
+#   - app-blue, app-green: Next.js app image from ghcr.io (runs `prisma migrate deploy` + server.js).
+#     Only one of them is live, release.sh switches between them. So never `up` both by hand.
 
 services:
   postgres:
@@ -28,9 +29,8 @@ services:
       timeout: 3s
       retries: 10
 
-  app:
+  app-blue: &app
     image: ghcr.io/${GITHUB_REPOSITORY:-mriazisr/score-and-ods-game}:${IMAGE_TAG:-latest}
-    container_name: pckthscr-app
     restart: unless-stopped
     depends_on:
       postgres:
@@ -68,13 +68,13 @@ services:
       HETZNER_OBJECT_STORAGE_SECRET_KEY: ${HETZNER_OBJECT_STORAGE_SECRET_KEY:-}
       # Public origin (scheme + host, no trailing path) used as the OAuth redirect
       # allowlist. MUST be the public origin (https://pickthescore.app), NOT the
-      # container address — the app binds to 127.0.0.1:3000 and sits behind Caddy.
+      # container address — the app binds to loopback and sits behind Caddy.
       # Must stay consistent with GOOGLE_REDIRECT_URI's origin.
       APP_ORIGIN: ${APP_ORIGIN:-https://pickthescore.app}
-    # Expose ONLY to loopback — the host-level Caddy reaches us via 127.0.0.1:3000.
-    # This prevents direct access to port 3000 from outside the server.
+    # Expose ONLY to loopback, for the host-level Caddy.
+    # This prevents direct access to the port from outside the server.
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3000"
     # Hardening: code that runs inside the container cannot keep files after a restart,
     # gain privileges, or take all memory and CPU of the host.
     read_only: true
@@ -94,3 +94,8 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+
+  app-green:
+    <<: *app
+    ports:
+      - "127.0.0.1:3002:3000"

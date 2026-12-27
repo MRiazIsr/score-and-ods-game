@@ -294,7 +294,9 @@ html, body {
     /* A label around a hidden file input. */
     .file-button { position: relative; cursor: pointer; }
     .file-button:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
-    .file-button[aria-disabled="true"] { background: var(--busy-fill); cursor: default; }
+    .file-button[aria-disabled="true"] { background: var(--busy-fill); color: var(--on-fill); cursor: default; }
+    /* A control that lies on a picture: light in both themes. */
+    .on-picture { background: var(--on-fill); color: var(--dark-fill); }
     .btn[aria-busy="true"] { background: var(--busy-fill); color: var(--on-fill); }
     @media (max-width: 767px) { .btn-sm { min-height: 44px; } }
     @media (hover: hover) {
@@ -309,6 +311,7 @@ button { font: inherit; }
 /* Keyboard focus. `focus-inset` is for controls whose parent cuts off anything outside it. */
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .focus-inset:focus-visible { outline-offset: -3px; }
+.league-band :focus-visible, .league-band .file-button:has(:focus-visible) { outline-color: var(--on-fill); }
 /* Focused by script or the skip link, not by Tab */
 [tabindex="-1"]:focus-visible { outline: none; }
 
