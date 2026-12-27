@@ -151,7 +151,7 @@ describe("the way games are chosen", () => {
     test("changes alone, the other settings stay", async () => {
         expect(await calls.mode()).toBeNull();
         expect(spies.save).toHaveBeenCalledWith(ID, `u${user}`, expect.objectContaining({ ...settings, mode: "SELECTED" }), expect.any(Date));
-        expect(refreshed).toHaveBeenCalled();
+        expect(refreshed).toHaveBeenCalledWith("/league/[id]", "page");
     });
 
     test("an unknown one is refused", async () => {

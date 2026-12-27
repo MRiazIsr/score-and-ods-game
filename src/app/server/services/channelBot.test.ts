@@ -29,45 +29,34 @@ const bot: BotApi = {
     reply: async (chatId, text, keyboard) => { replies.push({ chatId, text, keyboard }); },
     canPost: async (chatId, userId) => { calls.push(["canPost", chatId, userId]); return may[userId]; },
 };
-const leagues: NonNullable<Parameters<typeof handleUpdate>[2]> = {
+const leagues: NonNullable<Parameters<typeof handleUpdate>[3]> = {
     claimConnectCode: async (...args) => { calls.push(["claim", ...args]); return claimed; },
     bindChannel: async (...args) => { calls.push(["bind", ...args]); return bound; },
     disconnect: async (...args) => { calls.push(["disconnect", ...args]); },
 };
-const handle = (update: unknown) => handleUpdate(update, bot, leagues, NOW);
+const handle = (update: unknown) => handleUpdate(update, bot, "my_bot", leagues, NOW);
 
 const from = { id: PERSON, is_bot: false, first_name: "Ivan" };
 const message = (fields: object) => ({ update_id: 1, message: { message_id: 1, from, chat: { id: PERSON, type: "private" }, ...fields } });
-const shared = (fields: object = { title: "Hockey", username: "hockey" }) =>
-    message({ chat_shared: { request_id: 1, chat_id: CHANNEL, ...fields } });
-const member = (status: string, extra: object = {}, type = "channel", id = BOT) => ({
+const MAY_POST = { status: "administrator", can_post_messages: true };
+const member = (status: string, extra: object = {}, type = "channel", id = BOT, old: object = { status: "left" }) => ({
     update_id: 1,
-    my_chat_member: { chat: { id: CHANNEL, type }, from, new_chat_member: { user: { id, is_bot: true }, status, ...extra } },
+    my_chat_member: {
+        chat: { id: CHANNEL, type, title: "Hockey", username: "hockey" }, from,
+        old_chat_member: { user: { id, is_bot: true }, ...old },
+        new_chat_member: { user: { id, is_bot: true }, status, ...extra },
+    },
 });
+/** The admin has given the bot the right to post. `old`: what it was before. */
+const added = (old?: object) => member("administrator", { can_post_messages: true }, "channel", BOT, old);
 
-test("a claimed code is answered with the button that chooses a channel", async () => {
+test("a claimed code is answered with a button in the message that adds the bot to a channel", async () => {
     await handle(message({ text: `/start ${CODE}` }));
     expect(calls).toEqual([["claim", CODE, "42", NOW]]);
-    const rights = {
-        is_anonymous: false, can_manage_chat: true, can_delete_messages: false, can_manage_video_chats: false,
-        can_restrict_members: false, can_promote_members: false, can_change_info: false, can_invite_users: false,
-        can_post_stories: false, can_edit_stories: false, can_delete_stories: false, can_post_messages: true,
-    };
     expect(replies).toEqual([{
         chatId: PERSON,
-        text: "Выбери канал для лиги «Ice <b>». Я попрошу только право публиковать сообщения.",
-        keyboard: {
-            keyboard: [[{
-                text: "Выбрать канал",
-                request_chat: {
-                    request_id: 1, chat_is_channel: true, request_title: true, request_username: true,
-                    user_administrator_rights: { ...rights, can_promote_members: true },
-                    bot_administrator_rights: rights,
-                },
-            }]],
-            resize_keyboard: true,
-            one_time_keyboard: true,
-        },
+        text: "Выбери канал для лиги «Ice <b>». Я попрошу только право публиковать сообщения. Если я уже администратор этого канала, сначала убери меня оттуда.",
+        keyboard: { inline_keyboard: [[{ text: "Выбрать канал", url: "https://t.me/my_bot?startchannel&admin=post_messages" }]] },
     }]);
 });
 
@@ -94,12 +83,9 @@ test("anything else in private gets the description", async () => {
     expect(replies.map((r) => r.text)).toEqual([DEFAULT, DEFAULT, DEFAULT]);
 });
 
-test("a chosen channel is bound after both rights are checked", async () => {
-    await handle(shared());
-    expect(calls).toEqual([
-        ["canPost", CHANNEL, BOT], ["canPost", CHANNEL, PERSON],
-        ["bind", "42", { id: CHANNEL, title: "Hockey", username: "hockey" }, NOW],
-    ]);
+test("a channel is bound when its admin gives the bot the right to post", async () => {
+    await handle(added());
+    expect(calls).toEqual([["bind", "42", { id: CHANNEL, title: "Hockey", username: "hockey" }, NOW]]);
     expect(replies).toEqual([{
         chatId: PERSON,
         text: "Готово! Лига «Ice <b>» подключена к каналу «Hockey». Остальное настраивается на сайте.",
@@ -107,47 +93,27 @@ test("a chosen channel is bound after both rights are checked", async () => {
     }]);
 });
 
-test("a channel without a title is named by its username, or plainly", async () => {
-    await handle(shared({ username: "hockey" }));
-    await handle(shared({}));
-    expect(calls.filter(([name]) => name === "bind").map((c) => c[2])).toEqual([
-        { id: CHANNEL, title: "@hockey", username: "hockey" }, { id: CHANNEL, title: "Канал", username: null },
-    ]);
-});
-
-test("a bot that may not post says so, without asking about the person", async () => {
-    may[BOT] = "no";
-    await handle(shared());
-    expect(calls).toEqual([["canPost", CHANNEL, BOT]]);
-    expect(replies).toEqual([{ chatId: PERSON, text: "У меня нет права публиковать сообщения в этом канале. Дай мне это право и выбери канал ещё раз.", keyboard: undefined }]);
-});
-
-test("a person who may not post in the channel is refused", async () => {
-    may[PERSON] = "no";
-    await handle(shared());
-    expect(calls.map(([name]) => name)).toEqual(["canPost", "canPost"]);
-    expect(replies).toEqual([{ chatId: PERSON, text: "Подключить канал может только его администратор с правом публиковать сообщения.", keyboard: undefined }]);
-});
-
-test("no answer about the rights is said as it is, and the code is kept", async () => {
-    for (const id of [BOT, PERSON]) {
-        may = { [PERSON]: "yes", [BOT]: "yes", [id]: "unknown" };
-        await handle(shared());
-    }
-    expect(calls.filter(([name]) => name === "bind")).toEqual([]);
-    const text = "Telegram сейчас не отвечает. Попробуй ещё раз через минуту.";
-    expect(replies.map((r) => r.text)).toEqual([text, text]);
+test("a private channel has no username", async () => {
+    const update = added();
+    await handle({ ...update, my_chat_member: { ...update.my_chat_member, chat: { id: CHANNEL, type: "channel", title: "Hockey" } } });
+    expect(calls).toEqual([["bind", "42", { id: CHANNEL, title: "Hockey", username: null }, NOW]]);
 });
 
 test("a taken channel and an old code say why", async () => {
     bound = { ok: false, reason: "taken" };
-    await handle(shared());
+    await handle(added());
     bound = { ok: false, reason: "noCode" };
-    await handle(shared());
+    await handle(added());
     expect(replies.map((r) => [r.text, r.keyboard])).toEqual([
         ["В этом канале уже идёт другая лига. Выбери другой канал или сначала убери меня из администраторов этого канала.", undefined],
         [OLD, undefined],
     ]);
+});
+
+test("another right of a bot that could post already is no reason to write", async () => {
+    bound = { ok: false, reason: "noCode" };
+    await handle(added(MAY_POST));
+    expect(replies).toEqual([]);
 });
 
 test("a bot that lost the right to post is disconnected", async () => {
@@ -172,11 +138,9 @@ test("everything else does nothing", async () => {
     for (const update of [
         {}, null, undefined, "x", 1, [], { update_id: 1 }, edited, post,
         message({ text: `/start ${CODE}`, chat: { id: -5, type: "group" } }),
-        message({ chat: { id: -5, type: "supergroup" }, chat_shared: { request_id: 1, chat_id: CHANNEL } }),
         message({ text: `/start ${CODE}`, from: { ...from, is_bot: true } }),
-        message({ chat_shared: { request_id: 2, chat_id: CHANNEL } }),
-        member("administrator", { can_post_messages: true }),
-        member("creator"),
+        member("administrator", { can_post_messages: true }, "supergroup"),
+        member("administrator", { can_post_messages: true }, "channel", 777),
         member("left", {}, "private"),
         member("left", {}, "supergroup"),
         member("left", {}, "channel", 777),

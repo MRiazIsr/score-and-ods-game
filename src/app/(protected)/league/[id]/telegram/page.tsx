@@ -18,12 +18,12 @@ import { postNowEffect } from "@/app/server/services/channelPlan";
 import { plannedPosts } from "@/app/server/services/channelPosting";
 import { localDay, nextDay } from "@/app/server/services/channelSchedule";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
-import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
 import { telegramConfig } from "@/app/server/telegram/config";
 import ChannelSettingsForm from "../../../channels/ChannelSettingsForm";
 import { connectionOf } from "../../../channels/connection";
+import { gamesToSelect } from "../GameChoice";
 import { LeagueTabs } from "../LeagueTabs";
-import { ConnectChannel, type DayOfGames, GameTicks, Players, PostNow, SwitchMode } from "./ChannelLeagueClient";
+import { ConnectChannel, Players, PostNow } from "./ChannelLeagueClient";
 import { LookSettings } from "./LookSettings";
 import { PromoSettings } from "./PromoSettings";
 
@@ -37,15 +37,6 @@ const MAX_PLAYERS = 100;
 const findLeague = cache(async (id: string, userId: string) =>
     telegramConfig() && z.guid().safeParse(id).success ? channelLeagueRepository.findForOwner(id, userId) : null,
 );
-
-/** Games of this and the next NHL week. */
-async function gamesToSelect(leagueId: string, now: Date) {
-    const season = await nhlRepository.currentSeason();
-    if (season === null) return [];
-    const weeks = await nhlRepository.weeks(season);
-    const at = weeks.indexOf(pickWeek(weeks, nhlToday(now))!);
-    return channelLeagueRepository.gamesToSelect(leagueId, season, weeks.slice(at, at + 2).map((w) => w.week), now);
-}
 
 export async function generateMetadata({ params }: ChannelParams): Promise<Metadata> {
     const session = await getSession();
@@ -99,7 +90,6 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
 
     // Everything is written here and not in the browser: it is in the channel's zone, the same for both.
     const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-GB", { hourCycle: "h23", ...options });
-    const dayTitle = format({ weekday: "short", day: "numeric", month: "long", timeZone });
     const time = format({ hour: "2-digit", minute: "2-digit", timeZone });
     const dayAndTime = format({ day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone });
     const postDay = format({ day: "numeric", month: "long", timeZone: "UTC" });
@@ -113,23 +103,12 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         return ahead < 0 ? other.format(at) : relative.format(ahead, "day");
     };
 
-    type Game = { id: number; startsAt: Date; posted?: boolean; ticked?: boolean } & Record<"home" | "away", { shortName: string }>;
-    const teams = (g: Game) => `${g.home.shortName} – ${g.away.shortName}`;
-    const listed = (games: Game[]) => games.map((g) => ({ id: g.id, day: dayName(g.startsAt, shortDay), time: time.format(g.startsAt), teams: teams(g) }));
-    const byDay = (games: Game[]): DayOfGames[] => {
-        const days = new Map<string, DayOfGames>();
-        for (const g of games) {
-            const title = dayTitle.format(g.startsAt);
-            if (!days.has(title)) days.set(title, { title, games: [] });
-            days.get(title)!.games.push({
-                id: g.id, time: time.format(g.startsAt), teams: teams(g), posted: !!g.posted, ticked: !!g.ticked,
-            });
-        }
-        return [...days.values()];
-    };
+    type Game = { id: number; startsAt: Date } & Record<"home" | "away", { shortName: string }>;
+    const listed = (games: Game[]) => games.map((g) => ({
+        id: g.id, day: dayName(g.startsAt, shortDay), time: time.format(g.startsAt), teams: `${g.home.shortName} – ${g.away.shortName}`,
+    }));
 
     const { replacesScheduled, notScheduled } = postNowEffect(planned, timeZone);
-    const choiceDays = byDay(choice.map((g) => ({ ...g, home: g.homeTeam, away: g.awayTeam })));
 
     const nextPost = () => {
         if (state !== "connected") return <Note>{t("next.disconnected")}</Note>;
@@ -176,20 +155,6 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                         )}
                     </ConnectChannel>
                     {state === "connected" && <div style={{ marginTop: 4 }}><Note>{t("connect.move")}</Note></div>}
-                </Section>
-
-                <Section title={t("games.heading")}>
-                    {mode === "ALL" ? (
-                        <Note>{t("games.all")}</Note>
-                    ) : choiceDays.length ? (
-                        <>
-                            <div style={{ marginBottom: 14 }}><Note>{t(state === "new" ? "games.hintNew" : "games.hint")}</Note></div>
-                            <GameTicks leagueId={id} days={choiceDays} />
-                        </>
-                    ) : (
-                        <Note>{t("games.none")}</Note>
-                    )}
-                    <SwitchMode leagueId={id} mode={mode} />
                 </Section>
 
                 {state !== "new" && (
