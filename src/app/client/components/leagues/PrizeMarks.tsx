@@ -21,7 +21,7 @@ const BLADE = "M12 12C12.3 9 14 7.2 16.2 7.8A6 6 0 0 1 17.9 11C15.6 9.9 13.5 10.
 /** `label` is the name for screen readers and the tooltip, in the language of the page. */
 function Mark({ label, size = 20, children }: { label: string; size?: number; children: ReactNode }) {
     return (
-        <svg role="img" aria-label={label} width={size} height={size} viewBox="0 0 24 24" className="inline-block flex-shrink-0 align-middle">
+        <svg role="img" aria-label={label} width={size} height={size} viewBox="0 0 24 24" className="inline-block shrink-0 align-middle">
             <title>{label}</title>
             {children}
         </svg>

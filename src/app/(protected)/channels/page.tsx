@@ -47,7 +47,7 @@ export default async function ChannelsPage() {
                                                 <span className="block text-ink2" style={{ fontSize: 13, marginTop: 2, overflowWrap: "anywhere" }}>{league.chatTitle}</span>
                                             )}
                                         </span>
-                                        <span className="flex flex-shrink-0 items-center gap-3">
+                                        <span className="flex shrink-0 items-center gap-3">
                                             <Chip tone={state === "disconnected" ? "warn" : state === "connected" ? "brand" : "default"}>{t(`state.${state}`)}</Chip>
                                             <span aria-hidden style={{ color: "var(--brand)" }}>→</span>
                                         </span>
