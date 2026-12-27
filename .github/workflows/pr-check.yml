@@ -32,6 +32,7 @@ jobs:
           printf 'placeholder-build-only-session-password-0123' > /tmp/session_password
           printf 'pr_check_session' > /tmp/session_cookie_name
           printf 'placeholder' > /tmp/api_key
+          openssl rand -base64 32 > /tmp/server_actions_key
 
       - name: Build image (no push)
         uses: docker/build-push-action@v7
@@ -43,3 +44,4 @@ jobs:
             session_password=/tmp/session_password
             session_cookie_name=/tmp/session_cookie_name
             api_key=/tmp/api_key
+            server_actions_key=/tmp/server_actions_key

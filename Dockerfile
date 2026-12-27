@@ -35,12 +35,16 @@ RUN bun test
 
 # Build Next.js (secrets forwarded via build args — only needed at compile time
 # for iron-session password validation and NEXT_PUBLIC_* inlining).
+# The key of the server actions stays the same in every build. Without it Next.js makes a new one,
+# and the buttons of a page that was opened before a deploy stop working.
 RUN --mount=type=secret,id=session_password \
     --mount=type=secret,id=session_cookie_name \
     --mount=type=secret,id=api_key \
+    --mount=type=secret,id=server_actions_key \
     export SESSION_PASSWORD="$(cat /run/secrets/session_password)" && \
     export SESSION_COOKIE_NAME="$(cat /run/secrets/session_cookie_name)" && \
     export API_KEY="$(cat /run/secrets/api_key)" && \
+    export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/server_actions_key)" && \
     bun run build
 
 # Bundle fetcher and channel posts, each to a single node-compatible .js file.
