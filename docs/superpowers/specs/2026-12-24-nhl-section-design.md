@@ -147,8 +147,8 @@ Responses are validated at the boundary (zod is already a dependency). A malform
 
 ## Screens
 
-The way in is the sport switch on the leagues page, whose hockey button was "soon" before; the same switch on the NHL pages
-leads back (changed by the owner on 2026-12-24, instead of a fifth item in the main navigation). The section has three pages with a common switch:
+The way in is a tile on the leagues page, next to the football competitions (changed by the owner on 2026-12-27, instead of a
+sport switch). The section has three pages with a common switch:
 
 ```
  NHL       [ Games ]  [ Bets ]  [ Table ]

@@ -5,18 +5,26 @@ import Link from "next/link";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
-import type { Competition, Match } from "@/app/server/modules/competitions/types";
-import { SportToggle } from "@/app/client/components/stadium/SportToggle";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 import { PublicLeagues, type PublicLeague } from "@/app/client/components/leagues/PublicLeagues";
 import { ButtonLink } from "@/app/client/components/ui/Button";
 
+/** A football competition, or the NHL. */
 export interface LeagueSummary {
-    competition: Competition;
-    season: number;
+    /** Its page. */
+    href: string;
+    name: string;
+    /** Small line under the name, before the round. */
+    label: string;
+    emblem: string;
+    cup: boolean;
+    /** The rounds are weeks, not matchdays. */
+    weekly: boolean;
+    round: number | null;
+    rounds: number;
     fixturesCount: number;
     userPoints: number;
-    nextFixtures: Match[];
+    nextFixtures: { href: string; startsAt: string; home: string; away: string; pick: { home: number; away: number } | null }[];
 }
 
 interface LeaguesClientProps {
@@ -46,10 +54,10 @@ function useFormatKickoff() {
 export default function LeaguesClient({ leagues, friendLeagues, publicLeagues }: LeaguesClientProps) {
     const t = useTranslations();
     const [tab, setTab] = useState<Tab>("all");
-    const [activeId, setActiveId] = useState<number | null>(leagues[0]?.competition.id ?? null);
+    const [activeHref, setActiveHref] = useState(leagues[0]?.href);
 
     const filtered = leagues.filter((l) => {
-        return tab === "all" || l.competition.type === "CUP";
+        return tab === "all" || l.cup;
     });
 
     const tabLabels: Record<Tab, string> = {
@@ -57,20 +65,14 @@ export default function LeaguesClient({ leagues, friendLeagues, publicLeagues }:
         cups: t("leagues.tabs.cups"),
     };
 
-    const active = filtered.find((l) => l.competition.id === activeId) ?? filtered[0] ?? null;
+    const active = filtered.find((l) => l.href === activeHref) ?? filtered[0] ?? null;
 
     return (
         <div style={{ background: "var(--paper)", minHeight: "calc(100vh - 56px)" }}>
             <div className="mx-auto max-w-[1200px] px-4 pt-6 md:px-6">
-                <div className="flex items-center justify-between" style={{ marginBottom: 20 }}>
-                    <SportToggle active="football" />
-                    <Link
-                        href="/dashboard"
-                        className="eyebrow hidden md:inline" style={{ textDecoration: "none" }}
-                    >
-                        {t("action.backToDashboard")}
-                    </Link>
-                </div>
+                <Link href="/dashboard" className="eyebrow mb-5 hidden w-fit md:block" style={{ textDecoration: "none" }}>
+                    {t("action.backToDashboard")}
+                </Link>
 
                 <div>
                     <div className="eyebrow">
@@ -135,10 +137,10 @@ export default function LeaguesClient({ leagues, friendLeagues, publicLeagues }:
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         {filtered.map((l) => (
                             <LeagueTile
-                                key={l.competition.id}
+                                key={l.href}
                                 league={l}
-                                active={l.competition.id === (active?.competition.id ?? -1)}
-                                onClick={() => setActiveId(l.competition.id)}
+                                active={l === active}
+                                onClick={() => setActiveHref(l.href)}
                             />
                         ))}
                     </div>
@@ -170,7 +172,6 @@ function LeagueTile({
     onClick: () => void;
 }) {
     const t = useTranslations();
-    const { competition } = league;
 
     const face = (active: boolean): React.CSSProperties => ({
         background: active ? "var(--dark-fill)" : "var(--card)",
@@ -182,7 +183,7 @@ function LeagueTile({
     });
     return (
         <>
-            <Link href={`/competition/${competition.id}`} className="block md:hidden" style={face(false)}>
+            <Link href={league.href} className="block md:hidden" style={face(false)}>
                 <LeagueTileBody league={league} active={false} badge={`${t("stats.yourPoints")}: ${league.userPoints}`} />
             </Link>
             <button type="button" onClick={onClick} aria-pressed={active} className="hidden md:block" style={face(active)}>
@@ -194,7 +195,7 @@ function LeagueTile({
 
 function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; active: boolean; badge: string }) {
     const t = useTranslations();
-    const { competition } = league;
+    const round = league.round ?? "—";
     return (
         <>
             <div className="flex items-center" style={{ gap: 10 }}>
@@ -211,9 +212,9 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                         flexShrink: 0,
                     }}
                 >
-                    {competition.emblem ? (
+                    {league.emblem ? (
                         <Image
-                            src={competition.emblem}
+                            src={league.emblem}
                             alt=""
                             width={28}
                             height={28}
@@ -221,7 +222,7 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                         />
                     ) : (
                         <span className="font-display" style={{ fontWeight: 800, fontSize: 14 }}>
-                            {competition.code?.slice(0, 1) ?? "?"}
+                            {league.label.slice(0, 1)}
                         </span>
                     )}
                 </div>
@@ -230,7 +231,7 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                         className="font-display"
                         style={{ fontSize: 14, fontWeight: 700, letterSpacing: -0.2 }}
                     >
-                        {competition.name}
+                        {league.name}
                     </div>
                     <div
                         className="uppercase"
@@ -242,7 +243,7 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
                             fontWeight: 600,
                         }}
                     >
-                        {competition.code || competition.type} · {t("competition.mdLabel", { md: competition.activeMatchDay || "—" })}
+                        {league.label} · {league.weekly ? t("nhl.weekOnly", { week: round }) : t("competition.mdLabel", { md: round })}
                     </div>
                 </div>
             </div>
@@ -283,7 +284,8 @@ function LeagueTileBody({ league, active, badge }: { league: LeagueSummary; acti
 function LeagueDetailPane({ league }: { league: LeagueSummary }) {
     const t = useTranslations();
     const formatKickoff = useFormatKickoff();
-    const { competition, userPoints, fixturesCount, nextFixtures } = league;
+    const { weekly, userPoints, fixturesCount, nextFixtures } = league;
+    const round = league.round ?? "—";
 
     return (
         <div className="card" style={{ padding: "20px 22px" }}>
@@ -308,9 +310,9 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         flexShrink: 0,
                     }}
                 >
-                    {competition.emblem ? (
+                    {league.emblem ? (
                         <Image
-                            src={competition.emblem}
+                            src={league.emblem}
                             alt=""
                             width={46}
                             height={46}
@@ -318,13 +320,13 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                         />
                     ) : (
                         <span className="font-display" style={{ fontWeight: 800, fontSize: 22 }}>
-                            {competition.code?.slice(0, 1) ?? "?"}
+                            {league.label.slice(0, 1)}
                         </span>
                     )}
                 </div>
                 <div style={{ flex: 1 }}>
                     <div className="eyebrow">
-                        {competition.code || competition.type} · {t("competition.matchday", { matchday: competition.activeMatchDay || "—" })}
+                        {league.label} · {weekly ? t("nhl.weekOnly", { week: round }) : t("competition.matchday", { matchday: round })}
                     </div>
                     <h2
                         className="font-display"
@@ -335,10 +337,10 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                             marginTop: 2,
                         }}
                     >
-                        {competition.name}
+                        {league.name}
                     </h2>
                 </div>
-                <ButtonLink href={`/competition/${competition.id}`} variant="brand" size="sm" className="flex-shrink-0">
+                <ButtonLink href={league.href} variant="brand" size="sm" className="flex-shrink-0">
                     {t("action.openArrow")}
                 </ButtonLink>
             </div>
@@ -353,13 +355,13 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                 }}
             >
                 <Stat label={t("stats.fixtures")} value={String(fixturesCount)} />
-                <Stat label={t("stats.matchdays")} value={String(competition.matchDays?.length ?? 0)} />
+                <Stat label={t(weekly ? "stats.weeks" : "stats.matchdays")} value={String(league.rounds)} />
                 <Stat label={t("stats.yourPoints")} value={String(userPoints)} />
             </div>
 
             <div style={{ padding: "16px 0 6px" }}>
                 <div className="eyebrow" style={{ marginBottom: 10 }}>
-                    {t("competition.nextFixtures", { name: competition.name })}
+                    {t("competition.nextFixtures", { name: league.name })}
                 </div>
                 {nextFixtures.length === 0 ? (
                     <div style={{ fontSize: 13, color: "var(--ink2)", padding: "12px 0" }}>
@@ -368,8 +370,8 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                 ) : (
                     nextFixtures.map((m, i) => (
                         <Link
-                            key={m.id}
-                            href={`/match/${m.id}`}
+                            key={m.href}
+                            href={m.href}
                             className="flex items-center"
                             style={{
                                 gap: 10,
@@ -390,7 +392,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                     flexShrink: 0,
                                 }}
                             >
-                                <LocalTime format={(tz) => formatKickoff(m.utcDate, tz)} />
+                                <LocalTime format={(tz) => formatKickoff(m.startsAt, tz)} />
                             </div>
                             <div className="flex items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>
                                 <span
@@ -401,7 +403,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                         textOverflow: "ellipsis",
                                     }}
                                 >
-                                    {m.homeTeam.name}
+                                    {m.home}
                                 </span>
                                 <span style={{ fontSize: 12, color: "var(--ink2)" }}>{t("common.vs")}</span>
                                 <span
@@ -412,10 +414,10 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                         textOverflow: "ellipsis",
                                     }}
                                 >
-                                    {m.awayTeam.name}
+                                    {m.away}
                                 </span>
                             </div>
-                            {m.predictedScore?.isPredicted ? (
+                            {m.pick ? (
                                 <span
                                     className="font-display uppercase"
                                     style={{
@@ -428,7 +430,7 @@ function LeagueDetailPane({ league }: { league: LeagueSummary }) {
                                         letterSpacing: 0.3,
                                     }}
                                 >
-                                    {m.predictedScore.home}–{m.predictedScore.away}
+                                    {m.pick.home}–{m.pick.away}
                                 </span>
                             ) : (
                                 <span className="eyebrow">

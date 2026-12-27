@@ -18,7 +18,6 @@
     "nav": {
         "dashboard": "Dashboard",
         "leagues": "Leagues",
-        "channels": "Channels",
         "bets": "Bets",
         "nhl": "NHL",
         "scoreboard": "Leaderboard",
@@ -282,6 +281,7 @@
         "hitRate": "Hit rate, last 25",
         "fixtures": "Fixtures",
         "matchdays": "Matchdays",
+        "weeks": "Weeks",
         "yourPoints": "Your points",
         "heading": "Your stats"
     },
@@ -564,11 +564,6 @@
         "awayOpponent": "@ {opponent}",
         "decidedPenalties": "pens",
         "decidedExtraTime": "a.e.t."
-    },
-    "sport": {
-        "label": "Sport",
-        "football": "⚽ Football",
-        "hockey": "🏒 Hockey"
     },
     "sidebar": {
         "friendLeagues": "Leagues with friends",

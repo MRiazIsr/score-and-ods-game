@@ -22,7 +22,7 @@ export class DashboardService {
             predictionRepository.getTotalPoints(userId),
             nhlRepository.points(userId),
             predictionRepository.getPointsInRange(userId, start, end),
-            nhlRepository.points(userId, { gte: start, lt: end }),
+            nhlRepository.points(userId, { startsAt: { gte: start, lt: end } }),
             predictionRepository.getRecentScoredForUser(userId, RECENT),
             nhlRepository.recentScored(userId, RECENT),
         ]);
