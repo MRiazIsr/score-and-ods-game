@@ -6,17 +6,23 @@ const removeLeague = mock(async (..._args: unknown[]): Promise<string[] | null> 
 const removePicture = mock(async (_key: string) => {});
 const rename = mock(async (..._args: unknown[]) => true);
 const setTournaments = mock(async (..._args: unknown[]) => true);
+const setWidgetSites = mock(async (..._args: unknown[]) => true);
+const setPublic = mock(async (..._args: unknown[]) => true);
+const joinPublic = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
+const join = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
+const ban = mock(async (..._args: unknown[]) => true);
+const unban = mock(async (..._args: unknown[]) => true);
 const revalidatePath = mock(() => {});
 const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename } }));
+mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, joinPublic, join, ban, unban, setWidgetSites } }));
 mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next/navigation", () => ({ redirect }));
-const { createLeague, deleteLeague, setLeagueTournaments, renameLeague } = await import("./leagues");
+const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeaguePublic, joinPublicLeague, joinLeague, banLeagueMember, unbanLeagueMember, setWidgetSites: saveSites, switchWidgetOff } = await import("./leagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const submit = (...codes: string[]) => {
@@ -31,13 +37,28 @@ beforeEach(() => {
     create.mockClear();
     setTournaments.mockClear();
     rename.mockClear();
+    setPublic.mockClear();
+    setWidgetSites.mockClear();
+    joinPublic.mockClear();
+    ban.mockClear();
+    unban.mockClear();
     revalidatePath.mockClear();
     removePicture.mockClear();
 });
 
 test("a new league gets the ticked tournaments", async () => {
     await expect(submit("NHL", "PL")).rejects.toThrow("redirect /league/l1");
-    expect(create).toHaveBeenCalledWith("u1", "Friday", ["PL", "NHL"]);
+    expect(create).toHaveBeenCalledWith("u1", "Friday", ["PL", "NHL"], false);
+});
+
+test("a league is public only when that was ticked, and an error keeps the tick", async () => {
+    const form = new FormData();
+    form.set("name", "Friday");
+    form.set("public", "on");
+    expect(await createLeague({}, form)).toEqual({ message: "tournaments", name: "Friday", tournaments: [], isPublic: true });
+    form.set("tournaments", "PL");
+    await expect(createLeague({}, form)).rejects.toThrow("redirect /league/l1");
+    expect(create).toHaveBeenCalledWith("u1", "Friday", ["PL"], true);
 });
 
 test("a new or a deleted league drops the preloaded lists before the redirect", async () => {
@@ -48,8 +69,8 @@ test("a new or a deleted league drops the preloaded lists before the redirect", 
 });
 
 test("a league without a known tournament is not created, and the form keeps what was typed", async () => {
-    expect(await submit()).toEqual({ message: "tournaments", name: "Friday", tournaments: [] });
-    expect(await submit("BL1")).toEqual({ message: "tournaments", name: "Friday", tournaments: [] });
+    expect(await submit()).toEqual({ message: "tournaments", name: "Friday", tournaments: [], isPublic: false });
+    expect(await submit("BL1")).toEqual({ message: "tournaments", name: "Friday", tournaments: [], isPublic: false });
     expect(create).not.toHaveBeenCalled();
 });
 
@@ -57,7 +78,7 @@ test("a wrong name keeps the ticked tournaments", async () => {
     const form = new FormData();
     form.set("name", " ");
     form.append("tournaments", "NHL");
-    expect(await createLeague({}, form)).toEqual({ nameError: "name", name: " ", tournaments: ["NHL"] });
+    expect(await createLeague({}, form)).toEqual({ nameError: "name", name: " ", tournaments: ["NHL"], isPublic: false });
 });
 
 test("the owner changes the tournaments", async () => {
@@ -94,4 +115,61 @@ test("a wrong name, or somebody else's league, is refused", async () => {
     expect(rename).not.toHaveBeenCalled();
     rename.mockImplementationOnce(async () => false);
     expect(await renameLeague(ID, "Saturday")).toEqual({ message: "notAllowed" });
+});
+
+test("the owner opens and closes the league, nobody else", async () => {
+    expect(await setLeaguePublic(ID, true)).toBeNull();
+    expect(await setLeaguePublic(ID, "false" as never)).toBeNull();
+    expect(setPublic.mock.calls).toEqual([[ID, "u1", true], [ID, "u1", false]]);
+    setPublic.mockImplementationOnce(async () => false);
+    expect(await setLeaguePublic(ID, true)).toEqual({ message: "notAllowed" });
+});
+
+test("a player joins a public league, and a closed one says no without a word about a link", async () => {
+    await expect(joinPublicLeague(ID)).rejects.toThrow("redirect /league/l1");
+    expect(joinPublic).toHaveBeenCalledWith(ID, "u1");
+    joinPublic.mockImplementationOnce(async () => ({ ok: false, reason: "notFound" }));
+    expect(await joinPublicLeague(ID)).toEqual({ message: "notAllowed" });
+    joinPublic.mockImplementationOnce(async () => ({ ok: false, reason: "full" }));
+    expect(await joinPublicLeague(ID)).toEqual({ message: "full" });
+    joinPublic.mockClear();
+    expect(await joinPublicLeague("x")).toEqual({ message: "notAllowed" });
+    session = { isLoggedIn: false };
+    await expect(joinPublicLeague(ID)).rejects.toThrow("redirect /login");
+    expect(joinPublic).not.toHaveBeenCalled();
+});
+
+test.each([["ban", banLeagueMember, ban], ["unban", unbanLeagueMember, unban]] as const)("%s: for the owner only, and the page is read again", async (_name, action, change) => {
+    const PLAYER = "7a2d2d2f-8a57-4a39-9a55-0d6d2c3c1a22";
+    expect(await action(ID, PLAYER)).toBeNull();
+    expect(change).toHaveBeenCalledWith(ID, "u1", PLAYER);
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
+    change.mockImplementationOnce(async () => false);
+    expect(await action(ID, PLAYER)).toEqual({ message: "notAllowed" });
+    change.mockClear();
+    expect(await action(ID, "x")).toEqual({ message: "notAllowed" });
+    session = { isLoggedIn: false };
+    await expect(action(ID, PLAYER)).rejects.toThrow("redirect /login");
+    expect(change).not.toHaveBeenCalled();
+});
+
+test("a banned player is told so, by the link and by the button", async () => {
+    const banned = async () => ({ ok: false, reason: "banned" });
+    join.mockImplementationOnce(banned);
+    expect(await joinLeague("abcdefghjk")).toEqual({ message: "banned" });
+    joinPublic.mockImplementationOnce(banned);
+    expect(await joinPublicLeague(ID)).toEqual({ message: "banned" });
+});
+
+test("the widget is switched on with websites, and off with a button of its own", async () => {
+    for (const [raw, message] of [["localhost", "site"], [" ", "site"], ["a.com b.com c.com d.com e.com f.com", "tooManySites"]]) {
+        expect(await saveSites(ID, raw)).toEqual({ message });
+    }
+    expect(setWidgetSites).not.toHaveBeenCalled();
+    expect(await saveSites(ID, "https://www.a.com/x\nb.com")).toBeNull();
+    expect(setWidgetSites).toHaveBeenLastCalledWith(ID, "u1", ["a.com", "b.com"]);
+    expect(await switchWidgetOff(ID)).toBeNull();
+    expect(setWidgetSites).toHaveBeenLastCalledWith(ID, "u1", []);
+    setWidgetSites.mockResolvedValueOnce(false);
+    expect(await saveSites(ID, "a.com")).toEqual({ message: "notAllowed" });
 });

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { createLeague } from "@/app/actions/leagues";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
+import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
@@ -34,9 +35,10 @@ export default function NewLeagueForm() {
                     autoComplete="off"
                     required
                 />
-                <div style={{ margin: "20px 0 24px" }}>
+                <div className="grid gap-4" style={{ margin: "20px 0 24px" }}>
                     {/* React empties the form after an answer: the key brings back what was ticked. */}
                     <TournamentPicker key={state.tournaments?.join()} ticked={state.tournaments ?? ["PL"]} />
+                    <PublicPicker key={`public-${state.isPublic}`} ticked={state.isPublic ?? false} />
                 </div>
                 <SubmitButton buttonText={t("create")} pending={pending} />
             </form>

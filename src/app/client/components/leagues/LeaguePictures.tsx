@@ -8,7 +8,7 @@ import { Button, buttonClass } from "@/app/client/components/ui/Button";
 import { PICTURE_MAX_BYTES, PICTURE_TYPES, type PictureKind } from "@/app/lib/leaguePictures";
 
 /** The owner's avatar and banner. The result is seen at the top of the page. */
-export function LeaguePictures({ leagueId, has }: { leagueId: string; has: Record<PictureKind, boolean> }) {
+export function LeaguePictures({ leagueId, has }: { leagueId: string; has: Record<"avatar" | "banner", boolean> }) {
     const t = useTranslations("privateLeague");
     return (
         <fieldset>
@@ -22,7 +22,8 @@ export function LeaguePictures({ leagueId, has }: { leagueId: string; has: Recor
     );
 }
 
-function PictureRow({ leagueId, kind, has }: { leagueId: string; kind: PictureKind; has: boolean }) {
+/** One picture of the league, saved as soon as it is chosen. */
+export function PictureRow({ leagueId, kind, has }: { leagueId: string; kind: PictureKind; has: boolean }) {
     const t = useTranslations("privateLeague");
     const router = useRouter();
     const [pending, start] = useTransition();

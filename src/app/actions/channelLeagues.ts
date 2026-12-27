@@ -9,9 +9,11 @@ import type { LeagueActionState } from "@/app/actions/leagues";
 import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
+import { readPromoLink } from "@/app/lib/promoLink";
 import { consumeRateLimit } from "@/app/lib/rateLimit";
 import { channelLeagueRepository as leagues, type ChannelSettings } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
+import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { postNow } from "@/app/server/services/channelPosting";
 import { isTimeZone } from "@/app/server/services/channelSchedule";
 import { forgetTables } from "@/app/server/services/tableCache";
@@ -41,7 +43,9 @@ const Settings = z.object({
 const GameIds = z.array(z.int().positive().max(2_147_483_647)).max(200);
 
 const errorTexts = () => getTranslations("channels.errors");
-const refresh = () => revalidatePath("/channels/[id]", "page");
+const refresh = () => revalidatePath("/league/[id]/telegram", "page");
+/** The league is also in the lists of the site, which the browser keeps. */
+const refreshLeagues = () => revalidatePath("/league/[id]", "page");
 const tooOften = (action: string, me: string) => !consumeRateLimit(`channels.${action}:${me}`, PER_MINUTE, 60_000).allowed;
 
 /** The checks all actions share. `act` gives nothing when the player may not do it; a message means that nothing was changed. */
@@ -70,9 +74,13 @@ export async function createChannelLeague(_: ChannelSettingsState, form: FormDat
     const settings = await parseSettings(form);
     if ("errors" in settings) return settings;
     const t = await errorTexts();
-    const result = await asPlayer("createChannelLeague", [], async (me) => (await leagues.create(me, settings.data)) ?? { message: t("tooMany") });
+    const result = await asPlayer("createChannelLeague", [], async (me) => {
+        const made = await leagues.create(me, settings.data);
+        return typeof made === "string" ? { message: t(made) } : made;
+    });
     if ("message" in result) return result;
-    redirect(`/channels/${result.id}`);
+    refreshLeagues();
+    redirect(`/league/${result.id}/telegram`);
 }
 
 export async function saveChannelSettings(id: string, _: ChannelSettingsState, form: FormData): Promise<ChannelSettingsState> {
@@ -84,10 +92,32 @@ export async function saveChannelSettings(id: string, _: ChannelSettingsState, f
     return { saved: true };
 }
 
+export async function setChannelMode(id: string, mode: ChannelGameMode): Promise<LeagueActionState> {
+    const result = await asPlayer("setChannelMode", [id], async (me) => {
+        if (!Settings.shape.mode.safeParse(mode).success) return false;
+        const league = await leagues.findForOwner(id, me);
+        return league && leagues.saveSettings(id, me, { ...league, mode }, new Date());
+    });
+    if (result !== true) return result;
+    refresh();
+    return null;
+}
+
 /** `gameIds`: all ticks. Those that are left out are removed. */
 export async function selectChannelGames(id: string, gameIds: number[]): Promise<LeagueActionState> {
     const result = await asPlayer("selectChannelGames", [id], async (me) =>
         GameIds.safeParse(gameIds).success && leagues.selectGames(id, me, gameIds, new Date()));
+    if (result !== true) return result;
+    refresh();
+    return null;
+}
+
+/** Where the advertising banner leads. An empty one takes the banner off the mini app. */
+export async function setPromoLink(id: string, raw: string): Promise<LeagueActionState> {
+    const t = await errorTexts();
+    const url = readPromoLink(String(raw));
+    if (!url && String(raw).trim()) return { message: t("promoLink") };
+    const result = await asPlayer("setPromoLink", [id], (me) => privateLeagueRepository.setPromoLink(id, me, url));
     if (result !== true) return result;
     refresh();
     return null;
@@ -128,10 +158,4 @@ export async function setChannelPlayerHidden(id: string, userId: string, hidden:
     forgetTables(id);
     refresh();
     return null;
-}
-
-export async function deleteChannelLeague(id: string): Promise<LeagueActionState> {
-    const result = await asPlayer("deleteChannelLeague", [id], (me) => leagues.delete(id, me));
-    if (result !== true) return result;
-    redirect("/channels");
 }

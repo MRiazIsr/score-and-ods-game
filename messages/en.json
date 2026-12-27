@@ -26,7 +26,7 @@
         "main": "Main sections",
         "landing": {
             "scoring": "Scoring",
-            "comingSoon": "What's coming"
+            "comingSoon": "Website and Telegram"
         }
     },
     "auth": {
@@ -189,9 +189,9 @@
             "description": "Name it, pick a competition and send the invite. Inside is a leaderboard just for your group, and points come from the usual predictions."
         },
         "feature2": {
-            "label": "Coming soon · Widgets and Telegram",
-            "heading": "Match cards as widgets\nand Telegram mini-apps.",
-            "description": "You'll be able to drop a fixture on your blog or Notion, and to predict inside Telegram without leaving the chat."
+            "label": "Widget and Telegram",
+            "heading": "A league on your website\nand in your Telegram channel.",
+            "description": "Visitors of your website make their picks right on the page, without signing up. Subscribers of your channel play inside Telegram. There is one table for all."
         },
         "preview": {
             "leagueName": "Office League",
@@ -217,7 +217,7 @@
             "outcome": "Right outcome",
             "outcomeExample": "You: 1–0  ·  Final: 3–0"
         },
-        "soonNote": "Widgets and Telegram are not available yet, the picture is an example."
+        "soonNote": "The picture is an example."
     },
     "hero": {
         "frame1": {
@@ -629,7 +629,7 @@
                     "heading": "What this is",
                     "body": [
                         "Pick The Score is a free game of predicting football and hockey scores.",
-                        "There is no real money, there are no payments and no prizes. Points have no value and cannot be exchanged.",
+                        "There is no real money and there are no payments. Pick The Score gives no prizes. Points have no value and cannot be exchanged.",
                         "The Bets section uses virtual coins only. They cannot be bought, withdrawn or exchanged."
                     ]
                 },
@@ -650,9 +650,32 @@
                     ]
                 },
                 {
+                    "heading": "Advertising in the mini app",
+                    "body": [
+                        "The advertising banner in the mini app of a channel is placed by the owner of the channel, who chooses the advertising and answers for it, also under the laws of their country. Pick The Score neither sells nor checks it."
+                    ]
+                },
+                {
+                    "heading": "The widget of a league on a website",
+                    "body": [
+                        "The creator of a league may put its widget on their website. They answer for that website and for everything promised on it. In the widget one person plays in a league only once."
+                    ]
+                },
+                {
+                    "heading": "Prizes of leagues",
+                    "body": [
+                        "The creator of a league may promise prizes to its players. Only the creator gives them and answers for them, also under the laws of their country.",
+                        "Taking money for taking part is forbidden: no entry fee, no stakes, no drawing of lots. Prizes go by the table only.",
+                        "Bets and virtual coins never lead to prizes.",
+                        "Telegram does not run these contests and has nothing to do with the prizes."
+                    ]
+                },
+                {
                     "heading": "Suspension",
                     "body": [
-                        "We can suspend an account for breaking these terms, for hacking or for disturbing the site."
+                        "We can suspend an account for breaking these terms, for hacking or for disturbing the site.",
+                        "The creator of a league can ban a player from it. The player cannot join that league again and gets a strike. Strikes from 10 different league creators block the account on the site.",
+                        "If your account was blocked by mistake, write to support@pickthescore.app."
                     ]
                 },
                 {
@@ -679,9 +702,12 @@
                     "body": [
                         "Your email, for sign-in and password recovery.",
                         "Your username, your tag (if you set one earlier), picks, virtual bets and points, the tournaments and favourite teams chosen for your home page.",
-                        "Private leagues: name, avatar and banner, creator, members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
+                        "Private leagues: name, avatar and banner, creator, access (private or public), members and the date of joining. Hidden data in the pictures, such as the place, is removed.",
+                        "Prizes of leagues: the prizes and periods the creator wrote and “How to get the prize”. When a period with prizes ends, we store its winners: name, place, prize, and whether it was handed over.",
+                        "Bans in leagues: who was banned, by whom, in which league and when. They are kept after the league is deleted.",
                         "Telegram channel leagues: the Telegram id and name of everyone who predicts in one.",
                         "Your password only as a hash: we never see the password itself.",
+                        "Players of a widget on another website: name, tag and picks. An email only if the player entered it for prizes. Instead of a password the player’s browser keeps a random key, and we keep only its hash.",
                         "The id of your Google account, if you sign in with Google.",
                         "The server error log can contain the email or username typed at sign-in."
                     ]
@@ -690,8 +716,11 @@
                     "heading": "What other players see",
                     "body": [
                         "Your username, tag and points on the leaderboard, and your profit in the table of virtual bets.",
-                        "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members.",
-                        "The Telegram name and points of those who play in a Telegram channel, in the table and posts of that channel.",
+                        "Members of a private league see each other in its table. Everyone with the invite link sees the name and pictures of the league, its creator’s username and the number of members; for a public league every player sees them.",
+                        "Only the creator of a league sees who is banned in it.",
+                        "The prizes of a league, who is on their places now and who has won them, for the players of that league. Whether a prize was handed over, only the creator sees.",
+                        "The name and points of everyone who plays in the league of a Telegram channel, in its table: in the posts of the channel, in the mini app, and on the site for members of the league. For players from Telegram it is the Telegram name, for players from the site the tag or username.",
+                        "If the creator of a league puts its widget on a website, the visitors of that website see the names and points of all players of the league. The page of the league names the website. Only the creator of the league sees the email of a widget player, and only if the player has won a prize.",
                         "How many players picked each score of a match, without names.",
                         "Other players do not see your email."
                     ]
@@ -701,6 +730,7 @@
                     "body": [
                         "One cookie keeps your sign-in and language for up to 30 days.",
                         "Signing in with Google adds two helper cookies for 10 minutes.",
+                        "The widget on another website sets no cookie. The key of the player lies in the storage of that website in the browser, and the scripts of that website can read it.",
                         "The site has no ads and no analytics."
                     ]
                 },
@@ -717,6 +747,7 @@
                     "heading": "Deleting your data",
                     "body": [
                         "To delete your account and picks, write to support@pickthescore.app from the email of your account.",
+                        "A player of a widget can write us their tag and the league. When a league is deleted, its widget players are deleted with their emails and picks.",
                         "Encrypted backups are made once a day and the last five are kept. Your data leaves them as they are replaced."
                     ]
                 },
@@ -742,6 +773,13 @@
         "allTournaments": "All tournaments",
         "saveTournaments": "Save the tournaments",
         "tournamentsSaved": "Tournaments saved.",
+        "public": "Public league",
+        "publicHint": "All players see a public league on the page “Leagues”: its name, pictures, your username and the number of members. They can join without a link. Only members see the table.",
+        "savePublic": "Save the access",
+        "publicSaved": "Access saved.",
+        "publicHeading": "Public leagues",
+        "join": "Join",
+        "joinName": "Join the league “{name}”",
         "members": "{count, plural, one {# member} other {# members}}",
         "back": "← Leagues",
         "scoringNote": "Only members of the league are in the table. All predictions count, even those made before joining.",
@@ -761,6 +799,13 @@
         "picturesHint": "JPG, PNG or WebP up to 5 MB, cut around the center. Everyone with the invite link can see them.",
         "avatar": "Avatar",
         "banner": "Banner",
+        "promo": "Advertising picture",
+        "tab": {
+            "label": "Parts of the league",
+            "league": "League",
+            "telegram": "Telegram",
+            "widget": "Website"
+        },
         "pictureUpload": "Upload",
         "pictureReplace": "Replace",
         "pictureRemove": "Remove",
@@ -771,6 +816,14 @@
         "remove": "Remove",
         "removeName": "Remove {name}",
         "removeQuestion": "Remove {name}? The invite link will change and the old one will stop working.",
+        "removeQuestionPublic": "Remove {name}? The league is public, so the player can join again.",
+        "ban": "Ban",
+        "banName": "Ban {name}",
+        "banQuestion": "Ban {name}? The player can never join this league again and gets a strike. 10 strikes from different league creators block the account on the site.",
+        "banned": "Banned players",
+        "unban": "Lift the ban",
+        "unbanName": "Lift the ban of {name}",
+        "unbanQuestion": "Lift the ban of {name}? The strike goes away, and the player can join again.",
         "replaceLink": "Replace the link",
         "replaceQuestion": "The old link will stop working. Members stay in the league.",
         "replaceConfirm": "Replace",
@@ -788,7 +841,10 @@
             "failed": "That did not work. Please try again.",
             "pictureSize": "The file is larger than 5 MB",
             "pictureType": "This file does not work. Choose a JPG, PNG or WebP picture.",
-            "tooManyPictures": "Too many uploads. Try again in an hour."
+            "tooManyPictures": "Too many uploads. Try again in an hour.",
+            "banned": "You are banned in this league, so you cannot join it.",
+            "site": "Enter the addresses of websites, such as site.com. No port, no IP address.",
+            "tooManySites": "You can name 5 websites at most."
         },
         "invite": {
             "eyebrow": "Invitation",
@@ -804,17 +860,62 @@
             "deadText": "It was replaced, the league was deleted or there is a typo in the address. Ask the person who invited you for a new link.",
             "toLeagues": "To the leagues",
             "toHome": "Home page"
+        },
+        "channel": {
+            "heading": "Telegram channel",
+            "open": "Open the channel",
+            "games": "Games of the league",
+            "gamesText": "Only these games give points: the bot posted them in the channel.",
+            "noGames": "There are no open games now. New ones appear after the next post in the channel.",
+            "scoringNote": "Only games posted in the channel count. The table has everyone who predicted them, in Telegram or on the site.",
+            "below": "Your place: {place}, points: {points}.",
+            "notice": "Your name and points will be visible in the Telegram channel “{channel}”.",
+            "noticeNew": "This is the league of a Telegram channel: your name and points will be visible there.",
+            "newest": "The newest {shown} of {count} members from the site.",
+            "deleteQuestion": "Delete the league for good? The posts in the channel stop and the table disappears. Players keep their predictions.",
+            "playing": "Playing: {count}"
+        },
+        "widget": {
+            "intro": "The widget shows this league on your website. Visitors make their picks right on the page, without signing up: a name and a tag are enough. For prizes they also need an email. Free during the test.",
+            "sites": {
+                "heading": "Your websites",
+                "text": "The widget opens on these websites only. One address per line, {max} at most. They need https. With and without www is one address, name other subdomains separately.",
+                "warning": "Every visitor of these websites will see the names and points of the players of this league. The members will see a note about it on the page of the league.",
+                "noChannel": "This is the league of a Telegram channel: it has only the games posted there. Until a channel is connected, the widget gets no new games.",
+                "on": "Switch the widget on",
+                "save": "Save websites",
+                "saved": "Saved"
+            },
+            "off": "Switch the widget off",
+            "offQuestion": "Switch the widget off? It disappears from the websites and the addresses are removed. Players and points stay in the league.",
+            "code": "Code for the website",
+            "codeText": "Put this line where the league should be. The widget is as wide as its place and finds its own height. Language of the widget:",
+            "language": "Language of the widget",
+            "copy": "Copy",
+            "copied": "Code copied",
+            "copyByHand": "The code is selected, copy it by hand",
+            "builders": "Website builders that put foreign code into a frame of their own, such as Wix and Google Sites, do not work yet.",
+            "look": "Look of the widget",
+            "lookInTelegram": "The mini app and the widget share one look. You set it in the tab “Telegram”.",
+            "players": "Players from the website",
+            "playersInTelegram": "Players from the website are in the common list in the tab “Telegram”.",
+            "playersHint": "A banned player cannot play in this league any more. The list of banned players is in the tab “League”.",
+            "noPlayers": "Nobody plays from the website yet.",
+            "toTelegram": "Open the tab “Telegram”",
+            "shownOn": "{count, plural, one {Visitors of {sites} see this table.} other {Visitors of these websites see this table: {sites}.}}",
+            "notice": "Another website shows the table of this league: its visitors will see your name and points.",
+            "scoringNote": "The table has the members of the league and the players from the website. All picks of the members count, also those made before joining.",
+            "deleteQuestion": "Players from the website are deleted with their picks and emails."
         }
     },
     "channels": {
         "title": "League for a Telegram channel",
-        "intro": "Your subscribers predict NHL scores right in Telegram. The bot posts the games, the results and the table in your channel.",
+        "intro": "Your subscribers predict NHL scores right in Telegram. The bot posts the games, the results and the table in your channel. The same league also appears on the page “Leagues”.",
         "free": "Free during the test.",
         "yours": "Your leagues",
         "newHeading": "New league",
         "create": "Create the league",
         "limit": "You have {max} leagues, which is the most. Delete one of them to create a new one.",
-        "back": "← Channel leagues",
         "zoneNote": "Times on this page: {zone}.",
         "state": {
             "new": "Not connected",
@@ -849,7 +950,7 @@
             "step1": "Press “Connect a channel”. Our Telegram bot opens in a new tab.",
             "step2": "In the bot, press “Start”, then “Выбрать канал” (choose a channel). The bot gets the right to post messages.",
             "step3": "Come back here and press “Refresh”. After that the first post comes out on schedule.",
-            "step3Selected": "Come back here, press “Refresh” and tick the games. The bot posts only those.",
+            "step3Selected": "Come back here and press “Refresh”. The bot posts only the games you tick below.",
             "button": "Connect a channel",
             "refresh": "Refresh",
             "opened": "Choose the channel in the bot, then come back and press “Refresh”. The link works for 1 hour.",
@@ -859,7 +960,7 @@
             "heading": "Next post",
             "at": "{day} at {time} the bot will post {count, plural, one {# game} other {# games}} by itself:",
             "none": "There are no games in the next 7 days.",
-            "noneSelected": "No games are selected for the next 7 days. Tick them below.",
+            "noneSelected": "No games are selected for the next 7 days, so there will be no posts. Tick them in “Choice of games”.",
             "notScheduled": "No post is scheduled in the next 7 days.",
             "notByItself": "These games do not go out by themselves. Press “Post now”.",
             "disconnected": "Posts will start again when you reconnect the channel.",
@@ -883,7 +984,11 @@
             "postedDays": "Already posted: {count}",
             "save": "Save the choice",
             "saved": "The choice is saved.",
-            "none": "There are no games this week and next week."
+            "none": "There are no games this week and next week.",
+            "all": "The bot posts every NHL game. If you do not want all of them, tick the games yourself.",
+            "choose": "Choose the games myself",
+            "postAll": "Post all games",
+            "hintNew": "Tick the games for the posts and press “Save the choice”. The bot starts posting them when you connect a channel."
         },
         "posts": {
             "heading": "Last posts",
@@ -902,20 +1007,56 @@
             "points": "{count, plural, one {# point} other {# points}}",
             "list": "Show the other players",
             "listNewest": "Show the {max} newest players",
-            "hint": "A hidden player is not in the table or the posts. They can still predict and are not told that they are hidden.",
+            "hint": "A hidden player is not in the table or the posts, can still predict and does not learn of it. A banned player can no longer play in this league. The list of banned players is in the tab “League”.",
             "hidden": "hidden",
             "hide": "Hide",
             "show": "Show",
             "hideName": "Hide the player {name}",
-            "showName": "Show the player {name}"
+            "showName": "Show the player {name}",
+            "site": "from the site"
         },
         "settings": "Settings",
-        "delete": {
-            "heading": "Deletion",
-            "button": "Delete the league",
-            "question": "Delete the league for good? The posts stop and the table disappears. Posts that are already in the channel stay there."
+        "promo": {
+            "heading": "Advertising banner",
+            "text": "The banner stands under the header of the mini app, above all tabs, and is marked as advertising. The picture is shown whole. 1200 × 400 fits best, JPG, PNG or WebP up to 5 MB. You answer for the advertising.",
+            "on": "Players see the banner.",
+            "off": "The banner appears when it has both a picture and a link.",
+            "link": "Link",
+            "linkHint": "Where the banner leads: a site with https:// or a t.me channel. An empty link takes the banner off.",
+            "save": "Save the link",
+            "saved": "Saved."
+        },
+        "look": {
+            "heading": "Look of the mini app",
+            "schemes": "Ready schemes",
+            "ice": "Ice",
+            "night": "Night",
+            "red": "Red",
+            "forest": "Forest",
+            "gold": "Gold",
+            "graphite": "Graphite",
+            "fromBanner": "Colors from the banner",
+            "otherBanner": "Another banner",
+            "variant": "Option {n}",
+            "bannerNew": "After “Save the look” this becomes the league banner, on the site too.",
+            "noColors": "Could not take colors from the picture. Choose another one.",
+            "background": "Background",
+            "accent": "Accent",
+            "picture": "Background picture",
+            "pictureRemove": "Remove picture",
+            "adjusted": "The accent was adjusted so that text can be read.",
+            "button": "Button color",
+            "buttonAsAccent": "Same as accent",
+            "buttonHint": "Until you choose one, buttons take the accent.",
+            "preview": "What players will see",
+            "pictures": "The avatar and the banner can also be uploaded in the tab “League”.",
+            "save": "Save the look",
+            "saved": "Saved.",
+            "reset": "Back to the usual look",
+            "resetQuestion": "Remove the colors and the background picture? The banner and the avatar stay."
         },
         "errors": {
+            "promoLink": "This has to be the address of a site that starts with https://",
             "name": "Enter a name of 2 to 40 characters",
             "mode": "Choose which games to post",
             "timeZone": "Choose a time zone from the list",
@@ -925,7 +1066,80 @@
             "tooOften": "Too often. Wait a minute and try again.",
             "signedOut": "You are no longer signed in. Refresh the page and sign in again.",
             "notAllowed": "That did not work: the league has changed or you have no access to it. Refresh the page.",
-            "failed": "That did not work. Please try again."
+            "failed": "That did not work. Please try again.",
+            "tooManyLeagues": "You are already in 30 leagues. Leave one of them to create a new one."
+        }
+    },
+    "prizes": {
+        "heading": "Prizes",
+        "week": "This week · until {to}",
+        "dates": "{from} – {to}",
+        "season": "Season · {tournament}",
+        "place": "Place {from}",
+        "places": "Places {from}–{to}",
+        "fromBottom": "{n, plural, =1 {Last place} other {Place # from the bottom}}",
+        "candy": "Candy for a place from the bottom",
+        "now": "now: {names}",
+        "more": "and {count} more",
+        "nobody": "nobody yet",
+        "none": "There are no running prizes now.",
+        "who": "Prizes are given by the creator of the league, not by Pick The Score.",
+        "settings": {
+            "rules": "Taking money for taking part is forbidden, and bets and coins never lead to prizes. Only you answer for the prizes you promise.",
+            "kind": "Period of the prizes",
+            "WEEK": "Week",
+            "SEASON": "Season",
+            "DATES": "Own dates",
+            "repeat": "Repeat every week",
+            "tournament": "Tournament",
+            "from": "First day",
+            "to": "Last day",
+            "fixedDates": "The contest has begun on {from} and runs until {to}. These dates stay.",
+            "placeFrom": "Place from",
+            "placeTo": "to",
+            "text": "Prize",
+            "addPlace": "Add a place",
+            "removePlace": "Remove prize {n}",
+            "bottom": "Prize from the bottom (optional)",
+            "bottomPlace": "Place",
+            "bottomHint": "1 is the last place, 2 the one before.",
+            "seen": "The players already see these prizes. A change counts for them at once; periods that have ended keep their prizes.",
+            "save": "Save the prizes",
+            "saved": "Prizes saved.",
+            "off": "Remove these prizes",
+            "offQuestion": "Remove these prizes? Nobody can win them any more. Periods that have ended keep theirs.",
+            "offConfirm": "Remove",
+            "noSeason": "Season prizes can be added while a season is running.",
+            "note": "How to get the prize",
+            "noteHint": "Up to {max} characters, for the winners. Addresses do not become links.",
+            "saveNote": "Save",
+            "noteSaved": "Saved.",
+            "winners": "Winners",
+            "mark": "Mark handed over",
+            "unmark": "Undo",
+            "markName": "Mark “{prize}” for {name} as handed over",
+            "unmarkName": "Take back that {name} got “{prize}”",
+            "handed": "handed over on {date}",
+            "fromBottomPlace": "place {place}, the prize from the bottom"
+        },
+        "errors": {
+            "places": "Places go from 1 to 100, and no place may have two prizes",
+            "text": "Write every prize in 1 to 80 characters",
+            "empty": "Add at least one prize",
+            "tooMany": "At most 10 prizes for a period",
+            "dates": "Start today or later and end within a year",
+            "tournament": "Pick a tournament of the league",
+            "seasonOver": "This season is over, and the next one is not there yet",
+            "note": "Up to 200 characters"
+        },
+        "won": "You won",
+        "howTo": "How to get the prize",
+        "winners": "Winners · {period}",
+        "marks": {
+            "gold": "Gold cup",
+            "silver": "Silver cup",
+            "bronze": "Bronze cup",
+            "candy": "Candy"
         }
     }
 }

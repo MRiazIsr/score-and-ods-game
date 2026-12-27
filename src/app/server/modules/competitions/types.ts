@@ -111,6 +111,7 @@ export interface PredictedScore {
 // Scoreboard interfaces
 export interface ScoreBoardEntry {
     userId: string;
+    /** Empty in a channel league: `tag` then has the only name. */
     userName: string;
     tag: string | null;
     predictedCount: number;

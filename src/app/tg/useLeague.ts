@@ -1,35 +1,38 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PickInput } from "@/app/server/services/channelPlay";
 import type { Telegram } from "./useTelegram";
 
 /** Keys of the texts under app.failure. */
-export type Failure = "reopen" | "blocked" | "notFound" | "tooMany" | "network";
+export type Failure = "reopen" | "blocked" | "notFound" | "taken" | "tooMany" | "network";
 
-const FAILURES: Record<number, Failure> = { 401: "reopen", 403: "blocked", 404: "notFound", 429: "tooMany" };
+const FAILURES: Record<number, Failure> = { 401: "reopen", 403: "blocked", 404: "notFound", 409: "taken", 429: "tooMany" };
 const TIMEOUT_MS = 20_000;
 const SAME_RETURN_MS = 1000;
 
 /** `skew`: the server's clock minus the clock of the device, which can be wrong by hours. */
 export type Answer<T> = T & { skew: number };
 
-/** With `picks` it saves them, otherwise it reads. */
-export async function request<T extends object>({ initData, code }: Telegram, path: string, picks?: PickInput[]): Promise<Answer<T> | Failure> {
-    if (!/^\w+$/.test(code)) return "notFound"; // it goes into the path
+/** Who asks, and for which league: a player of the mini app, or a visitor of a website with the widget. */
+export type Access = Telegram | { api: string; key: string };
+
+/** With `body` it saves, otherwise it reads. */
+export async function request<T extends object>(access: Access, path: string, body?: object): Promise<Answer<T> | Failure> {
+    const isWidget = "api" in access;
+    if (!isWidget && !/^\w+$/.test(access.code)) return "notFound"; // it goes into the path
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
     try {
-        const response = await fetch(`/api/tg/league/${code}${path}`, {
-            method: picks ? "PUT" : "GET",
-            headers: { Authorization: `tma ${initData}`, ...(picks && { "Content-Type": "application/json" }) },
-            body: picks && JSON.stringify({ picks }),
+        const response = await fetch(isWidget ? access.api + path : `/api/tg/league/${access.code}${path}`, {
+            method: body ? "PUT" : "GET",
+            headers: { Authorization: isWidget ? `Widget ${access.key}` : `tma ${access.initData}`, ...(body && { "Content-Type": "application/json" }) },
+            body: body && JSON.stringify(body),
             signal: abort.signal,
         });
         // Before the status: an error page of somebody in between is not JSON, and not an answer of ours.
-        const body = await response.json();
+        const answer = await response.json();
         if (!response.ok) return FAILURES[response.status] ?? "network";
-        return { ...body, skew: Date.parse(response.headers.get("date") ?? "") - Date.now() || 0 };
+        return { ...answer, skew: Date.parse(response.headers.get("date") ?? "") - Date.now() || 0 };
     } catch {
         return "network";
     } finally {
@@ -47,7 +50,7 @@ export function takeTurns() {
 }
 
 /** Reads at once and on every return to the page. After a failure the last data stays. */
-export function useLeague<T extends object>(telegram: Telegram, path: string) {
+export function useLeague<T extends object>(access: Access, path: string) {
     const [data, setData] = useState<Answer<T> | null>(null);
     const [failure, setFailure] = useState<Failure | null>(null);
     const [takeTurn] = useState(takeTurns);
@@ -56,12 +59,12 @@ export function useLeague<T extends object>(telegram: Telegram, path: string) {
     const load = useCallback(async () => {
         lastRead.current = Date.now();
         const isNewest = takeTurn();
-        const answer = await request<T>(telegram, path);
+        const answer = await request<T>(access, path);
         if (!isNewest()) return;
         if (typeof answer === "string") return setFailure(answer);
         setFailure(null);
         setData(answer);
-    }, [telegram, path, takeTurn]);
+    }, [access, path, takeTurn]);
 
     useEffect(() => {
         const app = window.Telegram?.WebApp;

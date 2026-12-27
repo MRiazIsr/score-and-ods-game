@@ -5,10 +5,14 @@ import { prisma } from "../client";
 const activeUserWhere = { isDeleted: false };
 const visibleUserWhere = { isDeleted: false, isBanned: false };
 
-/** Not Telegram-only: players who came through a channel bot alone stay out of the site's own tables. */
+/** Not Telegram-only and not of a widget: players who came through a channel bot or a website alone stay out of the site's own tables. */
 export const siteAccountWhere = {
+    widgetLeagueId: null,
     OR: [{ telegramId: null }, { email: { not: null } }, { googleId: { not: null } }],
 } satisfies Prisma.UserWhereInput;
+
+/** As the tables show a player of a widget; widgetPlayers in channelTableRepository.ts writes the same in SQL. */
+export const widgetName = (u: Pick<User, "widgetName" | "username">) => `${u.widgetName} @${u.username}`;
 
 const USERNAME_MAX_LEN = 64;
 /** What a player may choose; generated usernames can be longer. */
@@ -78,6 +82,41 @@ export const userRepository = {
                 if (attempt === 3 || !isUniqueViolation(err, "username")) throw err;
             }
         }
+    },
+
+    /** The key decides who it is: the same one again, or twice at once, gives the same player. "taken": the username is. */
+    async createWidgetPlayer({ leagueId, keyHash, username, name, email }: { leagueId: string; keyHash: string; username: string; name: string; email: string | null }):
+        Promise<User | "taken"> {
+        try {
+            return await prisma.user.create({ data: { username, widgetLeagueId: leagueId, widgetKeyHash: keyHash, widgetName: name, widgetEmail: email } });
+        } catch (err) {
+            if (!isUniqueViolation(err, "username") && !isUniqueViolation(err, "widget_key_hash")) throw err;
+            return (await this.findByWidgetKey(leagueId, keyHash)) ?? "taken";
+        }
+    },
+
+    /** Also a banned one: the caller refuses them. */
+    async findByWidgetKey(leagueId: string, keyHash: string): Promise<User | null> {
+        return prisma.user.findFirst({ where: { widgetKeyHash: keyHash, widgetLeagueId: leagueId } });
+    },
+
+    async setWidgetEmail(id: string, email: string): Promise<void> {
+        await prisma.user.update({ where: { id }, data: { widgetEmail: email } });
+    },
+
+    /** Also when all of them are banned. */
+    async hasWidgetPlayers(leagueId: string): Promise<boolean> {
+        return (await prisma.user.findFirst({ where: { widgetLeagueId: leagueId }, select: { id: true } })) !== null;
+    },
+
+    /** The newest first, for the owner of the league. */
+    async widgetPlayers(leagueId: string, limit: number): Promise<{ userId: string; name: string }[]> {
+        const found = await prisma.user.findMany({
+            where: { ...visibleUserWhere, widgetLeagueId: leagueId, bansGot: { none: { leagueId } } },
+            orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+            take: limit,
+        });
+        return found.map((u) => ({ userId: u.id, name: widgetName(u) }));
     },
 
     async create(data: Prisma.UserCreateInput): Promise<User> {
@@ -153,6 +192,7 @@ export const userRepository = {
         return prisma.user.findMany({
             where: {
                 ...visibleUserWhere,
+                widgetLeagueId: null,
                 id: ids && { in: ids },
                 OR: [{ usernameChosenAt: { not: null } }, { predictions: { some: {} } }],
                 AND: opts?.siteOnly ? siteAccountWhere : undefined,

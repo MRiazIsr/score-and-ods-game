@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { type ChannelGameMode, type ChannelLeague, type Prisma, PrismaClient } from "@prisma/client";
+import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 import type { BotApi, SendResult } from "@/app/server/telegram/botApi";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -55,12 +56,10 @@ describe.skipIf(!url)("channelPosting", async () => {
         await db.team.deleteMany();
     };
     const addLeague = (data: Partial<Prisma.ChannelLeagueUncheckedCreateInput> = {}) =>
-        db.channelLeague.create({
-            data: {
+        addChannelLeague(db, {
                 ownerId: owner, code: "first", name: "Ice", mode: "ALL" as ChannelGameMode, timeZone: "Europe/Moscow",
                 gamesTime: "12:00", resultsTime: "09:00", chatId: -1001, activeFrom: msk("20 00:00"), resultsFrom: msk("20 00:00"), ...data,
-            },
-        });
+            });
     const addGame = (id: number, startsAt: Date, status: "TIMED" | "FINISHED" | "POSTPONED" = "TIMED") =>
         db.nhlGame.create({
             data: { id, season: SEASON, gameType: 2, week: 13, gameDate: startsAt, startsAt, status, homeTeamId: 1, awayTeamId: 2, syncedAt: startsAt },
@@ -225,10 +224,10 @@ describe.skipIf(!url)("channelPosting", async () => {
     });
 
     test("a channel that is gone disconnects the league, and others are still served", async () => {
-        const gone = await addLeague();
-        const second = await addLeague({ code: "second", chatId: -1002 });
-        await addLeague({ code: "third", chatId: -1003, timeZone: "No/Such" });
-        await addLeague({ code: "fourth", chatId: -1004 });
+        const gone = await addLeague({ createdAt: msk("24 10:00") }); // the leagues take turns in order of creation
+        const second = await addLeague({ code: "second", chatId: -1002, createdAt: msk("24 10:01") });
+        await addLeague({ code: "third", chatId: -1003, timeZone: "No/Such", createdAt: msk("24 10:02") });
+        await addLeague({ code: "fourth", chatId: -1004, createdAt: msk("24 10:03") });
         await addGame(1, msk("25 03:00"));
         const answers = botThat((chatId) =>
             chatId === -1001 ? { kind: "refused", gone: true, description: "Forbidden" } : { kind: "sent", messageId: 5 });

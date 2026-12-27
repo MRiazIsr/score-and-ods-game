@@ -9,6 +9,7 @@ mock.module("next/cache", () => ({ revalidatePath: refreshed }));
 // Spies and not module mocks: the database tests in the same run need the real ones.
 const { channelLeagueRepository: leagues } = await import("@/app/server/db/repositories/channelLeagueRepository");
 const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
+const { privateLeagueRepository: site } = await import("@/app/server/db/repositories/privateLeagueRepository");
 const { keptTable } = await import("@/app/server/services/tableCache");
 const posting = await import("@/app/server/services/channelPosting");
 const actions = await import("./channelLeagues");
@@ -17,17 +18,17 @@ const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const PLAYER = "7a2d2d2f-8a57-4a39-9a55-0d6d2c3c1a22";
 const valid = { name: "  Ice   night ", mode: "ALL", timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
 const settings = { ...valid, name: "Ice night" };
-const league = { id: ID, name: "Ice night" } as ChannelLeague;
+const league = { id: ID, ...settings } as ChannelLeague;
 
 const spies = {
     create: spyOn(leagues, "create"),
     find: spyOn(leagues, "findForOwner"),
     save: spyOn(leagues, "saveSettings"),
     select: spyOn(leagues, "selectGames"),
-    remove: spyOn(leagues, "delete"),
     code: spyOn(leagues, "newConnectCode"),
     hide: spyOn(tables, "setHidden"),
     post: spyOn(posting, "postNow"),
+    promo: spyOn(site, "setPromoLink"),
 };
 const logged = spyOn(console, "error");
 const expectNoChange = () => Object.values(spies).forEach((spy) => expect(spy).not.toHaveBeenCalled());
@@ -41,11 +42,12 @@ const form = (over: object = {}) => {
 const calls = {
     create: () => actions.createChannelLeague({}, form()),
     save: (id: string = ID) => actions.saveChannelSettings(id, {}, form()),
+    mode: (id: string = ID) => actions.setChannelMode(id, "SELECTED"),
     select: (id: string = ID) => actions.selectChannelGames(id, [2026020602]),
     connect: (id: string = ID) => actions.connectChannel(id),
     post: (id: string = ID) => actions.postChannelNow(id, "2026-12-26"),
     hide: (id: string = ID) => actions.setChannelPlayerHidden(id, PLAYER, true),
-    remove: (id: string = ID) => actions.deleteChannelLeague(id),
+    promo: (id: string = ID) => actions.setPromoLink(id, "example.com"),
 };
 const { create: _, ...ofLeague } = calls;
 
@@ -64,7 +66,6 @@ beforeEach(() => {
     spies.find.mockResolvedValue(league);
     spies.save.mockResolvedValue(true);
     spies.select.mockResolvedValue(true);
-    spies.remove.mockResolvedValue(true);
     spies.code.mockResolvedValue("abcdefghij");
     spies.hide.mockResolvedValue(true);
     spies.post.mockResolvedValue("sent");
@@ -102,7 +103,7 @@ describe.each(Object.entries(ofLeague))("%s: a league", (_name, call) => {
     test("of another owner: a message", async () => {
         spies.find.mockResolvedValue(null);
         spies.code.mockResolvedValue(null);
-        for (const spy of [spies.save, spies.select, spies.remove, spies.hide]) spy.mockResolvedValue(false);
+        for (const spy of [spies.save, spies.select, spies.hide]) spy.mockResolvedValue(false);
         expect(await call()).toMatchObject({ message: "notAllowed" });
         expect(spies.post).not.toHaveBeenCalled();
     });
@@ -129,13 +130,15 @@ describe("settings", () => {
     });
 
     test("a new league opens its page", async () => {
-        await expect(calls.create()).rejects.toMatchObject({ digest: expect.stringContaining(`/channels/${ID};`) });
+        await expect(calls.create()).rejects.toMatchObject({ digest: expect.stringContaining(`/league/${ID}/telegram;`) });
         expect(spies.create).toHaveBeenCalledWith(`u${user}`, settings as never);
     });
 
-    test("a fourth league: a message", async () => {
-        spies.create.mockResolvedValue(null);
-        expect(await calls.create()).toEqual({ message: "tooMany" });
+    test("too many leagues: a message", async () => {
+        for (const reason of ["tooMany", "tooManyLeagues"] as const) {
+            spies.create.mockResolvedValue(reason);
+            expect(await calls.create()).toEqual({ message: reason });
+        }
     });
 
     test("the owner saves", async () => {
@@ -144,18 +147,38 @@ describe("settings", () => {
     });
 });
 
+describe("the way games are chosen", () => {
+    test("changes alone, the other settings stay", async () => {
+        expect(await calls.mode()).toBeNull();
+        expect(spies.save).toHaveBeenCalledWith(ID, `u${user}`, expect.objectContaining({ ...settings, mode: "SELECTED" }), expect.any(Date));
+        expect(refreshed).toHaveBeenCalled();
+    });
+
+    test("an unknown one is refused", async () => {
+        expect(await actions.setChannelMode(ID, "SOME" as never)).toEqual({ message: "notAllowed" });
+        expectNoChange();
+    });
+});
+
 test.each([[["1"]], [[1.5]], [[-1]], [[3e9]], ["1"], [Array(201).fill(1)]])("ticks %p are refused", async (ids) => {
     expect(await actions.selectChannelGames(ID, ids as number[])).toEqual({ message: "notAllowed" });
     expectNoChange();
 });
 
-test("ticks, players and the league change for the owner only", async () => {
+test("ticks and players change for the owner only", async () => {
     expect(await calls.select()).toBeNull();
     expect(spies.select).toHaveBeenCalledWith(ID, `u${user}`, [2026020602], expect.any(Date));
     expect(await calls.hide()).toBeNull();
     expect(spies.hide).toHaveBeenCalledWith(ID, `u${user}`, PLAYER, true);
-    await expect(calls.remove()).rejects.toMatchObject({ digest: expect.stringContaining("/channels;") });
-    expect(spies.remove).toHaveBeenCalledWith(ID, `u${user}`);
+});
+
+test("the link of the advertising banner is checked, and an empty one takes it off", async () => {
+    spies.promo.mockResolvedValue(true);
+    expect(await actions.setPromoLink(ID, "javascript:alert(1)")).toEqual({ message: "promoLink" });
+    expectNoChange();
+    expect(await actions.setPromoLink(ID, " example.com ")).toBeNull();
+    expect(await actions.setPromoLink(ID, " ")).toBeNull();
+    expect(spies.promo.mock.calls.map((call) => call[2])).toEqual(["https://example.com/", null]);
 });
 
 test("a hidden player is gone from the mini app at once", async () => {

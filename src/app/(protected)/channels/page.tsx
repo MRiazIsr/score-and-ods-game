@@ -37,7 +37,7 @@ export default async function ChannelsPage() {
                             return (
                                 <li key={league.id} style={{ borderTop: i ? "1px solid var(--line-soft)" : "none" }}>
                                     <Link
-                                        href={`/channels/${league.id}`}
+                                        href={`/league/${league.id}/telegram`}
                                         className="flex items-center justify-between gap-3 hover:text-ink2"
                                         style={{ minHeight: 44, padding: "10px 0" }}
                                     >

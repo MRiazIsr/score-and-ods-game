@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
                 destination: "https://pickthescore.app/:path*",
                 permanent: true,
             },
+            { source: "/channels/:id", destination: "/league/:id/telegram", permanent: true }, // where the settings were at first
         ];
     },
     async headers() {
@@ -39,8 +40,13 @@ const nextConfig: NextConfig = {
                 ],
             },
             {
-                source: "/((?!tg$).*)",
+                // The widget names its websites itself, see src/proxy.ts.
+                source: "/((?!tg$|widget/).*)",
                 headers: [{ key: "X-Frame-Options", value: "DENY" }],
+            },
+            {
+                source: "/widget.js",
+                headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
             },
             {
                 source: "/tg",

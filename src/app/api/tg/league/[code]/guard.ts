@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { logError } from "@/app/lib/errors";
 import { consumeRateLimit } from "@/app/lib/rateLimit";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
+import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { telegramConfig } from "@/app/server/telegram/config";
 import { type TelegramUser, verifyInitData } from "@/app/server/telegram/initData";
@@ -38,7 +39,7 @@ export async function asPlayer(
         if (!league) return refuse(404, "notFound");
 
         const account = await userRepository.findByTelegramId(String(signed.user.id));
-        if (account?.isBanned || account?.isDeleted) return refuse(403, "blocked");
+        if (account && (account.isBanned || account.isDeleted || (await privateLeagueRepository.isBanned(league.id, account.id)))) return refuse(403, "blocked");
 
         return await run({ league, user: signed.user, account });
     } catch (err) {

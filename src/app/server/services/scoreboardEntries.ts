@@ -9,7 +9,7 @@ export interface ScoreboardRow {
     pointsAwarded: number | null;
 }
 
-const bestFirst = (a: ScoreBoardEntry, b: ScoreBoardEntry) =>
+export const bestFirst = (a: ScoreBoardEntry, b: ScoreBoardEntry) =>
     b.points - a.points ||
     b.predictedCount - a.predictedCount ||
     b.predictedDifference - a.predictedDifference ||

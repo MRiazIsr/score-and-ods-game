@@ -14,6 +14,7 @@ import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { prisma } from "@/app/server/db/client";
 import { betRepository } from "@/app/server/db/repositories/betRepository";
 import { nhlBetRepository } from "@/app/server/db/repositories/nhlBetRepository";
+import { closePrizePeriods } from "@/app/server/services/prizeClosing";
 
 async function main(): Promise<number> {
     const config = loadConfig();
@@ -70,6 +71,16 @@ async function main(): Promise<number> {
     } catch (e) {
         failures++;
         console.error("[fetcher] nhl bets failed:", e);
+    }
+
+    // Last: winners are fixed by the points awarded above.
+    try {
+        const { closed, failed } = await closePrizePeriods();
+        failures += failed;
+        console.log(`[prizes] closed ${closed} periods`);
+    } catch (e) {
+        failures++;
+        console.error("[fetcher] prizes failed:", e);
     }
 
     console.log(`[fetcher] done; ${failures} failed`);

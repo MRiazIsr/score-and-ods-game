@@ -8,8 +8,10 @@ import { withNext } from "@/app/lib/auth/nextPath";
 import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
 import { cleanLeagueName } from "@/app/lib/leagueName";
+import { readSites } from "@/app/lib/widgetSites";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { removePicture } from "@/app/server/services/pictureStorage";
+import { forgetTables } from "@/app/server/services/tableCache";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 export interface CreateLeagueState {
@@ -18,6 +20,7 @@ export interface CreateLeagueState {
     name?: string;
     /** What was ticked, so that an error does not lose it. */
     tournaments?: TournamentCode[];
+    isPublic?: boolean;
 }
 
 /** What a league button got back. A success either leaves the page or refreshes it. */
@@ -41,17 +44,19 @@ export async function createLeague(_: CreateLeagueState, formData: FormData): Pr
     const raw = formData.get("name")?.toString() ?? "";
     const name = cleanLeagueName(raw);
     const tournaments = tournamentCodes(formData.getAll("tournaments"));
-    if (!name) return { nameError: t("name"), name: raw, tournaments };
-    if (tournaments.length === 0) return { message: t("tournaments"), name: raw, tournaments };
+    const isPublic = formData.has("public");
+    const typed = { name: raw, tournaments, isPublic };
+    if (!name) return { nameError: t("name"), ...typed };
+    if (tournaments.length === 0) return { message: t("tournaments"), ...typed };
 
     let league: { id: string } | null;
     try {
-        league = await privateLeagueRepository.create(userId, name, tournaments);
+        league = await privateLeagueRepository.create(userId, name, tournaments, isPublic);
     } catch (err) {
         logError("actions/leagues.createLeague", err, { userId });
-        return { message: t("failed"), name: raw, tournaments };
+        return { message: t("failed"), ...typed };
     }
-    if (!league) return { message: t("tooMany"), name: raw, tournaments };
+    if (!league) return { message: t("tooMany"), ...typed };
     toLeague(league.id);
 }
 
@@ -68,6 +73,24 @@ export async function joinLeague(code: string): Promise<LeagueActionState> {
         return { message: t("failed") };
     }
     if (!result.ok) return { message: t(result.reason) };
+    toLeague(result.leagueId);
+}
+
+export async function joinPublicLeague(id: string): Promise<LeagueActionState> {
+    const t = await getTranslations("privateLeague.errors");
+    const userId = await playerId();
+    if (!userId) redirect(withNext("/login", "/leagues"));
+    if (!Id.safeParse(id).success) return { message: t("notAllowed") };
+
+    let result;
+    try {
+        result = await privateLeagueRepository.joinPublic(id, userId);
+    } catch (err) {
+        logError("actions/leagues.joinPublicLeague", err, { userId, leagueId: id });
+        return { message: t("failed") };
+    }
+    // Deleted, or private by now.
+    if (!result.ok) return { message: t(result.reason === "notFound" ? "notAllowed" : result.reason) };
     toLeague(result.leagueId);
 }
 
@@ -97,7 +120,7 @@ const toLeagues = () => {
 };
 
 export async function leaveLeague(id: string): Promise<LeagueActionState> {
-    return changeLeague("leaveLeague", [id], (me) => privateLeagueRepository.leave(id, me), toLeagues);
+    return changeLeague("leaveLeague", [id], (me) => privateLeagueRepository.leave(id, me), () => { forgetTables(id); toLeagues(); });
 }
 
 export async function deleteLeague(id: string): Promise<LeagueActionState> {
@@ -114,7 +137,15 @@ export async function deleteLeague(id: string): Promise<LeagueActionState> {
 }
 
 export async function removeLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
-    return changeLeague("removeLeagueMember", [id, userId], (me) => privateLeagueRepository.removeMember(id, me, userId), refresh);
+    return changeLeague("removeLeagueMember", [id, userId], (me) => privateLeagueRepository.removeMember(id, me, userId), () => { forgetTables(id); refresh(); });
+}
+
+export async function banLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
+    return changeLeague("banLeagueMember", [id, userId], (me) => privateLeagueRepository.ban(id, me, userId), () => { forgetTables(id); refresh(); });
+}
+
+export async function unbanLeagueMember(id: string, userId: string): Promise<LeagueActionState> {
+    return changeLeague("unbanLeagueMember", [id, userId], (me) => privateLeagueRepository.unban(id, me, userId), refresh);
 }
 
 export async function replaceLeagueInvite(id: string): Promise<LeagueActionState> {
@@ -125,6 +156,22 @@ export async function setLeagueTournaments(id: string, codes: string[]): Promise
     const tournaments = tournamentCodes(Array.isArray(codes) ? codes : []);
     if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
     return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), refresh);
+}
+
+export async function setLeaguePublic(id: string, isPublic: boolean): Promise<LeagueActionState> {
+    return changeLeague("setLeaguePublic", [id], (me) => privateLeagueRepository.setPublic(id, me, isPublic === true), refresh);
+}
+
+/** The websites that may show the widget: with the first one it is on. */
+export async function setWidgetSites(id: string, raw: string): Promise<LeagueActionState> {
+    const sites = readSites(String(raw));
+    if (typeof sites === "string" || !sites.length) return { message: (await getTranslations("privateLeague.errors"))(sites === "tooManySites" ? "tooManySites" : "site") };
+    return changeLeague("setWidgetSites", [id], (me) => privateLeagueRepository.setWidgetSites(id, me, sites), () => { forgetTables(id); refresh(); });
+}
+
+/** The players and their points stay in the league. */
+export async function switchWidgetOff(id: string): Promise<LeagueActionState> {
+    return changeLeague("switchWidgetOff", [id], (me) => privateLeagueRepository.setWidgetSites(id, me, []), () => { forgetTables(id); refresh(); });
 }
 
 export async function renameLeague(id: string, raw: string): Promise<LeagueActionState> {

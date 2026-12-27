@@ -9,7 +9,7 @@ const CHANNEL = -1001234567890;
 const CODE = "abcdefghij";
 
 const DEFAULT = "Я провожу конкурсы прогнозов в каналах. Лигу для канала создают на сайте.";
-const OLD = "Ссылка устарела. Открой страницу лиги на сайте и нажми «Подключить канал» ещё раз.";
+const OLD = "Ссылка устарела. Открой лигу на сайте, вкладку «Telegram», и нажми «Подключить канал» ещё раз.";
 
 let calls: unknown[][];
 let replies: { chatId: number; text: string; keyboard?: unknown }[];

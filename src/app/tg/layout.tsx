@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { telegramConfig } from "@/app/server/telegram/config";
-import { app } from "../../../messages/telegram.ru.json";
+import { app, prizes } from "../../../messages/telegram.ru.json";
 
 export const metadata: Metadata = {
     title: { absolute: app.title },
@@ -16,7 +16,7 @@ export default function TgLayout({ children }: { children: ReactNode }) {
 
     return (
         // aria.loading is for the Spinner of the site
-        <NextIntlClientProvider locale="ru" messages={{ app, aria: { loading: app.loading } }}>
+        <NextIntlClientProvider locale="ru" messages={{ app, prizes, aria: { loading: app.loading } }}>
             <script async src="https://telegram.org/js/telegram-web-app.js" />
             <div lang="ru">{children}</div>
         </NextIntlClientProvider>

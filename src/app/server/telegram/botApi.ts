@@ -30,6 +30,10 @@ export interface BotAdmin {
 interface Answer { status: number; result?: Record<string, unknown>; description: string; unsent?: boolean }
 
 const TIMEOUT_MS = 15_000;
+/** The first packet to Telegram is often lost, and Node waits only 250 ms for a connection. */
+const CONNECT_ATTEMPTS = 4;
+/** After a slow failure there is no new attempt: the caller waits. */
+const RETRY_WITHIN_MS = 5_000;
 /** The connection was never opened, so nothing was sent. */
 const NOT_CONNECTED = ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"];
 
@@ -53,7 +57,7 @@ function chatName(chat: unknown): ChatName | undefined {
 }
 
 export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotApi & BotAdmin {
-    const call = async (method: string, params: object): Promise<Answer> => {
+    const callOnce = async (method: string, params: object): Promise<Answer> => {
         try {
             const res = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
                 method: "POST",
@@ -70,6 +74,16 @@ export function createBotApi(token: string, fetcher: typeof fetch = fetch): BotA
         } catch (e) {
             return { status: 0, description: failureCode(e), unsent: neverConnected(e) };
         }
+    };
+
+    /** Repeats only a call that never left this machine, so nothing is sent twice. */
+    const call = async (method: string, params: object): Promise<Answer> => {
+        const start = Date.now();
+        let answer = await callOnce(method, params);
+        for (let i = 1; i < CONNECT_ATTEMPTS && answer.unsent && Date.now() - start < RETRY_WITHIN_MS; i++) {
+            answer = await callOnce(method, params);
+        }
+        return answer;
     };
 
     const demand = async (method: string, params: object = {}) => {

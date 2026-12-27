@@ -55,6 +55,12 @@ enum NhlBetPick {
   UNDER
 }
 
+enum PrizePeriodKind {
+  WEEK
+  SEASON
+  DATES
+}
+
 enum StandingTableType {
   TOTAL
   HOME
@@ -70,6 +76,13 @@ model User {
   googleId           String?   @unique @map("google_id") @db.VarChar(64)
   /// Not a way to sign in to the site: the player of a Telegram channel league.
   telegramId         String?   @unique @map("telegram_id") @db.VarChar(32)
+  /// A player of the widget on somebody's website, who plays in this one league and goes with it. The tag is the username.
+  widgetLeagueId     String?   @map("widget_league_id") @db.Uuid
+  widgetName         String?   @map("widget_name") @db.VarChar(32)
+  /// SHA-256 of the key that the player's browser keeps.
+  widgetKeyHash      String?   @unique @map("widget_key_hash") @db.VarChar(64)
+  /// Where to write about a prize. Not verified, so never `email`, which signs in.
+  widgetEmail        String?   @map("widget_email") @db.VarChar(255)
   profileImage       String?   @map("profile_image")
   isAdmin            Boolean   @default(false) @map("is_admin")
   isBanned           Boolean   @default(false) @map("is_banned")
@@ -89,14 +102,19 @@ model User {
   predictions         UserPrediction[]
   passwordResetTokens PasswordResetToken[]
   betSlips            BetSlip[]
-  ownedLeagues        PrivateLeague[]
+  ownedLeagues        PrivateLeague[]       @relation("LeagueOwner")
+  widgetLeague        PrivateLeague?        @relation("WidgetPlayers", fields: [widgetLeagueId], references: [id], onDelete: Cascade)
   leagueMemberships   PrivateLeagueMember[]
+  bansGot             LeagueBan[]           @relation("BannedPlayer")
+  bansGiven           LeagueBan[]           @relation("BannedBy")
   nhlPredictions      NhlPrediction[]
   channelLeagues      ChannelLeague[]
   channelPlayerships  ChannelLeaguePlayer[]
+  prizeAwards         PrizeAward[]
   nhlBetSlips         NhlBetSlip[]
 
   @@index([isDeleted])
+  @@index([widgetLeagueId])
   @@map("users")
 }
 
@@ -368,17 +386,109 @@ model PrivateLeague {
   /// Names of the pictures in the object storage.
   avatarKey     String?  @map("avatar_key") @db.VarChar(64)
   bannerKey     String?  @map("banner_key") @db.VarChar(64)
+  /// The look of the mini app, "#rrggbb". No background and accent: the usual look.
+  lookBackground String? @map("look_background") @db.VarChar(7)
+  lookAccent     String? @map("look_accent") @db.VarChar(7)
+  lookButton     String? @map("look_button") @db.VarChar(7)
+  backgroundKey  String? @map("background_key") @db.VarChar(64)
+  /// The advertising banner of the mini app. Shown when it has both the picture and the link.
+  promoKey       String? @map("promo_key") @db.VarChar(64)
+  promoUrl       String? @map("promo_url") @db.VarChar(500)
   /// Last part of the invite link. Whoever knows it can join.
   inviteCode    String   @unique @map("invite_code") @db.VarChar(16)
+  /// Listed for every signed-in player, who can join without the link. The table is for members only either way.
+  isPublic      Boolean  @default(false) @map("is_public")
+  /// Hosts of the websites that may show the widget, without "www.". Empty: the widget is off.
+  widgetSites    String[] @default([]) @map("widget_sites")
+  /// "How to get the prize", for the winners.
+  prizeNote     String?  @map("prize_note") @db.VarChar(200)
   createdAt     DateTime @default(now()) @map("created_at")
 
   competition Competition?              @relation(fields: [competitionId], references: [id])
-  owner       User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User                      @relation("LeagueOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members     PrivateLeagueMember[]
+  widgetPlayers User[]                    @relation("WidgetPlayers")
   tournaments PrivateLeagueTournament[]
+  prizePeriods PrizePeriod[]
+  prizeAwards PrizeAward[]
+  bans        LeagueBan[]
+  /// Played in a Telegram channel: only the games posted there count.
+  channel     ChannelLeague?
 
   @@index([ownerId])
   @@map("private_leagues")
+}
+
+/// A player who cannot come back to a league. Every different `bannedBy` is one strike of the player.
+model LeagueBan {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// NULL: the league was deleted. The strike stays.
+  leagueId   String?  @map("league_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  bannedById String   @map("banned_by_id") @db.Uuid
+  /// As the league knew the player at that moment.
+  name       String   @db.VarChar(80)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  league   PrivateLeague? @relation(fields: [leagueId], references: [id], onDelete: SetNull)
+  user     User           @relation("BannedPlayer", fields: [userId], references: [id], onDelete: Cascade)
+  bannedBy User           @relation("BannedBy", fields: [bannedById], references: [id], onDelete: Cascade)
+
+  @@unique([leagueId, userId])
+  @@index([userId])
+  @@index([bannedById])
+  @@map("league_bans")
+}
+
+/// The prizes of a league for one period. Their winners are kept apart, so a row goes when its period is closed.
+model PrizePeriod {
+  id         String          @id @default(uuid()) @db.Uuid
+  leagueId   String          @map("league_id") @db.Uuid
+  kind       PrizePeriodKind
+  /// WEEK: the Monday of the first week not closed yet. DATES: the first day. SEASON: the day the prizes were added.
+  from       DateTime        @map("from_day") @db.Date
+  /// The last day. NULL: a week that repeats, or a season, whose end is not known.
+  to         DateTime?       @map("to_day") @db.Date
+  /// Only of a season: PL, CL or NHL, and which season: the number of the NHL's or the id of the football one.
+  tournament String?         @db.VarChar(8)
+  season     String?         @db.VarChar(36)
+  /// [{ from, to, text } | { fromBottom, text }], see services/leaguePrizes.ts
+  prizes     Json
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@index([leagueId])
+  @@map("prize_periods")
+}
+
+/// A winner, fixed when the period was closed. Later changes of scores, names or prizes do not touch it.
+model PrizeAward {
+  id         String          @id @default(uuid()) @db.Uuid
+  leagueId   String          @map("league_id") @db.Uuid
+  kind       PrizePeriodKind
+  /// The first and the last day of the period.
+  from       DateTime        @map("from_day") @db.Date
+  to         DateTime        @map("to_day") @db.Date
+  tournament String?         @db.VarChar(8)
+  userId     String          @map("user_id") @db.Uuid
+  /// As the table had it then.
+  name       String          @db.VarChar(80)
+  place      Int
+  fromBottom Boolean         @map("from_bottom")
+  prize      String          @db.VarChar(80)
+  /// Of a player of the widget, as it was when the period was closed. Only the owner sees it.
+  email      String?         @db.VarChar(255)
+  /// Set by the owner of the league, who alone sees it.
+  handedAt   DateTime?       @map("handed_at")
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([leagueId, to])
+  @@index([userId])
+  @@map("prize_awards")
 }
 
 model PrivateLeagueTournament {
@@ -490,9 +600,10 @@ model NhlPrediction {
   @@map("nhl_predictions")
 }
 
-/// A leaderboard of the players of one Telegram channel over the NHL games posted there.
+/// The Telegram side of a private league with the same id: its players and the NHL games posted in the channel.
 model ChannelLeague {
-  id           String          @id @default(uuid()) @db.Uuid
+  id           String          @id @db.Uuid
+  /// Copies of the private league. The owner never changes, the name is always written in both.
   ownerId      String          @map("owner_id") @db.Uuid
   name         String          @db.VarChar(40)
   mode         ChannelGameMode
@@ -512,6 +623,7 @@ model ChannelLeague {
   resultsFrom  DateTime?       @map("results_from")
   createdAt    DateTime        @default(now()) @map("created_at")
 
+  league       PrivateLeague         @relation(fields: [id], references: [id], onDelete: Cascade)
   owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   connectCodes ChannelConnectCode[]
   games        ChannelLeagueGame[]
