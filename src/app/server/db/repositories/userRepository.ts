@@ -11,6 +11,10 @@ export const siteAccountWhere = {
     OR: [{ telegramId: null }, { email: { not: null } }, { googleId: { not: null } }],
 } satisfies Prisma.UserWhereInput;
 
+/** Of the widget of this league, without those the tables leave out. */
+const widgetPlayerWhere = (leagueId: string) =>
+    ({ ...visibleUserWhere, widgetLeagueId: leagueId, bansGot: { none: { leagueId } } }) satisfies Prisma.UserWhereInput;
+
 /** As the tables show a player of a widget; widgetPlayers in channelTableRepository.ts writes the same in SQL. */
 export const widgetName = (u: Pick<User, "widgetName" | "username">) => `${u.widgetName} @${u.username}`;
 
@@ -109,10 +113,15 @@ export const userRepository = {
         return (await prisma.user.findFirst({ where: { widgetLeagueId: leagueId }, select: { id: true } })) !== null;
     },
 
+    /** Those the table of the league shows. */
+    async widgetPlayerCount(leagueId: string): Promise<number> {
+        return prisma.user.count({ where: widgetPlayerWhere(leagueId) });
+    },
+
     /** The newest first, for the owner of the league. */
     async widgetPlayers(leagueId: string, limit: number): Promise<{ userId: string; name: string }[]> {
         const found = await prisma.user.findMany({
-            where: { ...visibleUserWhere, widgetLeagueId: leagueId, bansGot: { none: { leagueId } } },
+            where: widgetPlayerWhere(leagueId),
             orderBy: [{ createdAt: "desc" }, { id: "asc" }],
             take: limit,
         });
