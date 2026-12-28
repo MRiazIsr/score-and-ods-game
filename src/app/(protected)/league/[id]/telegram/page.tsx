@@ -8,7 +8,7 @@ import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
-import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
+import { prizeRepository } from "@/app/server/db/repositories/prizeRepository";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { postNowEffect } from "@/app/server/services/channelPlan";
 import { plannedPosts } from "@/app/server/services/channelPosting";
@@ -70,7 +70,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         plannedPosts(league, now),
         mode === "SELECTED" ? gamesToSelect(id, now) : [],
         channelTableRepository.posts(id, LAST_POSTS),
-        nhlRepository.currentSeason().then((season) => channelTableRepository.playersForAdmin(id, season ?? 0, MAX_PLAYERS)),
+        prizeRepository.league(id).then((scope) => channelTableRepository.playersForAdmin(id, scope!, now, MAX_PLAYERS)),
         channelTableRepository.playerCount(id),
         privateLeagueRepository.face(id),
     ]);

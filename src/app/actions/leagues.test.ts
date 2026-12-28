@@ -1,4 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test";
+import { kept } from "@/app/server/services/tableCache";
 
 let session: unknown;
 const create = mock(async (..._args: unknown[]) => ({ id: "l1" }));
@@ -172,4 +173,16 @@ test("the widget is switched on with websites, and off with a button of its own"
     expect(setWidgetSites).toHaveBeenLastCalledWith(ID, "u1", []);
     setWidgetSites.mockResolvedValueOnce(false);
     expect(await saveSites(ID, "a.com")).toEqual({ message: "notAllowed" });
+});
+
+test("the kept table is read again once somebody joins or the tournaments change", async () => {
+    const load = mock(async () => null);
+    const read = (id: string) => kept(id, "season", new Date(), load);
+    for (const [id, change] of [["l1", () => joinLeague("code")], ["l1", () => joinPublicLeague(ID)], [ID, () => setLeagueTournaments(ID, ["CL"])]] as const) {
+        await read(id);
+        load.mockClear();
+        await change().catch(() => {}); // joining redirects
+        await read(id);
+        expect(load).toHaveBeenCalledTimes(1);
+    }
 });

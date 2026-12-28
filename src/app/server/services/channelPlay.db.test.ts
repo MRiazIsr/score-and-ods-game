@@ -16,7 +16,7 @@ describe.skipIf(!url)("channelPlay", async () => {
     const { savePrizes } = await import("./prizes");
     const { userRepository } = await import("../db/repositories/userRepository");
     const { nhlRepository } = await import("../db/repositories/nhlRepository");
-    const { channelTableRepository: tables } = await import("../db/repositories/channelTableRepository");
+    const { leagueTables } = await import("../modules/leagues/table");
     const { forgetTables } = await import("./tableCache");
 
     const NOW = new Date("2026-12-24T12:00:00Z"); // Thursday
@@ -267,7 +267,7 @@ describe.skipIf(!url)("channelPlay", async () => {
         await save(1);
         const ann = await account();
         const of = async (ms: number, user = ann) => (await leagueTable(league.id, user, "season", new Date(NOW.getTime() + ms))).rows;
-        const query = spyOn(tables, "table");
+        const query = spyOn(leagueTables, "table");
         try {
             query.mockRejectedValueOnce(new Error("boom"));
             await expect(of(0)).rejects.toThrow("boom");

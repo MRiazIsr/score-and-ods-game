@@ -2,6 +2,8 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
+import type { TableLeague } from "@/app/server/modules/leagues/table";
+import type { MatchPart } from "@/app/server/modules/matches";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
 const url = process.env.TEST_DATABASE_URL;
@@ -12,12 +14,15 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { channelTableRepository: tables } = await import("./channelTableRepository");
+    const { leagueTables } = await import("@/app/server/modules/leagues/table");
     const { privateLeagueRepository: site } = await import("./privateLeagueRepository");
 
     const NOW = new Date("2026-12-24T12:00:00Z");
     const SEASON = 20262027;
     const DAY = "2026-12-24";
-    const season = { season: SEASON };
+    const season = { season: String(SEASON) };
+    const LEAGUE: TableLeague = { tournaments: ["NHL"], channel: true };
+    const rowsOf = (leagueId: string, part: MatchPart, postedOn?: string) => leagueTables.table(leagueId, LEAGUE, [{ tournament: "NHL", ...part }], { postedOn });
 
     let owner: string, league: string;
     const wipe = async () => {
@@ -41,16 +46,16 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         await db.channelLeaguePlayer.update({ where: { leagueId_userId: { leagueId, userId } }, data: { joinedAt } });
         return userId;
     };
-    const addGame = (id: number, of = SEASON, week = 13) =>
+    const addGame = (id: number, of = SEASON, week = 13, gameDate = NOW) =>
         db.nhlGame.create({
-            data: { id, season: of, gameType: 2, week, gameDate: NOW, startsAt: NOW, status: "FINISHED", homeTeamId: 1, awayTeamId: 2, syncedAt: NOW },
+            data: { id, season: of, gameType: 2, week, gameDate, startsAt: NOW, status: "FINISHED", homeTeamId: 1, awayTeamId: 2, syncedAt: NOW },
         });
     const post = (gameId: number, day: string | null = DAY, leagueId = league) =>
         db.channelLeagueGame.create({ data: { leagueId, gameId, day: day ? new Date(day) : null } });
     const predict = (userId: string, gameId: number, pointsAwarded: number | null, pointsRule: string | null = null) =>
         db.nhlPrediction.create({ data: { userId, gameId, homeScore: 1, awayScore: 0, pointsAwarded, pointsRule } });
-    const table = async (part: Parameters<typeof tables.table>[1] = season, leagueId = league) =>
-        (await tables.table(leagueId, part)).map((r) => [r.place, r.name, r.points, r.exact]);
+    const table = async (part: MatchPart = season, leagueId = league, postedOn?: string) =>
+        (await rowsOf(leagueId, part, postedOn)).map((r) => [r.place, r.name, r.points, r.exact]);
 
     beforeEach(async () => {
         await wipe();
@@ -100,7 +105,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         for (const data of [{ isBanned: true }, { isDeleted: true }]) await addPlayer(`gone${data.isBanned}`, data);
 
         const lists = async (limit: number) => {
-            const { first, newest } = await tables.playersForAdmin(league, SEASON, limit);
+            const { first, newest } = await tables.playersForAdmin(league, LEAGUE, NOW, limit);
             return [first.map((p) => [p.place, p.name, p.points, p.hidden]), newest.map((p) => p.name)];
         };
         const hidden = [[null, "rude", 9, true], [null, "quiet", 0, true]];
@@ -108,7 +113,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         expect(await lists(3)).toEqual([[...hidden, [1, "best", 5, false], [2, "second", 3, false], [3, "a", 0, false]], ["d", "c", "b"]]);
         expect((await lists(6))[1]).toEqual([]);
 
-        const { first: [rude], newest: [last] } = await tables.playersForAdmin(league, SEASON, 2);
+        const { first: [rude], newest: [last] } = await tables.playersForAdmin(league, LEAGUE, NOW, 2);
         expect([rude.userId, last]).toEqual([ids.rude, { userId: ids.d, name: "d", hidden: false, site: false }]);
         // Shown again, the player has the place back.
         await tables.setHidden(league, owner, ids.rude, false);
@@ -174,23 +179,15 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     test("day, week and season", async () => {
         const ann = await addPlayer("Ann");
         await addGame(1);
-        await addGame(2, SEASON, 12);
-        await addGame(3, 20252026, 12);
+        await addGame(2, SEASON, 12, new Date("2026-12-17"));
+        await addGame(3, 20252026, 12, new Date("2025-12-24"));
         await post(1);
         await post(2, "2026-12-17");
         await post(3, "2025-12-24");
         for (const [gameId, points] of [[1, 5], [2, 3], [3, 7]]) await predict(ann, gameId, points, "exact");
-        expect(await table({ day: DAY })).toEqual([[1, "Ann", 5, 1]]);
-        expect(await table({ season: SEASON, week: 12 })).toEqual([[1, "Ann", 3, 1]]);
+        expect(await table({ all: true }, league, DAY)).toEqual([[1, "Ann", 5, 1]]);
+        expect(await table({ from: "2026-12-14", to: "2026-12-20" })).toEqual([[1, "Ann", 3, 1]]);
         expect(await table(season)).toEqual([[1, "Ann", 8, 2]]);
-    });
-
-    test("the whole table, or only its first rows", async () => {
-        const ids = [];
-        for (const name of ["a", "b", "c"]) ids.push(await addPlayer(name));
-        const row = (i: number) => ({ userId: ids[i], place: i + 1, name: "abc"[i], points: 0, exact: 0, difference: 0, outcome: 0 });
-        expect(await tables.table(league, season)).toEqual([row(0), row(1), row(2)]);
-        expect(await tables.table(league, season, 2)).toEqual([row(0), row(1)]);
     });
 
     test("a player without finished games is listed with 0", async () => {
@@ -268,12 +265,12 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             await predict(bob, 1, 3, "exact");
             await predict(bob, 2, 3, "exact");
             await predict(lazy, 2, 3, "exact");
-            for (const part of [season, { all: true }, { day: DAY }] as const) expect(await table(part)).toEqual([[1, "bob", 3, 1], [2, "@ann", 1, 0]]);
+            for (const [part, day] of [[season], [{ all: true }], [{ all: true }, DAY]] as [MatchPart, string?][]) expect(await table(part, league, day)).toEqual([[1, "bob", 3, 1], [2, "@ann", 1, 0]]);
             expect(await tables.playerCount(league)).toBe(2);
             expect((await tables.posts(league, 5)).length).toBe(0);
-            const { first } = await tables.playersForAdmin(league, SEASON, 5);
+            const { first } = await tables.playersForAdmin(league, LEAGUE, NOW, 5);
             expect(first.map((p) => [p.name, p.site])).toEqual([["bob", true], ["@ann", false]]);
-            expect((await tables.playersForAdmin(league, 0, 0)).newest).toEqual([]);
+            expect((await tables.playersForAdmin(league, LEAGUE, NOW, 0)).newest).toEqual([]);
         });
 
         test("have no name that Telegram would take for a mention", async () => {
@@ -330,7 +327,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             SELECT gen_random_uuid(), p.user_id, g.id, 1, 0, 1, 'outcome', now() FROM channel_league_players p CROSS JOIN nhl_games g`;
         await db.$executeRaw`ANALYZE users, channel_league_players, channel_league_games, nhl_predictions, nhl_games`;
         const start = performance.now();
-        const rows = await tables.table(league, season);
+        const rows = await rowsOf(league, season);
         const ms = performance.now() - start;
         console.log(`table of 5000 players: ${Math.round(ms)} ms`);
         expect(rows).toHaveLength(5000);

@@ -1,5 +1,6 @@
 import type { MatchStatus } from "@prisma/client";
-import { mondayOf, nhlToday } from "./nhlWeek";
+import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { dayIn, mondayOf } from "./nhlWeek";
 
 // The rules of the prizes of a league, see docs/superpowers/specs/2026-12-24-league-prizes-design.md
 // Days are "YYYY-MM-DD": the NHL's own date (US Eastern) for the NHL, UTC for football.
@@ -62,9 +63,9 @@ export function placeRange(table: Standing[], index: number): string {
 const DAY_MS = 24 * 3_600_000;
 export const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 
-/** Today for the periods of a league. With the NHL a week ends by the NHL's date, after the Sunday games. */
-export function leagueDay(now: Date, nhl: boolean): string {
-    return nhl ? nhlToday(now) : now.toISOString().slice(0, 10);
+/** Today for the periods of a league: a day is over when it is over for all its tournaments, for the NHL after the night games. */
+export function leagueDay(now: Date, codes: readonly TournamentCode[]): string {
+    return codes.map((code) => dayIn(TOURNAMENTS[code].timeZone, now)).sort()[0] ?? dayIn("UTC", now);
 }
 
 export function weekOf(day: string): { from: string; to: string } {
@@ -73,17 +74,17 @@ export function weekOf(day: string): { from: string; to: string } {
 }
 
 /** A week or own dates. From this moment their prizes are fixed. */
-export function periodIsOver(lastDay: string, now: Date, nhl: boolean): boolean {
-    return leagueDay(now, nhl) > lastDay;
+export function periodIsOver(lastDay: string, now: Date, codes: readonly TournamentCode[]): boolean {
+    return leagueDay(now, codes) > lastDay;
 }
 
 /**
  * Whether the winners can be fixed. `scored`: no prediction of the game waits for points.
  * A postponed game does not hold the period: it counts in the one it is moved to.
  */
-export function periodCanClose(lastDay: string, games: { status: MatchStatus; scored: boolean }[], now: Date, nhl: boolean): boolean {
-    if (!periodIsOver(lastDay, now, nhl)) return false;
-    const stuckLongEnough = periodIsOver(lastDay, new Date(now.getTime() - 2 * DAY_MS), nhl);
+export function periodCanClose(lastDay: string, games: { status: MatchStatus; scored: boolean }[], now: Date, codes: readonly TournamentCode[]): boolean {
+    if (!periodIsOver(lastDay, now, codes)) return false;
+    const stuckLongEnough = periodIsOver(lastDay, new Date(now.getTime() - 2 * DAY_MS), codes);
     return stuckLongEnough || games.every((g) => g.status === "CANCELED" || g.status === "POSTPONED" || (g.status === "FINISHED" && g.scored));
 }
 

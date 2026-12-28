@@ -14,6 +14,7 @@ describe.skipIf(!url)("widget players", async () => {
     const { userRepository: users } = await import("./userRepository");
     const { privateLeagueRepository: leagues } = await import("./privateLeagueRepository");
     const { channelTableRepository: tables } = await import("./channelTableRepository");
+    const { leagueTables } = await import("@/app/server/modules/leagues/table");
     const { predictionRepository } = await import("./predictionRepository");
     const { nhlRepository } = await import("./nhlRepository");
 
@@ -35,7 +36,7 @@ describe.skipIf(!url)("widget players", async () => {
         if (player === "taken") throw new Error("taken");
         return player;
     };
-    const names = async (leagueId: string) => (await tables.table(leagueId, { all: true })).map((r) => r.name);
+    const names = async (leagueId: string) => (await leagueTables.table(leagueId, { tournaments: ["NHL"], channel: true }, [{ tournament: "NHL", all: true }])).map((r) => r.name);
 
     beforeEach(async () => {
         await wipe();

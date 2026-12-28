@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
@@ -10,7 +10,6 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
-    const { leagueEntries } = await import("./leagueBoard");
     const { leagueTable, tableOnSite } = await import("./channelPlay");
     const { forgetTables } = await import("./tableCache");
     const { privateLeagueRepository: leagues } = await import("../db/repositories/privateLeagueRepository");
@@ -63,7 +62,7 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
         await addMatch(1, current, "2026-12-26T12:00:00Z", [[anna, 2, 1]]);
         await addMatch(2, current, "2026-12-28T01:00:00Z", [[boris, 1, 0]]); // already the next week in UTC
         await addMatch(3, before, "2025-12-26T12:00:00Z", [[anna, 2, 1]]);
-        await addGame(1, 20262027, 13, "2026-12-26", [[boris, 2, 2]]);
+        await addGame(1, 20262027, 13, "2026-12-26", [[boris, 2, 2], [await addUser("stranger"), 3, 3]]); // a stranger is in no table
         await addGame(2, 20262027, 12, "2026-12-19", [[boris, 3, 3]]);
         await addGame(3, 20252026, 13, "2025-12-26", [[boris, 3, 3]]);
         for (const season of [20262027, 20252026]) await nhlRepository.scoreFinished(season);
@@ -71,23 +70,24 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
         league = (await leagues.create(anna, "Friday", ["PL", "NHL"]))!.id;
         await db.privateLeagueMember.create({ data: { leagueId: league, userId: boris } });
     });
-    afterEach(() => { setSystemTime(); });
     afterAll(async () => {
         await wipe();
         await db.$disconnect();
     });
 
-    test("counts like the table of members", async () => {
-        for (const now of [NOW, NIGHT]) {
-            setSystemTime(now); // leagueEntries takes the week of football from the clock
-            for (const period of ["week", "season", "all"] as const) {
-                for (const only of [undefined, "PL", "NHL"] as const) {
-                    const old = await leagueEntries(only ? [only] : ["PL", "NHL"], period, [anna, boris], now);
-                    forgetTables(league);
-                    const { entries } = await tableOnSite(league, anna, period, now, only);
-                    expect([now, period, only, points(entries)]).toEqual([now, period, only, points(old)]);
-                }
-            }
+    test("points and places of each period, of one tournament and of their sum", async () => {
+        const [a, b] = [anna, boris];
+        const EXPECTED = [
+            [NOW, "week", undefined, [[a, 3], [b, 2]]], [NOW, "week", "PL", [[a, 3], [b, 0]]], [NOW, "week", "NHL", [[b, 2], [a, 0]]],
+            [NOW, "season", undefined, [[b, 7], [a, 3]]], [NOW, "season", "PL", [[a, 3], [b, 2]]], [NOW, "season", "NHL", [[b, 5], [a, 0]]],
+            [NOW, "all", undefined, [[b, 10], [a, 6]]], [NOW, "all", "PL", [[a, 6], [b, 2]]], [NOW, "all", "NHL", [[b, 8], [a, 0]]],
+            // The new week of football has begun, that of the NHL has not.
+            [NIGHT, "week", undefined, [[b, 4], [a, 0]]], [NIGHT, "week", "PL", [[b, 2], [a, 0]]], [NIGHT, "week", "NHL", [[b, 2], [a, 0]]],
+        ] as const;
+        for (const [now, period, only, expected] of EXPECTED) {
+            forgetTables(league);
+            const { entries } = await tableOnSite(league, anna, period, now, only);
+            expect([now, period, only, points(entries)]).toEqual([now, period, only, expected]);
         }
     });
 
