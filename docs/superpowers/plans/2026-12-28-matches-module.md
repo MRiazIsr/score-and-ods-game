@@ -33,7 +33,7 @@ and replaces the calculations in `channelTableRepository`, `leagueBoard` and `pr
 **Produces:** `TOURNAMENTS[code].timeZone: "UTC" | "America/New_York"`; `leagueDay(now: Date, codes: readonly TournamentCode[]): string`, the earliest
 of their days; `periodIsOver` and `periodCanClose` take `codes` instead of `nhl: boolean`.
 
-- [ ] Test: `leagueDay(new Date("2026-12-28T03:00:00Z"), ["PL", "NHL"])` is `"2026-12-27"`, for `["PL"]` and for `[]` `"2026-12-28"`. The other tests get codes instead of booleans.
+- [x] Test: `leagueDay(new Date("2026-12-28T03:00:00Z"), ["PL", "NHL"])` is `"2026-12-27"`, for `["PL"]` and for `[]` `"2026-12-28"`. The other tests get codes instead of booleans.
 
 ### Task 2: modules/matches
 
@@ -42,7 +42,7 @@ of their days; `periodIsOver` and `periodCanClose` take `codes` instead of `nhl:
 **Produces:** `matchesOf(code): MatchSource` with `find`, `save`, `currentSeason`, `seasonEnd`, `seasonMatches`, `sql`; `wireId(match)`, `fromWire(id)`;
 `toLeagueGame(match: MatchView, lang)`
 
-- [ ] Tests: `widgetGames.test.ts` keeps its expected values and calls `toLeagueGame(footballMatch(…))`; `fromWire(wireId(m))` gives the match back for both sports.
+- [x] Tests: `widgetGames.test.ts` keeps its expected values and calls `toLeagueGame(footballMatch(…))`; `fromWire(wireId(m))` gives the match back for both sports.
 
 ### Task 3: One table
 
@@ -51,10 +51,10 @@ of their days; `periodIsOver` and `periodCanClose` take `codes` instead of `nhl:
 
 **Produces:** `leagueTables.table(leagueId, league, parts, { postedOn?, withHidden? }): Promise<TableRow[]>`, `leagueTables.parts(league, period, now, only?): Promise<LeaguePart[]>`
 
-- [ ] Before the old calculations go: write the places that `leagueEntries` and `channelTableRepository.table` give now into the tests as values.
-- [ ] Remove `channelTableRepository.table`, `ranked`, `tablePart`, `leagueEntries`, `sumEntries`.
-- [ ] Forget the kept table when somebody joins and when the tournaments change.
+- [x] Before the old calculations go: write the places that `leagueEntries` and `channelTableRepository.table` give now into the tests as values.
+- [x] Remove `channelTableRepository.table`, `ranked`, `tablePart`, `leagueEntries`, `sumEntries`.
+- [x] Forget the kept table when somebody joins and when the tournaments change.
 
 ### Task 4: Checks
 
-- [ ] Lint, types, all tests, `next build`, both bundles (`fetcher:build`, `channel-posts:build`), the league page by eye against `main`.
+- [x] Lint, types, all tests, `next build`, both bundles (`fetcher:build`, `channel-posts:build`), the league page by eye against `main`.

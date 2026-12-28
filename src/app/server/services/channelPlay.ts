@@ -1,19 +1,19 @@
 import type { ChannelLeague, MatchStatus, User } from "@prisma/client";
 import type { Locale } from "@/i18n/request";
 import type { ScoreBoardEntry } from "@/app/server/modules/competitions/types";
+import { leagueTables, type TableRow } from "@/app/server/modules/leagues/table";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { type PickResult, wireId } from "@/app/server/modules/matches";
 import type { TelegramUser } from "@/app/server/telegram/initData";
 import { channelLeagueRepository } from "../db/repositories/channelLeagueRepository";
-import { channelTableRepository, type TablePart, type TableRow } from "../db/repositories/channelTableRepository";
-import { isNhlGameOpen, type NhlGameWithPick, nhlRepository } from "../db/repositories/nhlRepository";
-import { type LeaguePart, prizeRepository } from "../db/repositories/prizeRepository";
+import { channelTableRepository } from "../db/repositories/channelTableRepository";
+import { isNhlGameOpen, nhlRepository } from "../db/repositories/nhlRepository";
+import { prizeRepository } from "../db/repositories/prizeRepository";
 import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
-import { currentIsoWeek } from "./isoWeek";
-import { placeRange, weekOf } from "./leaguePrizes";
-import { hockeyMatch } from "./matchView";
-import { toNhlGameView } from "./nhlGames";
-import { mondayOf, nhlToday } from "./nhlWeek";
+import { placeRange } from "./leaguePrizes";
+import { hockeyMatch, type MatchView, type TeamView } from "./matchView";
+import { nhlToday } from "./nhlWeek";
 import { leagueMarks, runningPrizes, type Marks } from "./prizes";
 import { keptTable, type TablePeriod } from "./tableCache";
 
@@ -21,7 +21,6 @@ import { keptTable, type TablePeriod } from "./tableCache";
 
 type League = Pick<ChannelLeague, "id" | "name" | "chatTitle" | "chatUsername">;
 export interface PickInput { gameId: number; home: number; away: number }
-export type PickResult = "saved" | "closed" | "unknown";
 
 export const PAST_MS = 7 * 24 * 3_600_000;
 const OVER: MatchStatus[] = ["FINISHED", "CANCELED", "POSTPONED"];
@@ -29,10 +28,17 @@ const TABLE_LIMIT = 100;
 /** The mini app shows fewer: the first places, the one that gets the prize from the bottom, and the player's own. */
 const SHORT_TABLE = 20;
 
-export function toLeagueGame(game: NhlGameWithPick, now: Date, lang: Locale = "ru") {
-    const view = toNhlGameView(game, now);
-    const named = (team: NhlGameWithPick["homeTeam"]) => ({ name: lang === "ru" ? teamName(team) : team.shortName, logo: team.logoUrl });
-    return { ...view, home: named(game.homeTeam), away: named(game.awayTeam) };
+/** A match as the mini app and the widget get it. */
+export function toLeagueGame(match: MatchView, lang: Locale = "ru") {
+    const { startsAt, status, open, home, away, score, after, pick, points, sport } = match;
+    const named = ({ name, tla, crest }: TeamView) => ({ name: lang === "ru" && sport === "hockey" ? teamName({ abbrev: tla, shortName: name }) : name, logo: crest });
+    return {
+        id: wireId(match), startsAt, status, open, home: named(home), away: named(away),
+        regulation: status === "FINISHED" ? score : null,
+        /** Of hockey only: the texts know overtime and the shootout. */
+        final: after.find((a): a is typeof a & { by: "OT" | "SO" } => a.by === "OT" || a.by === "SO") ?? null,
+        pick, points,
+    };
 }
 export type LeagueGame = ReturnType<typeof toLeagueGame>;
 
@@ -45,7 +51,7 @@ export async function postedGames(leagueId: string, userId: string | null, now: 
     const found = await channelLeagueRepository.postedGames(leagueId, userId, {
         OR: [{ status: { notIn: OVER } }, { startsAt: { gte: new Date(now.getTime() - PAST_MS) } }],
     });
-    return overLast(found.map((game) => toLeagueGame(game, now, lang)));
+    return overLast(found.map((game) => toLeagueGame(hockeyMatch(game, now), lang)));
 }
 
 export async function openLeague(league: League, user: TelegramUser, account: User | null, now: Date = new Date()) {
@@ -85,38 +91,15 @@ export async function savePicks(league: League, user: TelegramUser, account: Use
     return results;
 }
 
-async function tablePart(period: TablePeriod, now: Date): Promise<TablePart | null> {
-    if (period === "all") return { all: true };
-    const season = await nhlRepository.currentSeason();
-    if (season === null) return null;
-    if (period === "season") return { season };
-    const monday = mondayOf(nhlToday(now));
-    const week = (await nhlRepository.weeks(season)).find((w) => w.start === monday);
-    return week ? { season, week: week.week } : null;
-}
-
-/** What the period means for one tournament: each has its own week, as in leagueBoard.ts. Null: no season is loaded. */
-async function partOf(tournament: TournamentCode, period: TablePeriod, now: Date): Promise<LeaguePart | null> {
-    if (period === "all") return { tournament, all: true };
-    if (period === "week") return { tournament, ...weekOf(tournament === "NHL" ? nhlToday(now) : currentIsoWeek(now).start.toISOString().slice(0, 10)) };
-    const current = await prizeRepository.currentSeason(tournament);
-    return current && { tournament, season: current.season };
-}
-
-/** One table for the mini app, the widget and the site, up to 30 seconds old. `only`: of a league that is not of a channel, one tournament instead of the sum. */
+/** One table for the mini app, the widget and the site, up to 30 seconds old. `only`: one tournament instead of the sum. */
 const fullTable = (leagueId: string, period: TablePeriod, now: Date, only?: TournamentCode) =>
     keptTable(leagueId, `${period} ${only ?? ""}`, now, async () => {
         const league = await prizeRepository.league(leagueId);
-        if (league && !league.channel) {
-            const parts = await Promise.all(league.tournaments.filter((code) => !only || code === only).map((code) => partOf(code, period, now)));
-            const rows = await prizeRepository.leagueTable(leagueId, league, parts.filter((part) => part !== null));
-            return { rows, players: rows.length };
-        }
-        const part = await tablePart(period, now);
-        return {
-            rows: part ? await channelTableRepository.table(leagueId, part) : [],
-            players: await channelTableRepository.playerCount(leagueId),
-        };
+        if (!league) return { rows: [], players: 0 };
+        const parts = await leagueTables.parts(league, period, now, only);
+        // In a channel a week without matches has no table.
+        const rows = league.channel && !parts.length ? [] : await leagueTables.table(leagueId, league, parts);
+        return { rows, players: league.channel ? await channelTableRepository.playerCount(leagueId) : rows.length };
     });
 
 /** For the page of a league on the site: the top 100, and the player's own place when it is below them. */

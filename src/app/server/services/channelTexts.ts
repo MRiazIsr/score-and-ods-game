@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import ru from "../../../../messages/telegram.ru.json";
 import { UNSAFE } from "../../lib/leagueName";
-import type { TableRow } from "../db/repositories/channelTableRepository";
+import type { TableRow } from "@/app/server/modules/leagues/table";
 import { localDay, nextDay, zoneLabel } from "./channelSchedule";
 import type { ScoreTuple } from "./ScoringService";
 

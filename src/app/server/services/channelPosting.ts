@@ -3,12 +3,14 @@ import { logError } from "@/app/lib/errors";
 import { channelLeagueRepository as leagues } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelPostRepository as posts, type GameWithTeams, type PostKey } from "@/app/server/db/repositories/channelPostRepository";
 import { channelTableRepository as tables } from "@/app/server/db/repositories/channelTableRepository";
-import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
+import { prizeRepository } from "@/app/server/db/repositories/prizeRepository";
+import { leagueTables } from "@/app/server/modules/leagues/table";
 import type { BotApi } from "@/app/server/telegram/botApi";
 import { leagueLink, telegramConfig } from "@/app/server/telegram/config";
 import { currentSlot, type GamesSlot, localDay, nextDay, RESULTS_WAIT_MS, resultsDueAt, slotOf } from "./channelSchedule";
 import { gamesPost, POST_BUTTON, type PostGame, type ResultGame, resultsPost } from "./channelTexts";
 import { toNhlGameView } from "./nhlGames";
+import type { TablePeriod } from "./tableCache";
 
 export type PostOutcome = "sent" | "nothing" | "already" | "refused" | "unknown";
 
@@ -110,12 +112,16 @@ async function postResults(league: ChannelLeague, bot: BotApi, day: string, now:
     const settled = games.every((g) => g.outcome !== "running") && !(await posts.hasUnscored(league.id, day));
     if (!settled && now.getTime() < due + RESULTS_WAIT_MS) return null;
 
+    const scope = await prizeRepository.league(league.id);
+    if (!scope) return null; // deleted meanwhile
+    const tableOf = async (period: TablePeriod, postedOn?: string) =>
+        leagueTables.table(league.id, scope, await leagueTables.parts(scope, period, now), { postedOn });
     const [best, table, players] = await Promise.all([
-        tables.table(league.id, { day }, 3),
-        nhlRepository.currentSeason().then((season) => tables.table(league.id, { season: season! }, 10)),
+        tableOf("all", day),
+        tableOf("season"),
         tables.playerCount(league.id),
     ]);
-    const html = resultsPost({ games, timeZone: league.timeZone, best: best.filter((r) => r.points > 0), table, players });
+    const html = resultsPost({ games, timeZone: league.timeZone, best: best.slice(0, 3).filter((r) => r.points > 0), table: table.slice(0, 10), players });
     const button = postButton(league, POST_BUTTON.results, "table");
     if (!(await posts.claimResults(league.id, day))) return "already";
     return send(league, bot, { kind: "RESULTS", day, part: 0 }, [], html, button, now);

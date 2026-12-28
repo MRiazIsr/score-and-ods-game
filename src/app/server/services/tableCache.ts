@@ -1,4 +1,4 @@
-import type { TableRow } from "../db/repositories/channelTableRepository";
+import type { TableRow } from "@/app/server/modules/leagues/table";
 
 /**
  * Keeps the table of a league for 30 seconds: after a results post thousands of players open it

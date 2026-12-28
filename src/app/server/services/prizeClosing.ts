@@ -1,4 +1,5 @@
 import { logError } from "@/app/lib/errors";
+import { matchesOf } from "@/app/server/modules/matches";
 import { prizeRepository, type AwardData, type Period, type PeriodChange, type PrizeLeague, type PrizePart } from "../db/repositories/prizeRepository";
 import { removePicture } from "./pictureStorage";
 import { addDays, leagueDay, periodCanClose, seasonIsOver, winners } from "./leaguePrizes";
@@ -11,17 +12,16 @@ interface Due { from: string; to: string; part: PrizePart; change: PeriodChange 
 async function due(leagueId: string, league: PrizeLeague, period: Period, now: Date): Promise<Due | null> {
     const { id, kind, from, tournament, season } = period;
     if (kind === "SEASON") {
-        const games = await prizeRepository.seasonGames(tournament!, season!);
-        const today = leagueDay(now, tournament === "NHL");
-        if (!seasonIsOver(games, today, await prizeRepository.seasonEnd(tournament!, season!))) return null;
+        const source = matchesOf(tournament!);
+        const games = await source.seasonMatches(season!);
+        if (!seasonIsOver(games, leagueDay(now, [tournament!]), await source.seasonEnd(season!))) return null;
         const to = games.filter((g) => g.status === "FINISHED").map((g) => g.day).sort().at(-1)!;
         return { from, to, part: { tournament: tournament!, season: season! }, change: { remove: [id] } };
     }
-    const nhl = league.tournaments.includes("NHL");
     // A week's row is closed one week at a time.
     const to = kind === "WEEK" ? addDays(from, 6) : period.to!;
     const days = { from, to };
-    if (!periodCanClose(to, await prizeRepository.periodGames(leagueId, league, days), now, nhl)) return null;
+    if (!periodCanClose(to, await prizeRepository.periodGames(leagueId, league, days), now, league.tournaments)) return null;
     const next = addDays(from, 7);
     const goesOn = kind === "WEEK" && (period.to === null || next <= period.to);
     return { ...days, part: days, change: goesOn ? { update: [{ id, data: { from: next } }] } : { remove: [id] } };

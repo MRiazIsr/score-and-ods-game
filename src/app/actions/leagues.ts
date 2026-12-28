@@ -73,6 +73,7 @@ export async function joinLeague(code: string): Promise<LeagueActionState> {
         return { message: t("failed") };
     }
     if (!result.ok) return { message: t(result.reason) };
+    forgetTables(result.leagueId);
     toLeague(result.leagueId);
 }
 
@@ -91,6 +92,7 @@ export async function joinPublicLeague(id: string): Promise<LeagueActionState> {
     }
     // Deleted, or private by now.
     if (!result.ok) return { message: t(result.reason === "notFound" ? "notAllowed" : result.reason) };
+    forgetTables(result.leagueId);
     toLeague(result.leagueId);
 }
 
@@ -155,7 +157,7 @@ export async function replaceLeagueInvite(id: string): Promise<LeagueActionState
 export async function setLeagueTournaments(id: string, codes: string[]): Promise<LeagueActionState> {
     const tournaments = tournamentCodes(Array.isArray(codes) ? codes : []);
     if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
-    return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), refresh);
+    return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), () => { forgetTables(id); refresh(); });
 }
 
 export async function setLeaguePublic(id: string, isPublic: boolean): Promise<LeagueActionState> {

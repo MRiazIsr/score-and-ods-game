@@ -9,7 +9,6 @@ import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagu
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
 import { channelLeagueOnSite, tableOnSite } from "@/app/server/services/channelPlay";
 import { telegramConfig } from "@/app/server/telegram/config";
-import { leagueEntries } from "@/app/server/services/leagueBoard";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
 import { connectionOf } from "../../channels/connection";
 import { findLeague } from "./findLeague";
@@ -31,12 +30,12 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const { channel } = league;
     const channelSettings = telegramConfig() !== null;
     const [locale, hasWidgetPlayers] = await Promise.all([getLocale(), userRepository.hasWidgetPlayers(league.id)]);
+    // Under a tag stands the username, but not next to the names of a widget.
+    const usernames = new Map(hasWidgetPlayers ? [] : league.members.flatMap(({ user }) => (user.tag ? [[user.id, user.username] as const] : [])));
     const board = async (period: ScoreBoardPeriod, shown: TournamentCode | "all") => {
         if (channel) return channelLeagueOnSite(league.id, me, period);
-        // Thousands can come through a widget: too many for leagueEntries.
-        if (hasWidgetPlayers) return { ...(await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown)), games: [] };
-        const entries = await leagueEntries(shown === "all" ? tournaments : [shown], period, league.members.map((m) => m.userId));
-        return { entries, below: null, players: entries.length, games: [] };
+        const table = await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown);
+        return { ...table, entries: table.entries.map((e) => ({ ...e, userName: usernames.get(e.userId) ?? "" })), games: [] };
     };
     const [{ entries, below, games }, banned, prizes, settings, winners, marks] = await Promise.all([
         board(period, shown),

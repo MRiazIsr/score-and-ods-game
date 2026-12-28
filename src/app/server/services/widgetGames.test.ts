@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { MatchWithPick } from "../db/repositories/matchRepository";
-import { soonOnly, toFootballGame } from "./widgetPlay";
+import { fromWire, wireId } from "../modules/matches";
+import { toLeagueGame } from "./channelPlay";
+import { footballMatch } from "./matchView";
+import { soonOnly } from "./widgetPlay";
 
 const NOW = new Date("2026-12-26T12:00:00Z");
 const at = (...days: string[]) => days.map((startsAt) => ({ startsAt }));
@@ -11,12 +14,17 @@ test("the games of 7 days, or of the first day after a longer break", () => {
     expect(soonOnly([], NOW)).toEqual([]);
 });
 
+test("one number tells the matches of all sports apart, and leads back", () => {
+    for (const match of [{ sport: "football", id: 537 }, { sport: "hockey", id: 537 }] as const) expect(fromWire(wireId(match))).toEqual(match);
+});
+
 describe("a football match", () => {
     const match = (data: Partial<MatchWithPick>) => ({
-        id: 537, utcDate: new Date("2026-12-26T15:00:00Z"), status: "TIMED",
+        id: 537, competitionId: 2021, utcDate: new Date("2026-12-26T15:00:00Z"), status: "TIMED",
         homeTeam: { name: "Arsenal FC", shortName: "Arsenal", crestUrl: "a.svg" }, awayTeam: { name: "Chelsea FC", shortName: null, crestUrl: null },
-        homeScoreFt: null, awayScoreFt: null, homeScoreReg: null, awayScoreReg: null, predictions: [], ...data,
+        homeScoreFt: null, awayScoreFt: null, homeScoreReg: null, awayScoreReg: null, homeScorePen: null, awayScorePen: null, predictions: [], ...data,
     }) as unknown as MatchWithPick;
+    const toFootballGame = (m: MatchWithPick, now: Date) => toLeagueGame(footballMatch(m, now)!);
 
     test("is open until it starts", () => {
         expect(toFootballGame(match({}), NOW)).toEqual({

@@ -1,3 +1,4 @@
+import { TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
 import { currentIsoWeek } from "@/app/server/services/isoWeek";
 import type { NhlWeek } from "@/app/server/modules/nhl/types";
 
@@ -14,9 +15,11 @@ export function nhlWeek(gameDate: string, seasonStart: string): number {
     return (Date.parse(mondayOf(gameDate)) - Date.parse(mondayOf(seasonStart))) / WEEK_MS + 1;
 }
 
-export function nhlToday(now: Date = new Date()): string {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+export function dayIn(timeZone: string, now: Date): string {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+export const nhlToday = (now: Date = new Date()): string => dayIn(TOURNAMENTS.NHL.timeZone, now);
 
 /** The asked week if it exists, else the first one that is not over yet, else the last one. Null when there are none. */
 export function pickWeek(weeks: NhlWeek[], today: string, asked?: string): NhlWeek | null {

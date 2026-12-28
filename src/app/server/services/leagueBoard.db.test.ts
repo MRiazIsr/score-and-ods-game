@@ -10,7 +10,7 @@ describe.skipIf(!url)("leagueBoard", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
-    const { leagueEntries, nhlEntries } = await import("./leagueBoard");
+    const { nhlEntries } = await import("./leagueBoard");
 
     const PL = 2021;
     const NOW = new Date("2026-12-26T12:00:00Z");
@@ -56,13 +56,6 @@ describe.skipIf(!url)("leagueBoard", async () => {
         await db.$disconnect();
     });
 
-    test("sums football and NHL for the members only", async () => {
-        const members = [anna, boris];
-        expect(points(await leagueEntries(["PL"], "season", members, NOW))).toEqual([[anna, 3], [boris, 0]]);
-        expect(points(await leagueEntries(["NHL"], "season", members, NOW))).toEqual([[boris, 5], [anna, 0]]);
-        expect(points(await leagueEntries(["PL", "NHL"], "season", members, NOW))).toEqual([[boris, 5], [anna, 3]]);
-    });
-
     test("NHL counts this week, this season or every season", async () => {
         const of = async (period: "week" | "season" | "all", now = NOW) => (await nhlEntries(period, [boris], now))[0].points;
         expect([await of("week"), await of("season"), await of("all")]).toEqual([2, 5, 8]);
@@ -75,12 +68,5 @@ describe.skipIf(!url)("leagueBoard", async () => {
         await db.user.update({ where: { id: boris }, data: { telegramId: "3", googleId: "g3" } });
         const table = [[boris, 5], [anna, 0]];
         expect(points(await nhlEntries("season", undefined, NOW))).toEqual(table);
-        expect(points(await leagueEntries(["NHL"], "season", [anna, boris], NOW))).toEqual(table);
-    });
-
-    test("a tournament without a season does not break the sum", async () => {
-        expect(points(await leagueEntries(["PL", "CL"], "season", [anna, boris], NOW))).toEqual([[anna, 3], [boris, 0]]);
-        await db.nhlGame.deleteMany();
-        expect(points(await leagueEntries(["NHL"], "season", [anna], NOW))).toEqual([[anna, 0]]);
     });
 });

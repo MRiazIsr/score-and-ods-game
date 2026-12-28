@@ -9,7 +9,7 @@ export interface ScoreboardRow {
     pointsAwarded: number | null;
 }
 
-export const bestFirst = (a: ScoreBoardEntry, b: ScoreBoardEntry) =>
+const bestFirst = (a: ScoreBoardEntry, b: ScoreBoardEntry) =>
     b.points - a.points ||
     b.predictedCount - a.predictedCount ||
     b.predictedDifference - a.predictedDifference ||
@@ -37,21 +37,4 @@ export function scoreboardEntries(
         entry.points += row.pointsAwarded ?? points;
     }
     return [...entries.values()].sort(bestFirst);
-}
-
-/** One table out of several: each player once, with the sums. */
-export function sumEntries(boards: ScoreBoardEntry[][]): ScoreBoardEntry[] {
-    const sums = new Map<string, ScoreBoardEntry>();
-    for (const entry of boards.flat()) {
-        const sum = sums.get(entry.userId);
-        if (!sum) {
-            sums.set(entry.userId, { ...entry });
-            continue;
-        }
-        sum.points += entry.points;
-        sum.predictedCount += entry.predictedCount;
-        sum.predictedDifference += entry.predictedDifference;
-        sum.predictedOutcome += entry.predictedOutcome;
-    }
-    return [...sums.values()].sort(bestFirst);
 }

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { forPrizes, leagueDay, periodCanClose, periodIsOver, placeRange, seasonIsOver, weekOf, winners, type Prize } from "./leaguePrizes";
 
 /** Players "p1", "p2", … with these points, best first. */
@@ -62,14 +63,14 @@ describe("placeRange", () => {
     });
 });
 
-const FOOTBALL = false;
-const NHL = true;
+const FOOTBALL: TournamentCode[] = ["PL"];
+const NHL: TournamentCode[] = ["PL", "NHL"];
 const at = (iso: string) => new Date(iso);
 
 describe("a week and own dates", () => {
     test("the day is the NHL's own one when the league has the NHL, else UTC", () => {
         const night = at("2026-12-28T03:00:00Z"); // Sunday evening in New York
-        expect([leagueDay(night, NHL), leagueDay(night, FOOTBALL)]).toEqual(["2026-12-27", "2026-12-28"]);
+        expect([NHL, FOOTBALL, []].map((codes) => leagueDay(night, codes))).toEqual(["2026-12-27", "2026-12-28", "2026-12-28"]);
     });
 
     test("a week is Monday to Sunday, also over the new year", () => {

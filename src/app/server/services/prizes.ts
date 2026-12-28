@@ -2,6 +2,7 @@ import { z } from "zod";
 import { UNSAFE } from "@/app/lib/leagueName";
 import { isPrizePicture } from "@/app/lib/leaguePictures";
 import { TOURNAMENT_CODES, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { matchesOf } from "@/app/server/modules/matches";
 import { prizeRepository, type Award, type Period, type PeriodChange, type PrizeLeague, type PrizePart } from "../db/repositories/prizeRepository";
 import { addDays, leagueDay, seasonIsOver, weekOf, winners, type Prize } from "./leaguePrizes";
 import { removePicture } from "./pictureStorage";
@@ -100,20 +101,20 @@ export function removeChange(periods: Period[], target: Target, now: Now): Perio
 
 /** The running season of the tournament, or null when it is over or not loaded. */
 async function openSeason(tournament: TournamentCode, now: Date): Promise<string | null> {
-    const current = await prizeRepository.currentSeason(tournament);
+    const current = await matchesOf(tournament).currentSeason(tournament);
     if (!current) return null;
-    const games = await prizeRepository.seasonGames(tournament, current.season);
-    return seasonIsOver(games, leagueDay(now, tournament === "NHL"), current.endDate) ? null : current.season;
+    const games = await matchesOf(tournament).seasonMatches(current.season);
+    return seasonIsOver(games, leagueDay(now, [tournament]), current.endDate) ? null : current.season;
 }
 
 /** What the change needs to know, or why there can be none. */
 async function context(leagueId: string, target: Target, now: Date): Promise<Now | "tournament" | "seasonOver"> {
     const league = await prizeRepository.league(leagueId);
     if (!league) return "tournament";
-    if (target.kind !== "SEASON") return { today: leagueDay(now, league.tournaments.includes("NHL")), season: null };
+    if (target.kind !== "SEASON") return { today: leagueDay(now, league.tournaments), season: null };
     if (!target.tournament || !league.tournaments.includes(target.tournament)) return "tournament";
     const season = await openSeason(target.tournament, now);
-    return season === null ? "seasonOver" : { today: leagueDay(now, target.tournament === "NHL"), season };
+    return season === null ? "seasonOver" : { today: leagueDay(now, [target.tournament]), season };
 }
 
 export async function savePrizes(leagueId: string, ownerId: string, input: PrizeInput, now: Date = new Date()):
@@ -172,7 +173,7 @@ async function periodNow(leagueId: string, league: PrizeLeague, period: Period, 
         if (await openSeason(tournament!, now) !== period.season) return null;
         part = { tournament: tournament!, season: period.season! };
     } else {
-        const today = leagueDay(now, league.tournaments.includes("NHL"));
+        const today = leagueDay(now, league.tournaments);
         if (period.to !== null && period.to < today) return null; // ended, waits to be closed
         const days = kind === "WEEK" ? weekOf(today) : { from: period.from, to: period.to! };
         ({ from, to } = days);
@@ -294,7 +295,7 @@ export const markHanded = (leagueId: string, ownerId: string, awardId: string, h
 export async function prizeSettings(leagueId: string, now: Date = new Date()) {
     const league = await prizeRepository.league(leagueId);
     if (!league) return null;
-    const today = leagueDay(now, league.tournaments.includes("NHL"));
+    const today = leagueDay(now, league.tournaments);
     const seasons = await Promise.all(league.tournaments.map(async (code) => ({ code, season: await openSeason(code, now) })));
     const open = seasons.filter((s) => s.season !== null);
     const periods = await prizeRepository.periods(leagueId);

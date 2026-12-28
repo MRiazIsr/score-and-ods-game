@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
@@ -10,7 +10,6 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
-    const { leagueEntries } = await import("./leagueBoard");
     const { leagueTable, tableOnSite } = await import("./channelPlay");
     const { forgetTables } = await import("./tableCache");
     const { privateLeagueRepository: leagues } = await import("../db/repositories/privateLeagueRepository");
@@ -71,7 +70,6 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
         league = (await leagues.create(anna, "Friday", ["PL", "NHL"]))!.id;
         await db.privateLeagueMember.create({ data: { leagueId: league, userId: boris } });
     });
-    afterEach(() => { setSystemTime(); });
     afterAll(async () => {
         await wipe();
         await db.$disconnect();
@@ -87,9 +85,6 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
             [NIGHT, "week", undefined, [[b, 4], [a, 0]]], [NIGHT, "week", "PL", [[b, 2], [a, 0]]], [NIGHT, "week", "NHL", [[b, 2], [a, 0]]],
         ] as const;
         for (const [now, period, only, expected] of EXPECTED) {
-            setSystemTime(now); // leagueEntries takes the week of football from the clock
-            const old = await leagueEntries(only ? [only] : ["PL", "NHL"], period, [anna, boris], now);
-            expect([now, period, only, points(old)]).toEqual([now, period, only, expected]);
             forgetTables(league);
             const { entries } = await tableOnSite(league, anna, period, now, only);
             expect([now, period, only, points(entries)]).toEqual([now, period, only, expected]);
