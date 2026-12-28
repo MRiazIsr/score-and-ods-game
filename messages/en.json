@@ -629,7 +629,7 @@
     "legal": {
         "terms": {
             "title": "Terms of use",
-            "updated": "Updated on December 24, 2026",
+            "updated": "Updated on December 28, 2026",
             "sections": [
                 {
                     "heading": "What this is",
@@ -670,6 +670,7 @@
                 {
                     "heading": "Prizes of leagues",
                     "body": [
+                        "The creator of a league runs its contest. They decide whether there are prizes and check the laws of their country themselves. Pick The Score only provides the software.",
                         "The creator of a league may promise prizes to its players. Only the creator gives them and answers for them, also under the laws of their country.",
                         "Taking money for taking part is forbidden: no entry fee, no stakes, no drawing of lots. Prizes go by the table only.",
                         "Bets and virtual coins never lead to prizes.",
