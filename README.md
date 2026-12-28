@@ -70,7 +70,9 @@ In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed i
 
 ## Telegram channel leagues
 
-The admin of a Telegram channel creates a league on `/channels` (the way there is the page of a new league), and in the tab "Telegram" of that league connects the channel through the bot, and chooses the games and the times of the posts. The bot posts NHL games, results and the table; subscribers predict in a mini app.
+The admin of a Telegram channel creates a league on `/channels` (the way there is the page of a new league), and in the tab "Telegram" of that league connects the channel through the bot, and chooses the games and the times of the posts. The bot posts the matches of the league's tournaments, results and the table; subscribers predict in a mini app.
+
+The code is in `src/app/server/modules/telegram`. It knows matches only through `modules/matches`, which has one adapter for each sport; the table of a league is in `modules/leagues/table.ts`.
 
 The feature is off (no link, `/channels` is 404) until all four variables are set:
 

@@ -774,5 +774,12 @@ Arsenal – Chelsea <b>2:1</b>
             expect(await runDuePosts(bot, msk("25 12:00"))).toEqual({ ...none, sent: 1 });
             expect(messages[0].html).toContain("АПЛ · игры 25 декабря");
         });
+
+        test("saving the same tournaments does not lose the post that is due", async () => {
+            const league = await addLeague({}, ["PL", "NHL"]);
+            await addMatch(537, msk("24 18:00"));
+            expect(await site.setTournaments(league.id, owner, ["NHL", "PL"], msk("24 12:01"))).toBe(true);
+            expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, sent: 1 });
+        });
     });
 });

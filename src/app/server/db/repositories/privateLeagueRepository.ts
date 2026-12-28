@@ -238,6 +238,8 @@ export const privateLeagueRepository = {
         if (codes.length === 0) return false;
         return prisma.$transaction(async (tx) => {
             if (!(await lockOwn(tx, id, ownerId))) return false;
+            const old = await tx.privateLeagueTournament.findMany({ where: { leagueId: id } });
+            if (old.length === codes.length && old.every((t) => codes.some((code) => code === t.code))) return true;
             await tx.privateLeagueTournament.deleteMany({ where: { leagueId: id } });
             await tx.privateLeagueTournament.createMany({ data: codes.map((code) => ({ leagueId: id, code })) });
             await tx.channelLeague.updateMany({ where: { id, activeFrom: { not: null } }, data: { activeFrom: now } });
