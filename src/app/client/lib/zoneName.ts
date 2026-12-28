@@ -1,4 +1,4 @@
-import { utcOffset, zoneLabel } from "@/app/server/services/channelSchedule";
+import { utcOffset, zoneLabel } from "@/app/server/modules/telegram/schedule";
 
 /** "Москва", "Moscow". "en-001": other English locales give many zones one abbreviation, such as ET. */
 export function zoneName(timeZone: string, locale: string): string {

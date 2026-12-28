@@ -17,7 +17,8 @@ import type { Connection } from "../../../channels/connection";
 
 export interface DayOfGames {
     title: string;
-    games: { id: number; time: string; teams: string; posted: boolean; ticked: boolean }[];
+    /** `id`: see wireId. `tournament`: only when the league has several. */
+    games: { id: number; time: string; teams: string; tournament?: string; posted: boolean; ticked: boolean }[];
 }
 
 function ErrorText({ children }: { children?: string | null }) {
@@ -192,7 +193,7 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
                                 <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 42 }}>{g.time}</span>
                                 <span style={{ minWidth: 0 }}>
                                     {g.teams}
-                                    {g.posted && <span className="block text-ink2" style={{ fontSize: 12 }}>{t("posted")}</span>}
+                                    {(g.tournament || g.posted) && <span className="block text-ink2" style={{ fontSize: 12 }}>{[g.tournament, g.posted && t("posted")].filter(Boolean).join(" · ")}</span>}
                                 </span>
                             </label>
                         ))}

@@ -919,7 +919,7 @@
     },
     "channels": {
         "title": "League for a Telegram channel",
-        "intro": "Your subscribers predict NHL scores right in Telegram. The bot posts the games, the results and the table in your channel. The same league also appears on the page “Leagues”.",
+        "intro": "Your subscribers predict scores right in Telegram. The bot posts the games, the results and the table in your channel. The same league also appears on the page “Leagues”.",
         "free": "Free during the test.",
         "yours": "Your leagues",
         "newHeading": "New league",
@@ -937,7 +937,7 @@
             "nameHint": "Up to {max} characters. Subscribers see it.",
             "mode": "Which games to post",
             "ALL": "All games",
-            "ALLHint": "The bot posts every NHL game.",
+            "ALLHint": "The bot posts every game of the chosen tournaments.",
             "SELECTED": "Selected games",
             "SELECTEDHint": "You tick the games on the page of the league.",
             "timeZone": "Time zone of the channel",
@@ -994,7 +994,7 @@
             "save": "Save the choice",
             "saved": "The choice is saved.",
             "none": "There are no games this week and next week.",
-            "all": "The bot posts every NHL game. If you do not want all of them, tick the games yourself.",
+            "all": "The bot posts every game of the league’s tournaments. If you do not want all of them, tick the games yourself.",
             "choose": "Choose the games myself",
             "postAll": "Post all games",
             "hintNew": "Tick the games for the posts and press “Save the choice”. The bot starts posting them when you connect a channel in the tab “Telegram”.",
@@ -1068,6 +1068,7 @@
         "errors": {
             "promoLink": "This has to be the address of a site that starts with https://",
             "name": "Enter a name of 2 to 40 characters",
+            "tournaments": "Choose at least one tournament",
             "mode": "Choose which games to post",
             "timeZone": "Choose a time zone from the list",
             "gamesTime": "Enter a time, for example 12:00",
@@ -1196,7 +1197,7 @@
         "telegram": {
             "heading": "A league in a Telegram channel",
             "link": "How to connect a channel",
-            "text": "Your subscribers predict NHL scores right in Telegram. The bot posts the games, the results and the table in the channel. You must be the owner of the channel or an administrator who can add administrators.",
+            "text": "Your subscribers predict scores right in Telegram. The bot posts the games, the results and the table in the channel. You must be the owner of the channel or an administrator who can add administrators.",
             "steps": {
                 "1": "Open the page “League for a Telegram channel”. Enter a name, choose the games, the time zone and the times of the posts. Press “Create the league”.",
                 "2": "The tab “Telegram” of the new league opens. Press “Connect a channel”, and the site opens our bot.",

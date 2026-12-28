@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { currentSlot, isTimeZone, localDay, nextDay, resultsDueAt, slotOf, utcOffset, zonedInstant, zoneLabel } from "./channelSchedule";
+import { currentSlot, isTimeZone, localDay, nextDay, resultsDueAt, slotOf, utcOffset, zonedInstant, zoneLabel } from "./schedule";
 
 const MSK = { timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
 const at = (s: string) => new Date(s);

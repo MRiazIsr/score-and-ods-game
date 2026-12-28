@@ -173,13 +173,13 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
                                 required
                             />
                         </SaveForm>
-                        {!channel && <SaveForm
+                        <SaveForm
                             save={(form) => setLeagueTournaments(league.id, form.getAll("tournaments").map(String))}
                             button={t("saveTournaments")}
                             saved={t("tournamentsSaved")}
                         >
                             <TournamentPicker ticked={league.tournaments} />
-                        </SaveForm>}
+                        </SaveForm>
                         <SaveForm save={(form) => setLeaguePublic(league.id, form.has("public"))} button={t("savePublic")} saved={t("publicSaved")}>
                             <PublicPicker ticked={league.isPublic} />
                         </SaveForm>

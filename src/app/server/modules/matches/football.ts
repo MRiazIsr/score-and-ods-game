@@ -10,7 +10,7 @@ const day = (date: Date) => date.toISOString().slice(0, 10);
 
 export const football: MatchSource = {
     async find(code, which, userId, now, limit) {
-        const where = "ids" in which ? { id: { in: which.ids } } : { utcDate: { gte: which.since } };
+        const where = "ids" in which ? { id: { in: which.ids } } : { utcDate: { gte: which.since, lte: which.until } };
         const found = await matchRepository.findWithPick({ competitionId: TOURNAMENTS[code].competitionId!, ...where }, userId, limit);
         return found.flatMap((m) => footballMatch(m, now) ?? []);
     },
@@ -40,6 +40,7 @@ export const football: MatchSource = {
             where: Prisma.sql`n.competition_id = ${TOURNAMENTS[code].competitionId} AND ${when}`,
             predictions: Prisma.sql`user_predictions pr`,
             on: Prisma.sql`pr.match_id = n.id`,
+            startsAt: Prisma.sql`n.utc_date`,
         };
     },
 };

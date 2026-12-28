@@ -89,7 +89,7 @@ describe.skipIf(!url)("widget players", async () => {
     test("in the table of a channel league until banned, and again after the ban is lifted", async () => {
         const { id } = await added(channel, "mark77");
         expect(await names(channel)).toEqual(["Mark @mark77"]);
-        expect(await tables.playerCount(channel)).toBe(1);
+        expect(await tables.playerCount(channel, ["NHL"])).toBe(1);
         expect(await leagues.ban(league, owner, id)).toBe(false); // not a player of that one
         expect(await leagues.ban(channel, owner, id)).toBe(true);
         expect(await leagues.ban(channel, owner, id)).toBe(false);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 import { app, prizes } from "../../../messages/telegram.ru.json";
 
 export const metadata: Metadata = {

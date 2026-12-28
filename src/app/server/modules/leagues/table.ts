@@ -37,10 +37,10 @@ const widgetPlayers = (leagueId: string) => Prisma.sql`
         AND NOT EXISTS (SELECT 1 FROM league_bans b WHERE b.league_id = u.widget_league_id AND b.user_id = u.id)`;
 
 /**
- * Everybody who plays in a channel league: those from Telegram, the members of the site who predicted a posted game, and those of the widget. An account that is both is there once.
+ * Everybody who plays in a channel league: those from Telegram, the members of the site who predicted a posted match, and those of the widget. An account that is both is there once.
  * A name of the site loses its leading "@": in Telegram it would point to a stranger.
  */
-export const channelPlayers = (leagueId: string) => Prisma.sql`(
+export const channelPlayers = (leagueId: string, tournaments: TournamentCode[]) => Prisma.sql`(
     SELECT p.user_id, p.name, p.hidden, p.joined_at, false AS site
     FROM channel_league_players p
     JOIN users u ON u.id = p.user_id AND NOT u.is_banned AND NOT u.is_deleted
@@ -51,17 +51,18 @@ export const channelPlayers = (leagueId: string) => Prisma.sql`(
     JOIN users u ON u.id = m.user_id AND NOT u.is_banned AND NOT u.is_deleted
     WHERE m.league_id = ${leagueId}::uuid
         AND NOT EXISTS (SELECT 1 FROM channel_league_players p WHERE p.league_id = m.league_id AND p.user_id = m.user_id)
-        AND EXISTS (
-            SELECT 1 FROM channel_league_games g
-            JOIN nhl_predictions pr ON pr.game_id = g.game_id AND pr.user_id = m.user_id
-            WHERE g.league_id = m.league_id AND g.day IS NOT NULL
-        )
+        AND EXISTS (${Prisma.join(tournaments.map((code) => {
+            const { matches, predictions, on } = matchesOf(code).sql(code, { all: true });
+            return Prisma.sql`
+                SELECT 1 FROM channel_league_games g JOIN ${matches} ON n.id = g.game_id JOIN ${predictions} ON ${on}
+                WHERE g.league_id = m.league_id AND g.tournament = ${code} AND g.day IS NOT NULL AND pr.user_id = m.user_id`;
+        }), " UNION ALL ")})
     UNION ALL ${widgetPlayers(leagueId)}
 )`;
 
 /** Everybody in the league, with the names of its table. */
-export const leaguePlayers = (leagueId: string, { channel }: TableLeague) => channel
-    ? channelPlayers(leagueId)
+export const leaguePlayers = (leagueId: string, { channel, tournaments }: TableLeague) => channel
+    ? channelPlayers(leagueId, tournaments)
     : Prisma.sql`(
         SELECT m.user_id, COALESCE(NULLIF(u.tag, ''), '@' || u.username) AS name, false AS hidden, m.joined_at, true AS site
         FROM private_league_members m
@@ -74,7 +75,7 @@ export const countedMatches = (leagueId: string, { channel }: TableLeague, parts
     const source = matchesOf(part.tournament).sql(part.tournament, part);
     if (!channel) return source;
     const day = postedOn ? Prisma.sql`g.day = ${postedOn}::date` : Prisma.sql`g.day IS NOT NULL`;
-    const posted = Prisma.sql`EXISTS (SELECT 1 FROM channel_league_games g WHERE g.league_id = ${leagueId}::uuid AND g.game_id = n.id AND ${day})`;
+    const posted = Prisma.sql`EXISTS (SELECT 1 FROM channel_league_games g WHERE g.league_id = ${leagueId}::uuid AND g.tournament = ${part.tournament} AND g.game_id = n.id AND ${day})`;
     return { ...source, where: Prisma.sql`${source.where} AND ${posted}` };
 });
 

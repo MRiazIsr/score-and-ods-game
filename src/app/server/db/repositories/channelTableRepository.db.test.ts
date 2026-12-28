@@ -173,7 +173,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         await addPlayer("Ann");
         await addPlayer("Bob");
         expect(await table()).toEqual([[1, "Ann", 0, 0], [2, "Bob", 0, 0]]);
-        expect(await tables.playerCount(league)).toBe(2);
+        expect(await tables.playerCount(league, ["NHL"])).toBe(2);
     });
 
     test("day, week and season", async () => {
@@ -217,12 +217,12 @@ describe.skipIf(!url)("channelTableRepository", async () => {
                 { leagueId: league, kind: "RESULTS", day: new Date(DAY), sentAt: NOW },
             ],
         });
-        expect(await tables.posts(league, 10)).toEqual([
+        expect(await tables.posts(league, ["NHL"], 10)).toEqual([
             { kind: "RESULTS", day: DAY, sentAt: NOW, predictions: 2 },
             { kind: "GAMES", day: DAY, sentAt: null, predictions: 2 },
             { kind: "GAMES", day: "2026-12-23", sentAt: NOW, predictions: 0 },
         ]);
-        expect(await tables.posts(league, 1)).toHaveLength(1);
+        expect(await tables.posts(league, ["NHL"], 1)).toHaveLength(1);
     });
 
     test("posts: both parts of a day, the later one first, with the predictions of the whole day", async () => {
@@ -240,12 +240,12 @@ describe.skipIf(!url)("channelTableRepository", async () => {
                 { leagueId: league, kind: "GAMES", day, part: 2, sentAt: NOW },
             ],
         });
-        expect((await tables.posts(league, 10)).map((p) => [p.kind, p.day, p.sentAt, p.predictions])).toEqual([
+        expect((await tables.posts(league, ["NHL"], 10)).map((p) => [p.kind, p.day, p.sentAt, p.predictions])).toEqual([
             ["GAMES", DAY, NOW, 2], ["GAMES", DAY, null, 2], ["GAMES", DAY, NOW, 2],
         ]);
         // Without the first part the order shows.
         await db.channelPost.deleteMany({ where: { part: 0 } });
-        expect((await tables.posts(league, 10)).map((p) => p.sentAt)).toEqual([NOW, null]);
+        expect((await tables.posts(league, ["NHL"], 10)).map((p) => p.sentAt)).toEqual([NOW, null]);
     });
 
     describe("members of the site", () => {
@@ -266,8 +266,8 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             await predict(bob, 2, 3, "exact");
             await predict(lazy, 2, 3, "exact");
             for (const [part, day] of [[season], [{ all: true }], [{ all: true }, DAY]] as [MatchPart, string?][]) expect(await table(part, league, day)).toEqual([[1, "bob", 3, 1], [2, "@ann", 1, 0]]);
-            expect(await tables.playerCount(league)).toBe(2);
-            expect((await tables.posts(league, 5)).length).toBe(0);
+            expect(await tables.playerCount(league, ["NHL"])).toBe(2);
+            expect((await tables.posts(league, ["NHL"], 5)).length).toBe(0);
             const { first } = await tables.playersForAdmin(league, LEAGUE, NOW, 5);
             expect(first.map((p) => [p.name, p.site])).toEqual([["bob", true], ["@ann", false]]);
             expect((await tables.playersForAdmin(league, LEAGUE, NOW, 0)).newest).toEqual([]);

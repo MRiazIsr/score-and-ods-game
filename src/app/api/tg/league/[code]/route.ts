@@ -1,6 +1,6 @@
 import { logError } from "@/app/lib/errors";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
-import { openLeague } from "@/app/server/services/channelPlay";
+import { openLeague } from "@/app/server/modules/telegram/play";
 import { asPlayer, json } from "./guard";
 
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {

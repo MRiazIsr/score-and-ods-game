@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "crypto";
 import { logError } from "@/app/lib/errors";
-import { handleUpdate } from "@/app/server/services/channelBot";
-import { createBotApi } from "@/app/server/telegram/botApi";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { handleUpdate } from "@/app/server/modules/telegram/bot";
+import { createBotApi } from "@/app/server/modules/telegram/botApi";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 
 const empty = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
 

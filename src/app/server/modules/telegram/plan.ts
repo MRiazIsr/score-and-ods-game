@@ -1,6 +1,6 @@
-import type { plannedPosts } from "./channelPosting";
-import { localDay } from "./channelSchedule";
-import type { PostGame } from "./channelTexts";
+import type { plannedPosts } from "./posting";
+import { localDay } from "./schedule";
+import type { PostGame } from "./texts";
 
 /** What "Post now" means for the schedule: whether the next scheduled post is then not sent, and the games that go out in no other way. */
 export function postNowEffect(

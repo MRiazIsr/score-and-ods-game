@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { leagueLink } from "@/app/server/telegram/config";
+import { leagueLink } from "@/app/server/modules/telegram/config";
 import { request, takeTurns } from "./useLeague";
 import { readStart } from "./useTelegram";
 

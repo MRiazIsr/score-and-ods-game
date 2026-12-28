@@ -7,8 +7,8 @@ import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
-import { channelLeagueOnSite, tableOnSite } from "@/app/server/services/channelPlay";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { channelLeagueOnSite, tableOnSite } from "@/app/server/modules/leagues/view";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
 import { connectionOf } from "../../channels/connection";
 import { findLeague } from "./findLeague";
@@ -33,8 +33,9 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     // Under a tag stands the username, but not next to the names of a widget.
     const usernames = new Map(hasWidgetPlayers ? [] : league.members.flatMap(({ user }) => (user.tag ? [[user.id, user.username] as const] : [])));
     const board = async (period: ScoreBoardPeriod, shown: TournamentCode | "all") => {
-        if (channel) return channelLeagueOnSite(league.id, me, period);
-        const table = await tableOnSite(league.id, me, period, new Date(), shown === "all" ? undefined : shown);
+        const only = shown === "all" ? undefined : shown;
+        if (channel) return channelLeagueOnSite({ id: league.id, tournaments }, me, period, new Date(), only);
+        const table = await tableOnSite(league.id, me, period, new Date(), only);
         return { ...table, entries: table.entries.map((e) => ({ ...e, userName: usernames.get(e.userId) ?? "" })), games: [] };
     };
     const [{ entries, below, games }, banned, prizes, settings, winners, marks] = await Promise.all([

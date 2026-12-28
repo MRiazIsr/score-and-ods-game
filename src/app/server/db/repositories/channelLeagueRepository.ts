@@ -1,13 +1,21 @@
 import { createHash } from "crypto";
 import { ChannelGameMode, ChannelLeague, Prisma } from "@prisma/client";
 import { isUniqueViolation } from "@/app/lib/errors";
-import type { PostTimes } from "@/app/server/services/channelSchedule";
-import type { ChatName } from "@/app/server/telegram/botApi";
+import type { PostTimes } from "@/app/server/modules/telegram/schedule";
+import type { ChatName } from "@/app/server/modules/telegram/botApi";
+import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { findByWire } from "@/app/server/modules/matches";
 import { prisma } from "../client";
-import { isNhlGameOpen, type NhlGameWithPick } from "./nhlRepository";
 import { insertLeague, lockPlayer, newCode } from "./privateLeagueRepository";
 
 export interface ChannelSettings extends PostTimes { name: string; mode: ChannelGameMode }
+
+/** With the tournaments of its league. */
+export type Channel = ChannelLeague & { tournaments: TournamentCode[] };
+
+const include = { league: { select: { tournaments: { select: { code: true } } } } } satisfies Prisma.ChannelLeagueInclude;
+const toChannel = ({ league, ...channel }: Prisma.ChannelLeagueGetPayload<{ include: typeof include }>): Channel =>
+    ({ ...channel, tournaments: tournamentCodes(league.tournaments.map((t) => t.code)) });
 
 export const MAX_CHANNEL_LEAGUES = 3;
 const CONNECT_CODE_MS = 3_600_000;
@@ -20,11 +28,11 @@ const settingsData = ({ name, mode, timeZone, gamesTime, resultsTime }: ChannelS
 
 export const channelLeagueRepository = {
     /** The private league and its channel side, or the reason why there is neither. */
-    async create(ownerId: string, s: ChannelSettings): Promise<{ id: string } | "tooMany" | "tooManyLeagues"> {
+    async create(ownerId: string, s: ChannelSettings, tournaments: TournamentCode[]): Promise<{ id: string } | "tooMany" | "tooManyLeagues"> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
             if ((await tx.channelLeague.count({ where: { ownerId } })) >= MAX_CHANNEL_LEAGUES) return "tooMany";
-            const league = await insertLeague(tx, ownerId, s.name, ["NHL"], false);
+            const league = await insertLeague(tx, ownerId, s.name, tournaments, false);
             if (!league) return "tooManyLeagues";
             return tx.channelLeague.create({ data: { id: league.id, ownerId, code: newCode(), ...settingsData(s) }, select: { id: true } });
         });
@@ -34,30 +42,25 @@ export const channelLeagueRepository = {
         return prisma.channelLeague.findMany({ where: { ownerId }, orderBy: { createdAt: "asc" } });
     },
 
-    async findForOwner(id: string, ownerId: string): Promise<ChannelLeague | null> {
-        return prisma.channelLeague.findFirst({ where: { id, ownerId } });
+    async findForOwner(id: string, ownerId: string): Promise<Channel | null> {
+        const found = await prisma.channelLeague.findFirst({ where: { id, ownerId }, include });
+        return found && toChannel(found);
     },
 
     /** For the mini app. Like `connected`: the league of a banned or deleted owner is gone. */
-    async findByCode(code: string): Promise<ChannelLeague | null> {
-        return prisma.channelLeague.findFirst({ where: { code, owner: { isBanned: false, isDeleted: false } } });
-    },
-
-    /** Posted games of the league in order of start, with the picks of this player only. */
-    async postedGames(leagueId: string, userId: string | null, where: Prisma.NhlGameWhereInput): Promise<NhlGameWithPick[]> {
-        return prisma.nhlGame.findMany({
-            where: { AND: [where, { channels: { some: { leagueId, day: { not: null } } } }] },
-            include: { homeTeam: true, awayTeam: true, predictions: userId ? { where: { userId } } : { take: 0 } },
-            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-        });
+    async findByCode(code: string): Promise<Channel | null> {
+        const found = await prisma.channelLeague.findFirst({ where: { code, owner: { isBanned: false, isDeleted: false } }, include });
+        return found && toChannel(found);
     },
 
     /** Those to post for, or only the one with this id. A banned or deleted owner must not keep publishing through the bot. */
-    async connected(id?: string): Promise<ChannelLeague[]> {
-        return prisma.channelLeague.findMany({
+    async connected(id?: string): Promise<Channel[]> {
+        const found = await prisma.channelLeague.findMany({
             where: { id, chatId: { not: null }, owner: { isBanned: false, isDeleted: false } },
+            include,
             orderBy: { createdAt: "asc" },
         });
+        return found.map(toChannel);
     },
 
     async saveSettings(id: string, ownerId: string, s: ChannelSettings, now: Date): Promise<boolean> {
@@ -80,30 +83,19 @@ export const channelLeagueRepository = {
         return count === 1;
     },
 
-    /** For the ticks: games of these weeks that can still be posted, and the posted ones, in order of start. */
-    async gamesToSelect(leagueId: string, season: number, weeks: number[], now: Date) {
-        const games = await prisma.nhlGame.findMany({
-            where: { season, week: { in: weeks } },
-            include: { homeTeam: true, awayTeam: true, channels: { where: { leagueId } } },
-            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-        });
-        return games
-            .map(({ channels: [row], ...game }) => ({ ...game, posted: !!row?.day, ticked: !!row?.selectedAt }))
-            .filter((g) => g.posted || isNhlGameOpen(g, now));
-    },
-
-    /** Replaces the ticks. Those that stay keep their time. Posted games are not touched. */
-    async selectGames(id: string, ownerId: string, gameIds: number[], now: Date): Promise<boolean> {
+    /** Replaces the ticks. Those that stay keep their time. Posted matches are not touched. `ids`: see wireId. */
+    async selectGames(id: string, ownerId: string, ids: number[], now: Date): Promise<boolean> {
+        const league = await this.findForOwner(id, ownerId);
+        if (!league) return false;
+        const ticked = (await findByWire(league.tournaments, ids, null, now)).map((m) => ({ leagueId: id, tournament: m.tournament, gameId: m.id }));
+        const isTicked = new Set(ticked.map((t) => `${t.tournament} ${t.gameId}`));
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
-            if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return false;
-            await tx.channelLeagueGame.deleteMany({ where: { leagueId: id, day: null, gameId: { notIn: gameIds } } });
-            const known = await tx.nhlGame.findMany({ where: { id: { in: gameIds } }, select: { id: true } });
-            // The rows left are the posted games and the ticks that stay, and they are skipped.
-            await tx.channelLeagueGame.createMany({
-                data: known.map((g) => ({ leagueId: id, gameId: g.id, selectedAt: now })),
-                skipDuplicates: true,
-            });
+            if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return false; // deleted meanwhile
+            const old = await tx.channelLeagueGame.findMany({ where: { leagueId: id, day: null }, select: { leagueId: true, tournament: true, gameId: true } });
+            await tx.channelLeagueGame.deleteMany({ where: { day: null, OR: old.filter((t) => !isTicked.has(`${t.tournament} ${t.gameId}`)) } });
+            // The rows left are the posted matches and the ticks that stay, and they are skipped.
+            await tx.channelLeagueGame.createMany({ data: ticked.map((t) => ({ ...t, selectedAt: now })), skipDuplicates: true });
             return true;
         });
     },

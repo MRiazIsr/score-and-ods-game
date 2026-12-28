@@ -1,14 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { gamesPost, playerName, resultsPost, teamName, type PostGame, type ResultGame } from "./channelTexts";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { russianName } from "@/app/server/modules/matches/teamNames";
+import { gamesPost, playerName, resultsPost, type PostGame, type ResultGame } from "./texts";
 
 const MSK = "Europe/Moscow";
-const team = (abbrev: string) => ({ abbrev, shortName: abbrev });
+const team = (tla: string) => ({ tla, name: tla });
 /** `at` is Moscow time. */
-const game = (id: number, at: string, home: string, away: string): PostGame => ({
-    id, startsAt: new Date(`${at}:00+03:00`), home: team(home), away: team(away),
+const game = (id: number, at: string, home: string, away: string, tournament: TournamentCode = "NHL"): PostGame => ({
+    id, tournament, startsAt: new Date(`${at}:00+03:00`), home: team(home), away: team(away),
 });
-const finished = (g: PostGame, home: number, away: number, final: ResultGame["final"] = null): ResultGame => ({
-    ...g, outcome: "finished", regulation: { home, away }, final,
+const finished = (g: PostGame, home: number, away: number, ...after: ResultGame["after"]): ResultGame => ({
+    ...g, outcome: "finished", regulation: { home, away }, after,
 });
 const row = (place: number, name: string, points: number) => ({ userId: String(place), place, name, points, exact: 0 });
 
@@ -91,11 +93,46 @@ ${TABLE}
     });
 
     test("moved, cancelled, still running", () => {
-        const as = (g: PostGame, outcome: ResultGame["outcome"]): ResultGame => ({ ...g, outcome, regulation: null, final: null });
+        const as = (g: PostGame, outcome: ResultGame["outcome"]): ResultGame => ({ ...g, outcome, regulation: null, after: [] });
         const text = post({ games: [as(bos, "moved"), as(nyr, "cancelled"), as(edm, "running")] });
         expect(text).toContain(`Бостон – Айлендерс · перенесён
 Рейнджерс – Тампа-Бэй · отменён
 Эдмонтон – Калгари · ещё не закончен`);
+    });
+
+    test("several tournaments: each has its own block, and its days", () => {
+        const games = [
+            game(-1, "2026-12-26T18:00", "Arsenal", "Chelsea", "PL"), game(-2, "2026-12-27T16:00", "Everton", "Fulham", "PL"), game(1, "2026-12-27T03:00", "BOS", "NYI"),
+        ];
+        expect(gamesPost(games, MSK)).toBe(`🎯 <b>Прогнозы · игры 26–27 декабря</b>
+
+⚽ <b>АПЛ</b>
+26 декабря
+18:00  Arsenal – Chelsea
+
+27 декабря
+16:00  Everton – Fulham
+
+🏒 <b>НХЛ</b>
+27 декабря
+03:00  Бостон – Айлендерс
+
+Время: Москва. Считаем счёт основного времени.`);
+        expect(post({ games: [finished(games[0], 1, 0), results[1]] })).toStartWith(`🎯 <b>Прогнозы · итоги ночи с 26 на 27 декабря</b>
+
+⚽ <b>АПЛ</b>
+Arsenal – Chelsea <b>1:0</b>
+
+🏒 <b>НХЛ</b>
+Рейнджерс – Тампа-Бэй <b>1:1</b> (2:1 ОТ)
+
+Лучшие`);
+    });
+
+    test("extra time and penalties stand after the score that counts", () => {
+        const cup = game(-3, "2026-12-27T20:00", "Arsenal", "Inter", "CL");
+        expect(post({ games: [finished(cup, 1, 1, { home: 2, away: 2, by: "ET" }, { home: 4, away: 3, by: "PEN" })] }))
+            .toStartWith("⚽ <b>Лига чемпионов · итоги 27 декабря</b>\n\nArsenal – Inter <b>1:1</b> (2:2 доп. время, 4:3 пен.)");
     });
 
     test("nobody predicted", () => {
@@ -139,7 +176,8 @@ ${TABLE}
         const abbrevs = ("ANA BOS BUF CGY CAR CHI COL CBJ DAL DET EDM FLA LAK MIN MTL NSH NJD NYI NYR OTT PHI PIT " +
             "SEA SJS STL TBL TOR UTA VAN VGK WSH WPG").split(" ");
         expect(abbrevs).toHaveLength(32);
-        for (const abbrev of abbrevs) expect(teamName({ abbrev, shortName: "?" })).toMatch(/^[А-ЯЁ]/);
-        expect(teamName({ abbrev: "XXX", shortName: "Kraken" })).toBe("Kraken");
+        for (const abbrev of abbrevs) expect(russianName("hockey", { tla: abbrev, name: "?" })).toMatch(/^[А-ЯЁ]/);
+        expect(russianName("hockey", { tla: "XXX", name: "Kraken" })).toBe("Kraken");
+        expect(russianName("football", { tla: "BOS", name: "Boston" })).toBe("Boston"); // the codes of the sports overlap
     });
 });

@@ -8,7 +8,7 @@ import { ButtonLink } from "@/app/client/components/ui/Button";
 import { PageHead } from "@/app/client/components/ui/PageHead";
 import { pageTitle } from "@/app/lib/pageTitle";
 import { MAX_MEMBERS } from "@/app/server/db/repositories/privateLeagueRepository";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 
 export const generateMetadata = pageTitle("guide.title");
 

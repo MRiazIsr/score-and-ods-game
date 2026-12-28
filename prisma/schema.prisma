@@ -567,7 +567,6 @@ model NhlGame {
   homeTeam    NhlTeam         @relation("NhlHomeTeam", fields: [homeTeamId], references: [id])
   awayTeam    NhlTeam         @relation("NhlAwayTeam", fields: [awayTeamId], references: [id])
   predictions NhlPrediction[]
-  channels    ChannelLeagueGame[]
   betLegs     NhlBetLeg[]
 
   @@index([season, week])
@@ -598,7 +597,7 @@ model NhlPrediction {
   @@map("nhl_predictions")
 }
 
-/// The Telegram side of a private league with the same id: its players and the NHL games posted in the channel.
+/// The Telegram side of a private league with the same id: its players and the matches posted in the channel.
 model ChannelLeague {
   id           String          @id @db.Uuid
   /// Copies of the private league. The owner never changes, the name is always written in both.
@@ -649,6 +648,9 @@ model ChannelConnectCode {
 
 model ChannelLeagueGame {
   leagueId    String    @map("league_id") @db.Uuid
+  /// PL, CL or NHL, see modules/leagues/tournaments.ts
+  tournament  String    @default("NHL") @db.VarChar(8)
+  /// The match in the tables of its sport, see modules/matches.
   gameId      Int       @map("game_id")
   /// When the admin ticked it. NULL: not ticked.
   selectedAt  DateTime? @map("selected_at")
@@ -658,9 +660,10 @@ model ChannelLeagueGame {
   postedStart DateTime? @map("posted_start")
 
   league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
-  game   NhlGame       @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
-  @@id([leagueId, gameId])
+  @@id([leagueId, tournament, gameId])
+  /// For the version before 2026-12-28 only. Goes one release later, with the default of `tournament`.
+  @@unique([leagueId, gameId])
   @@index([leagueId, day])
   @@map("channel_league_games")
 }
