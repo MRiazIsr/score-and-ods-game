@@ -1,8 +1,5 @@
-import type { Match } from "@/app/server/modules/competitions/types";
-import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
-import type { NhlGameView } from "@/app/server/services/nhlGames";
-
-export type Sport = "football" | "hockey";
+import type { Sport, TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import type { MatchView } from "@/app/server/services/matchView";
 
 /** What the player wants on the home page. */
 export interface FeedPrefs {
@@ -24,10 +21,7 @@ export interface FeedTeam {
 
 export type FeedKind = "live" | "upcoming" | "settled";
 
-/** A match of any sport. */
-export type FeedItem = { startsAt: string } & ({ sport: "football"; match: Match } | { sport: "hockey"; game: NhlGameView });
-
 /** Match ids of the two sports overlap as well. */
-export function feedKey(item: FeedItem): string {
-    return `${item.sport}:${item.sport === "football" ? item.match.id : item.game.id}`;
+export function feedKey({ sport, id }: Pick<MatchView, "sport" | "id">): string {
+    return `${sport}:${id}`;
 }

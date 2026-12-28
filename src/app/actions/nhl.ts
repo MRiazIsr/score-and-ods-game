@@ -33,6 +33,6 @@ export async function saveNhlPick(_prev: SaveNhlPickState, formData: FormData): 
         logError("actions/nhl.saveNhlPick", err, { userId: session.user.userId, gameId });
         return { success: false, message: t("failed") };
     }
-    revalidatePath("/nhl");
+    revalidatePath("/dashboard"); // the browser keeps preloaded pages, see the menu in header.tsx
     return { success: true, message: t("saved") };
 }

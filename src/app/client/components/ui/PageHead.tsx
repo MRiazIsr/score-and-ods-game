@@ -1,20 +1,14 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { sportOf } from "@/app/server/modules/leagues/tournaments";
-
-/** Whose page this is. `code` also picks our logo in the header, see .logo-mark in globals.css. */
-export interface LeagueIdentity {
-    code: string;
-    emblem: string;
-}
+import { TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 interface PageHeadProps {
     /** Small line above the title: a plain text, or a link back. */
     eyebrow?: ReactNode;
     title: string;
     text?: ReactNode;
-    /** Puts the title on a band with the logo of the league. */
-    league?: LeagueIdentity;
+    /** Whose page this is. Puts the title on a band with its logo, and its sport picks our logo in the header, see .logo-mark in globals.css. */
+    league?: TournamentCode;
     /** Filters and the like: right of the title, under it on a phone or with a league. */
     children?: ReactNode;
 }
@@ -53,10 +47,10 @@ export function PageHead({ eyebrow, title, text, league, children }: PageHeadPro
         );
     }
     return (
-        <div data-sport={sportOf([league.code])} className="flex flex-col gap-4">
+        <div data-sport={TOURNAMENTS[league].sport} className="flex flex-col gap-4">
             <div className="league-band">
                 <div className="flex items-center gap-4">
-                    {league.emblem && <LeagueLogo emblem={league.emblem} className="h-[72px] w-[72px] sm:h-24 sm:w-24" />}
+                    <LeagueLogo emblem={TOURNAMENTS[league].emblem} className="h-[72px] w-[72px] sm:h-24 sm:w-24" />
                     {words}
                 </div>
             </div>

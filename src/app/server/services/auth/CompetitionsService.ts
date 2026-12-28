@@ -1,9 +1,8 @@
-import type { Competition, Match, MatchdayTab, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
+import type { Match, ScoreBoardData, ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
-import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { toApiCompetition, toApiMatch } from "@/app/server/services/mappers";
 import { currentIsoWeek } from "@/app/server/services/isoWeek";
 import { scoreboardEntries } from "@/app/server/services/scoreboardEntries";
@@ -21,71 +20,6 @@ export interface TeamFormResult {
 }
 
 export class CompetitionsService {
-    async getCompetitionData(competitionId: number): Promise<Competition> {
-        const comp = await competitionRepository.findByIdWithActiveSeason(competitionId);
-        if (!comp) {
-            throw new Error(`Competition ${competitionId} not found`);
-        }
-        const matchdays = comp.activeSeason
-            ? await matchRepository.getMatchdaysForCompetitionSeason(competitionId, comp.activeSeason.id)
-            : [];
-        return toApiCompetition(comp, matchdays);
-    }
-
-    async getAllCompetitionMatchDays(competitionId: number): Promise<number[]> {
-        const comp = await competitionRepository.findByIdWithActiveSeason(competitionId);
-        if (!comp || !comp.activeSeason) return [];
-        return matchRepository.getMatchdaysForCompetitionSeason(competitionId, comp.activeSeason.id);
-    }
-
-    async getAllCompetitionMatchTabs(competitionId: number): Promise<MatchdayTab[]> {
-        const comp = await competitionRepository.findByIdWithActiveSeason(competitionId);
-        if (!comp || !comp.activeSeason) return [];
-        return matchRepository.getMatchTabsForCompetitionSeason(competitionId, comp.activeSeason.id);
-    }
-
-    async getCompetitionTabMatches(
-        competitionId: number,
-        tab: MatchdayTab,
-        userId: string,
-    ): Promise<{ matches: Match[]; formByTeam: Record<number, TeamFormResult[]> }> {
-        const comp = await competitionRepository.findByIdWithActiveSeason(competitionId);
-        if (!comp || !comp.activeSeason) return { matches: [], formByTeam: {} };
-
-        const dbMatchesPromise =
-            tab.kind === "matchday"
-                ? matchRepository.findByCompetitionMatchday(competitionId, comp.activeSeason.id, tab.matchday)
-                : matchRepository.findByCompetitionStage(competitionId, comp.activeSeason.id, tab.stage);
-
-        const [dbMatches, predictions] = await Promise.all([
-            dbMatchesPromise,
-            predictionRepository.findByUserAndCompetition(userId, competitionId, comp.activeSeason.id),
-        ]);
-
-        const predMap = new Map(predictions.map((p) => [p.matchId, p]));
-        const apiComp = toApiCompetition(comp, []); // matchdays not needed for inline cards
-
-        const matches = dbMatches.map((m) => {
-            const pred = predMap.get(m.id);
-            return toApiMatch(
-                m,
-                apiComp,
-                comp.activeSeason!,
-                pred ? { home: pred.homeScore, away: pred.awayScore, isPredicted: true } : undefined,
-            );
-        });
-
-        const teamIds = Array.from(
-            new Set(dbMatches.flatMap((m) => [m.homeTeamId, m.awayTeamId])),
-        );
-        const formByTeam = await this.getRecentMatchResultsBatch(
-            teamIds,
-            CompetitionsEntity.competitionsIdArray,
-        );
-
-        return { matches, formByTeam };
-    }
-
     async saveMatchScore(
         competitionId: number,
         matchId: number,

@@ -2,8 +2,8 @@ import { useOptimistic, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { setFavoriteTeam, showTournament } from "@/app/actions/feed";
 import { useFailure } from "@/app/client/lib/useFailure";
-import type { FeedPrefs, Sport } from "@/app/server/modules/feed/types";
-import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import type { FeedPrefs } from "@/app/server/modules/feed/types";
+import type { Sport, TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 type Change = { tournament: TournamentCode; shown: boolean } | { sport: Sport; teamId: number; favorite: boolean };
 

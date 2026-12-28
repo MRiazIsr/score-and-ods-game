@@ -20,7 +20,6 @@
         "dashboard": "Dashboard",
         "leagues": "Leagues",
         "bets": "Bets",
-        "nhl": "NHL",
         "scoreboard": "Leaderboard",
         "scoreboardShort": "Table",
         "main": "Main sections",
@@ -299,10 +298,7 @@
         "fixtureCount": "{count, plural, one {# fixture} other {# fixtures}}"
     },
     "competition": {
-        "matchPredictionLabel": "Match prediction · {code}",
         "matchday": "Matchday {matchday}",
-        "lockInReminder": "Lock in before kickoff",
-        "backToMD": "Back to MD {md}",
         "mdLabel": "MD {md}",
         "nextFixtures": "Next fixtures · {name}",
         "noFixtures": "No scheduled fixtures.",
@@ -328,7 +324,6 @@
     "scoreboard": {
         "label": "Player ranking",
         "heading": "Leaderboard",
-        "subheading": "Who's calling the scores right — and who's on cleanup duty.",
         "you": "You",
         "ranked": "You're ranked",
         "rankedWith": "with",
@@ -344,7 +339,6 @@
     "bets": {
         "label": "Virtual coins · No real money",
         "heading": "Bets",
-        "subheading": "{season} coins at the start of the season and {round} more every round. Bet on outcomes one by one or as an express, and grow your bank.",
         "bank": "Bank",
         "inPlay": "In play",
         "profit": "Profit",
@@ -354,7 +348,6 @@
             "leaderboard": "Leaderboard",
             "rules": "Rules"
         },
-        "noOdds": "No round is open right now. The next one opens as soon as its odds are out.",
         "pick": {
             "HOME": "1",
             "DRAW": "X",
@@ -363,7 +356,9 @@
             "HOME_AWAY": "12",
             "DRAW_AWAY": "X2",
             "OVER_2_5": "Over 2.5",
-            "UNDER_2_5": "Under 2.5"
+            "UNDER_2_5": "Under 2.5",
+            "OVER": "Over {line}",
+            "UNDER": "Under {line}"
         },
         "pickLabel": {
             "HOME": "{home} win",
@@ -373,7 +368,9 @@
             "HOME_AWAY": "{home} or {away} win",
             "DRAW_AWAY": "draw or {away} win",
             "OVER_2_5": "3 goals or more",
-            "UNDER_2_5": "2 goals or fewer"
+            "UNDER_2_5": "2 goals or fewer",
+            "OVER": "more than {line} goals, with overtime",
+            "UNDER": "fewer than {line} goals, with overtime"
         },
         "slip": {
             "title": "Slip",
@@ -439,69 +436,71 @@
                 "HOME_AWAY": "No draw: either team wins.",
                 "DRAW_AWAY": "The second team does not lose: a win or a draw.",
                 "OVER_2_5": "The two teams score 3 goals or more in total.",
-                "UNDER_2_5": "The two teams score 2 goals or fewer in total."
+                "UNDER_2_5": "The two teams score 2 goals or fewer in total.",
+                "OVER": "The two teams score more goals than the line. The line differs by game.",
+                "UNDER": "The two teams score fewer goals than the line."
             },
             "gameTitle": "How bets are counted",
             "odds": "The payout is your stake times the odds. A winning bet of 100 coins at 2.20 pays 220. One bet pays {max} at most.",
             "express": "An express is one bet on several matches. The odds are multiplied, but every pick has to win.",
-            "time": "The score of regular time counts: 90 minutes and stoppage time. Extra time and penalties do not.",
             "cancelled": "If a match is cancelled, a single is refunded, and in an express the match counts with odds 1.00. If a match is postponed, the bet waits for the new date.",
-            "final": "The odds are fixed when you place the bet. A placed bet cannot be cancelled or changed.",
-            "coins": "You start the season with {season} coins, and every round adds {round} more. Each competition has its own bank, and it does not carry over to a new season."
+            "final": "The odds are fixed when you place the bet. A placed bet cannot be cancelled or changed."
         }
     },
-    "nhl": {
-        "label": "Hockey",
-        "heading": "NHL score predictions",
-        "tableTitle": "NHL table",
-        "betsTitle": "NHL bets",
-        "subheading": "Regulation time counts: a 4–3 overtime win is a 3–3 draw.",
+    "tournament": {
         "tab": {
-            "label": "NHL pages",
-            "games": "Games",
+            "label": "Parts of the tournament",
+            "matches": "Matches",
             "bets": "Bets",
             "scoreboard": "Table"
         },
+        "title": {
+            "bets": "Bets · {name}",
+            "scoreboard": "Table · {name}"
+        },
+        "toCurrent": "Back to current: {round}",
+        "played": "Played matches: {count}",
+        "noMatches": "The schedule is not loaded yet."
+    },
+    "sport": {
+        "football": {
+            "label": "Football",
+            "rule": "Regular time counts: 90 minutes and stoppage time, without extra time and penalties.",
+            "bets": {
+                "intro": "{season} coins at the start of the season and {round} more every round. Bet on outcomes one by one or as an express, and grow your bank.",
+                "noOdds": "No round is open right now. The next one opens as soon as its odds are out.",
+                "rules": {
+                    "time": "The score of regular time counts: 90 minutes and stoppage time. Extra time and penalties do not.",
+                    "coins": "You start the season with {season} coins, and every round adds {round} more. Each competition has its own bank, and it does not carry over to a new season."
+                }
+            }
+        },
+        "hockey": {
+            "label": "Hockey",
+            "rule": "Regulation time counts: a 4–3 overtime win is a 3–3 draw.",
+            "bets": {
+                "intro": "The coins are virtual: {season} for the season and {round} more for every week with bets. Bets open on the day of the game.",
+                "noOdds": "Odds appear on the day of the game. There are none right now.",
+                "rules": {
+                    "time": "The winner and double chance count regulation time: a 4–3 overtime win is a draw.",
+                    "total": "The total counts the final score: an overtime goal counts, a shootout adds one goal. If the goals equal the line, the stake returns.",
+                    "coins": "You have {season} coins for the season, and every week with bets adds {round} more. The NHL has a bank of its own, and it does not go over to a new season."
+                }
+            }
+        }
+    },
+    "nhl": {
         "week": "Week {week} · {dates}",
         "weekOnly": "Week {week}",
-        "previousWeek": "Previous week",
-        "nextWeek": "Next week",
-        "played": "Played games: {count}",
-        "noGames": "The NHL schedule is not loaded yet.",
         "final": {
             "OT": "{home}–{away} in overtime",
             "SO": "{home}–{away} after a shootout"
-        },
-        "state": {
-            "POSTPONED": "Postponed",
-            "SUSPENDED": "Suspended",
-            "CANCELED": "Cancelled"
         },
         "regulationOnly": "Score without overtime",
         "wl": "W {w} · L {l}",
         "by": {
             "OT": "overtime",
             "SO": "shootout"
-        },
-        "bets": {
-            "heading": "Bets on the NHL",
-            "intro": "The coins are virtual: {season} for the season and {round} more for every week with bets. Bets open on the day of the game.",
-            "noOdds": "Odds appear on the day of the game. There are none right now.",
-            "pick": {
-                "OVER": "Over {line}",
-                "UNDER": "Under {line}"
-            },
-            "label": {
-                "OVER": "more than {line} goals, with overtime",
-                "UNDER": "fewer than {line} goals, with overtime"
-            },
-            "rules": {
-                "OVER": "The two teams score more goals than the line. The line differs by game.",
-                "UNDER": "The two teams score fewer goals than the line.",
-                "time": "The winner and double chance count regulation time: a 4–3 overtime win is a draw.",
-                "total": "The total counts the final score: an overtime goal counts, a shootout adds one goal. If the goals equal the line, the stake returns.",
-                "coins": "You have {season} coins for the season, and every week with bets adds {round} more. The NHL has a bank of its own, and it does not go over to a new season."
-            }
         }
     },
     "time": {
@@ -547,10 +546,8 @@
         "noPts": "No pts",
         "liveResultPending": "Live · result pending",
         "lockedPick": "Your locked-in pick: {home}–{away}",
-        "lockedInBadge": "Locked in {home}–{away}",
         "afterExtraTime": "after extra time {home}–{away}",
         "penaltyShootout": "penalties {home}–{away}",
-        "pickPending": "Your pick: {home}–{away} · result pending",
         "noRecentForm": "No recent form",
         "updatePickLong": "Update pick · {home}–{away}",
         "lockInScore": "Lock in {home}–{away}",
@@ -567,7 +564,12 @@
         "homeOpponent": "vs {opponent}",
         "awayOpponent": "@ {opponent}",
         "decidedPenalties": "pens",
-        "decidedExtraTime": "a.e.t."
+        "decidedExtraTime": "a.e.t.",
+        "state": {
+            "POSTPONED": "Postponed",
+            "SUSPENDED": "Suspended",
+            "CANCELED": "Cancelled"
+        }
     },
     "sidebar": {
         "friendLeagues": "Leagues with friends",

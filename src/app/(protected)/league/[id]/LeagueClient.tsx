@@ -15,13 +15,13 @@ import { TournamentPicker } from "@/app/client/components/leagues/TournamentPick
 import { buttonClass } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
 import { Segmented } from "@/app/client/components/ui/Segmented";
-import type { NhlGameView } from "@/app/server/services/nhlGames";
+import type { MatchView } from "@/app/server/services/matchView";
 import type { Marks, PrizeSettings as PrizeSettingsData, PrizeView, PrizeWinner } from "@/app/server/services/prizes";
+import { MatchDays } from "@/app/client/components/stadium/MatchDays";
 import { PrizeBoard } from "@/app/client/components/leagues/PrizeBoard";
 import { PrizeSettings } from "./PrizeSettings";
 import { PrizeWinners } from "./PrizeWinners";
 import type { Connection } from "../../channels/connection";
-import { NhlGameList } from "../../nhl/NhlGameList";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import { sportOf, TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
@@ -30,7 +30,7 @@ interface ChannelSide {
     title: string | null;
     username: string | null;
     /** Posted games that can still be predicted. */
-    games: NhlGameView[];
+    games: MatchView[];
 }
 
 interface LeagueClientProps {
@@ -147,7 +147,7 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
                 <section>
                     <h2 className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{t("channel.games")}</h2>
                     <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, margin: "4px 0 14px" }}>{t(channel.games.length ? "channel.gamesText" : "channel.noGames")}</p>
-                    <NhlGameList games={channel.games} />
+                    <MatchDays matches={channel.games} />
                 </section>
             )}
 

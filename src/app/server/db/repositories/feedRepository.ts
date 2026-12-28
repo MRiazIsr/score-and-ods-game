@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
-import type { FeedPrefs, FeedTeam, Sport } from "@/app/server/modules/feed/types";
-import { TOURNAMENT_CODES, TOURNAMENTS, tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import type { FeedPrefs, FeedTeam } from "@/app/server/modules/feed/types";
+import { TOURNAMENT_CODES, TOURNAMENTS, tournamentCodes, type Sport, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { prisma } from "../client";
 import { nhlRepository } from "./nhlRepository";
 

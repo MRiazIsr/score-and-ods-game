@@ -1,18 +1,9 @@
 import type { NhlBetPick, NhlGame } from "@prisma/client";
-import type { BoardRound, BoardSlip } from "@/app/client/components/bets/BetsBoard";
+import type { BoardData, BoardSlip } from "@/app/client/components/bets/BetsBoard";
 import { nhlBetRepository } from "@/app/server/db/repositories/nhlBetRepository";
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
-import type { Bank, BetLeaderboardRow } from "@/app/server/services/betBank";
 import { MAX_PAYOUT } from "@/app/server/services/betSettlement";
 import { nhlGameOdds, nhlOutcome } from "@/app/server/services/nhlBetMarkets";
-
-export interface NhlBetsData {
-    bank: Bank;
-    maxPayout: number;
-    rounds: BoardRound<NhlBetPick>[];
-    slips: BoardSlip<NhlBetPick>[];
-    leaderboard: BetLeaderboardRow[];
-}
 
 type DbSlip = Awaited<ReturnType<typeof nhlBetRepository.findSlips>>[number];
 type WeekLabel = (week: number) => string;
@@ -48,7 +39,7 @@ export function toSlip(slip: DbSlip, weekLabel: WeekLabel): BoardSlip<NhlBetPick
 }
 
 /** Everything on the bets page, or null before the first schedule is loaded. `label` names a week by its number and Monday; a week whose games were all moved away has none. */
-export async function getNhlBets(userId: string, label: (week: number, start: string | null) => string): Promise<NhlBetsData | null> {
+export async function getNhlBets(userId: string, label: (week: number, start: string | null) => string): Promise<BoardData<NhlBetPick> | null> {
     const season = await nhlRepository.currentSeason();
     if (season === null) return null;
     const [weeks, bank, rounds, slips, leaderboard] = await Promise.all([

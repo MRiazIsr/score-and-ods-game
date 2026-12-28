@@ -7,8 +7,6 @@ import { requireUser } from "@/app/lib/auth/requireUser";
 import { feedRepository } from "@/app/server/db/repositories/feedRepository";
 import { getNhlGamePage } from "@/app/server/services/nhlGamePage";
 
-// In its own route group: the layout of the NHL pages has a heading and tabs that do not belong here.
-
 type GameParams = { params: Promise<{ id: string }> };
 
 const findGame = cache(async (id: string, userId: string) =>

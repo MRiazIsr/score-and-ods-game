@@ -3,28 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { NhlBetPick } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
-import type { z } from "zod";
 import { getSession } from "@/app/actions/auth";
 import { logError } from "@/app/lib/errors";
-import { nhlWeekLabel } from "@/app/lib/nhlWeekLabel";
-import { placeBetsSchema } from "@/app/lib/placeBetsSchema";
+import { placeBetsSchema, type BetOrder } from "@/app/lib/placeBetsSchema";
 import { nhlBetRepository } from "@/app/server/db/repositories/nhlBetRepository";
-import { getNhlBets, type NhlBetsData } from "@/app/server/services/nhlBets";
 
 const PlaceNhlBetsSchema = placeBetsSchema(NhlBetPick);
 
-export async function getNhlBetsData(): Promise<NhlBetsData | null> {
-    const session = await getSession();
-    if (!session.isLoggedIn || !session.user?.userId) return null;
-    try {
-        return await getNhlBets(session.user.userId, await nhlWeekLabel());
-    } catch (err) {
-        logError("actions/nhlBets.getNhlBetsData", err);
-        return null;
-    }
-}
-
-export async function placeNhlBets(input: z.infer<typeof PlaceNhlBetsSchema>): Promise<{ success: boolean; message: string }> {
+export async function placeNhlBets(input: BetOrder): Promise<{ success: boolean; message: string }> {
     const t = await getTranslations("bets.place");
     const session = await getSession();
     if (!session.isLoggedIn || !session.user?.userId) return { success: false, message: t("signIn") };
@@ -45,6 +31,6 @@ export async function placeNhlBets(input: z.infer<typeof PlaceNhlBetsSchema>): P
         logError("actions/nhlBets.placeNhlBets", err, { userId, roundId });
         return { success: false, message: t("failed") };
     }
-    revalidatePath("/nhl/bets");
+    revalidatePath("/bets"); // the browser keeps preloaded pages, see the menu in header.tsx
     return { success: true, message: t("placed", { count: slips.length }) };
 }

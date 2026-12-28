@@ -10,6 +10,7 @@ import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsServ
 import type { CrowdBucket } from "@/app/server/services/auth/CrowdService";
 import { BackLink } from "@/app/client/components/ui/BackLink";
 import { PickResult, ScoreLabel } from "@/app/client/components/stadium/CardParts";
+import { PickFields, SAVE_PICK } from "@/app/client/components/stadium/PickFields";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { LeagueLogo } from "@/app/client/components/ui/PageHead";
 import { Stepper } from "@/app/client/components/stadium/Stepper";
@@ -20,9 +21,8 @@ import { isFocusLost } from "@/app/client/lib/focus";
 import { roundLabel } from "@/app/client/lib/stageLabel";
 import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { useFeedPrefs } from "@/app/client/lib/feedPrefs";
-import { saveMatchScore } from "@/app/actions/matches";
-import { saveNhlPick } from "@/app/actions/nhl";
-import type { FeedPrefs, Sport } from "@/app/server/modules/feed/types";
+import type { FeedPrefs } from "@/app/server/modules/feed/types";
+import type { Sport } from "@/app/server/modules/leagues/tournaments";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
 import { calculatePoints, SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
 import { Button } from "@/app/client/components/ui/Button";
@@ -116,7 +116,7 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
     const round = roundLabel(t, match);
     const hasPick = !!match.predictedScore?.isPredicted;
 
-    const [state, formAction, pending] = useActionState(hockey ? saveNhlPick : saveMatchScore, undefined);
+    const [state, formAction, pending] = useActionState(SAVE_PICK[sport], undefined);
     const submitRef = useRef<HTMLButtonElement>(null);
     // The button is disabled while saving, which drops the focus.
     useEffect(() => {
@@ -145,8 +145,8 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
                     <Chip tone="live">{t("match.live")}</Chip>
                 ) : isFinished ? (
                     <Chip tone="final">{t("match.final")}</Chip>
-                ) : hockey && (match.status === "POSTPONED" || match.status === "SUSPENDED" || match.status === "CANCELED") ? (
-                    <Chip tone="warn">{t(`nhl.state.${match.status}`)}</Chip>
+                ) : match.status === "POSTPONED" || match.status === "SUSPENDED" || match.status === "CANCELED" ? (
+                    <Chip tone="warn">{t(`match.state.${match.status}`)}</Chip>
                 ) : null}
             </div>
 
@@ -215,7 +215,7 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
                     <h2 className="eyebrow" style={{ marginBottom: 16, textAlign: "center" }}>
                         {t("match.yourPrediction")}
                     </h2>
-                    {hockey && <p style={{ fontSize: 13, color: "var(--ink2)", textAlign: "center", margin: "-8px 0 16px" }}>{t("nhl.subheading")}</p>}
+                    {hockey && <p style={{ fontSize: 13, color: "var(--ink2)", textAlign: "center", margin: "-8px 0 16px" }}>{t("sport.hockey.rule")}</p>}
 
                     {locked && !hasPick ? (
                         <div style={{ fontSize: 13, color: "var(--ink2)", textAlign: "center" }}>
@@ -274,17 +274,7 @@ export default function MatchDetailClient({ sport, match, season, homeForm, away
 
                     {!locked && (
                         <form action={formAction} style={{ marginTop: 20 }}>
-                            {hockey ? (
-                                <input type="hidden" name="gameId" value={match.id} />
-                            ) : (
-                                <>
-                                    <input type="hidden" name="competitionId" value={match.competition.id} />
-                                    <input type="hidden" name="matchId" value={match.id} />
-                                    <input type="hidden" name="matchDay" value={match.matchday} />
-                                </>
-                            )}
-                            <input type="hidden" name="homeScore" value={h ?? ""} />
-                            <input type="hidden" name="awayScore" value={a ?? ""} />
+                            <PickFields sport={sport} id={match.id} competitionId={hockey ? null : match.competition.id} home={h} away={a} />
                             <Button
                                 ref={submitRef}
                                 type="submit"

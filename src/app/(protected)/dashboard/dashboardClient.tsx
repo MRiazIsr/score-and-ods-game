@@ -3,15 +3,14 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { feedKey, type FeedItem, type FeedTeam } from "@/app/server/modules/feed/types";
+import { feedKey, type FeedTeam } from "@/app/server/modules/feed/types";
 import type { UserStats } from "@/app/server/services/auth/DashboardService";
 import type { HomeFeed } from "@/app/server/services/homeFeed";
+import type { MatchView } from "@/app/server/services/matchView";
 import { SectionHead } from "@/app/client/components/stadium/SectionHead";
 import { LocalTime } from "@/app/client/components/stadium/LocalTime";
-import { isPredictionOpen } from "@/app/client/lib/isPredictionOpen";
 import { timeUntil } from "@/app/client/lib/timeUntil";
-import { MatchCardCompact, useFormatKickoff } from "@/app/client/components/stadium/MatchCardCompact";
-import { NhlGameCard } from "@/app/client/components/stadium/NhlGameCard";
+import { MatchCard } from "@/app/client/components/stadium/MatchCard";
 import { LeaguesSidebar, type FriendLeague } from "@/app/client/components/stadium/LeaguesSidebar";
 import { Button } from "@/app/client/components/ui/Button";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
@@ -24,10 +23,7 @@ interface FeedProps {
 }
 
 /** Can still be predicted, and is not yet. */
-function needsPick(item: FeedItem): boolean {
-    if (item.sport === "hockey") return item.game.open && !item.game.pick;
-    return isPredictionOpen(item.match) && !item.match.predictedScore?.isPredicted;
-}
+const needsPick = (match: MatchView) => match.open && !match.pick;
 
 export default function DashboardClient({ teams, ...rest }: FeedProps & { teams: FeedTeam[] }) {
     const t = useTranslations("nav");
@@ -128,7 +124,7 @@ function Feed({ feed, stats, friendLeagues }: FeedProps) {
     );
 }
 
-function MatchList({ title, chip, items, feed }: { title: string; chip: string; items: FeedItem[]; feed: HomeFeed }) {
+function MatchList({ title, chip, items, feed }: { title: string; chip: string; items: MatchView[]; feed: HomeFeed }) {
     return (
         <section>
             <SectionHead title={title} chip={chip} />
@@ -140,7 +136,7 @@ function MatchList({ title, chip, items, feed }: { title: string; chip: string; 
 }
 
 interface FeedCardProps {
-    item: FeedItem;
+    item: MatchView;
     feed: HomeFeed;
     mode: "view" | "predict";
     /** Must be stable (useCallback). */
@@ -148,17 +144,10 @@ interface FeedCardProps {
     note?: ReactNode;
 }
 
-/** The card of the sport. */
 function FeedCard({ item, feed, mode, onSaved, note }: FeedCardProps) {
-    const formatKickoff = useFormatKickoff();
     const key = feedKey(item);
     const saved = useCallback(() => onSaved?.(key), [onSaved, key]);
-    const shared = { mode, note, onSaved: saved, favorites: feed.prefs.teams[item.sport] };
-    if (item.sport === "hockey") {
-        return <NhlGameCard home game={item.game} time={<LocalTime format={(tz) => formatKickoff(item.startsAt, tz)} />} {...shared} />;
-    }
-    const { match } = item;
-    return <MatchCardCompact match={match} homeForm={feed.formByTeam[match.homeTeam.id] ?? []} awayForm={feed.formByTeam[match.awayTeam.id] ?? []} {...shared} />;
+    return <MatchCard match={item} mode={mode} note={note} onSaved={saved} favorites={feed.prefs.teams[item.sport]} />;
 }
 
 /** All the numbers in one card: the total on top, the rest as rows of the same height. */
@@ -198,7 +187,7 @@ function StatsPanel({ stats }: { stats: UserStats }) {
 }
 
 function NextPick({ item, feed, saved, onSaved, onNext }: {
-    item: FeedItem;
+    item: MatchView;
     feed: HomeFeed;
     saved: boolean;
     onSaved: (key: string) => void;

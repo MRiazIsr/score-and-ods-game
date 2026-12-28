@@ -8,7 +8,7 @@ import { CompetitionDropdown } from "@/app/client/components/ui/CompetitionDropd
 import { ScoreBoardTable } from "@/app/client/components/ui/ScoreBoardTable";
 import { PeriodToggle } from "@/app/client/components/ui/PeriodToggle";
 import { Spinner } from "@/app/client/components/ui/Spinner";
-import { Chip } from "@/app/client/components/stadium/Chip";
+import { ScoringLegend } from "@/app/client/components/ui/ScoringLegend";
 import { getScoreBoardEntries } from "@/app/actions/scoreboard";
 import { useFailure } from "@/app/client/lib/useFailure";
 import { PageHead } from "@/app/client/components/ui/PageHead";
@@ -59,20 +59,12 @@ export default function ScoreBoardClient({
 
     return (
         <div style={{ display: "grid", gap: 24 }}>
-            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t(code === "NHL" ? "nhl.subheading" : "scoreboard.subheading")} league={{ code, emblem: TOURNAMENTS[code].emblem }}>
+            <PageHead eyebrow={t("scoreboard.label")} title={t("scoreboard.heading")} text={t(`sport.${TOURNAMENTS[code].sport}.rule`)} league={code}>
                 <PeriodToggle value={timeFilter} onChange={setTimeFilter} />
                 <CompetitionDropdown selected={code} onSelect={setCode} />
             </PageHead>
 
-            {/* scoring legend */}
-            <div className="card flex flex-wrap items-center gap-3" style={{ padding: "10px 14px" }}>
-                <Chip tone="brand">{t("scoring.label")}</Chip>
-                <span className="text-ink2" style={{ fontSize: 13 }}>
-                    <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+3</strong> {t("landing.scoring.exact")} ·{" "}
-                    <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+2</strong> {t("landing.scoring.goalDiff")} ·{" "}
-                    <strong style={{ color: "var(--brand)", fontWeight: 700 }}>+1</strong> {t("landing.scoring.outcome")}
-                </span>
-            </div>
+            <ScoringLegend />
 
             {/* content */}
             {!isInitial && loading ? (
