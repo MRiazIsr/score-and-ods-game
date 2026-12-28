@@ -134,6 +134,26 @@ export const nhlRepository = {
         });
     },
 
+    /** The last finished games of each of these teams, newest first. */
+    async lastGamesByTeam(teamIds: number[], limit: number): Promise<Map<number, NhlGameWithTeams[]>> {
+        const last = await prisma.$queryRaw<{ teamId: number; gameId: number }[]>`
+            SELECT t.id AS "teamId", last.id AS "gameId"
+            FROM unnest(${teamIds}::int[]) AS t(id)
+            CROSS JOIN LATERAL (
+                SELECT g.id FROM nhl_games g
+                WHERE g.status = 'FINISHED' AND t.id IN (g.home_team_id, g.away_team_id)
+                ORDER BY g.starts_at DESC
+                LIMIT ${limit}
+            ) AS last`;
+        const games = await prisma.nhlGame.findMany({
+            where: { id: { in: last.map((l) => l.gameId) } },
+            include: { homeTeam: true, awayTeam: true },
+            orderBy: { startsAt: "desc" },
+        });
+        const ids = new Set(last.map((l) => `${l.teamId}:${l.gameId}`));
+        return new Map(teamIds.map((team) => [team, games.filter((g) => ids.has(`${team}:${g.id}`))]));
+    },
+
     /** Predictions of all players that are not banned or deleted. Without those of widgets: anybody can be many of them. */
     async visiblePicks(gameId: number): Promise<{ homeScore: number; awayScore: number }[]> {
         return prisma.nhlPrediction.findMany({

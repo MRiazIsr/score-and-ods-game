@@ -34,7 +34,7 @@ function toMatch(game: NhlGameWithTeams, regularTime: { home: number | null; awa
 }
 
 /** Form goes by the final score: in the NHL standings an overtime win is a win. */
-function toForm(games: NhlGameWithTeams[], teamId: number): TeamFormResult[] {
+export function toForm(games: NhlGameWithTeams[], teamId: number): TeamFormResult[] {
     return games.flatMap((g) => {
         if (g.homeScore === null || g.awayScore === null) return [];
         const isHome = g.homeTeamId === teamId;

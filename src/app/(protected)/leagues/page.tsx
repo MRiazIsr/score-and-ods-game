@@ -1,11 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { pageTitle } from "@/app/lib/pageTitle";
-import { CompetitionsEntity } from "@/app/server/entities/CompetitionsEntity";
 import { competitionRepository } from "@/app/server/db/repositories/competitionRepository";
 import { matchRepository } from "@/app/server/db/repositories/matchRepository";
 import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
 import { predictionRepository } from "@/app/server/db/repositories/predictionRepository";
-import { TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
+import { TOURNAMENT_CODES, TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { getFriendLeagues, getPublicLeagues } from "@/app/server/services/friendLeagues";
 import { toNhlGameView } from "@/app/server/services/nhlGames";
@@ -23,15 +22,15 @@ const NEXT_FIXTURES_LIMIT = 4;
  */
 const NEXT_FIXTURES_FETCH = NEXT_FIXTURES_LIMIT + 2;
 
-async function buildLeagueSummary(cid: number, userId: string): Promise<LeagueSummary | null> {
-    const comp = await competitionRepository.findByIdWithActiveSeason(cid);
+async function buildFootballSummary(code: TournamentCode, cid: number, userId: string): Promise<LeagueSummary | null> {
+    const [t, comp] = await Promise.all([getTranslations("sport"), competitionRepository.findByIdWithActiveSeason(cid)]);
     if (!comp) return null;
 
     const league = {
-        href: `/competition/${cid}`,
-        name: comp.name,
-        label: comp.code || comp.type,
-        emblem: comp.emblemUrl ?? "",
+        href: `/competition/${code}`,
+        name: TOURNAMENTS[code].name,
+        label: t("football.label"),
+        emblem: TOURNAMENTS[code].emblem,
         cup: comp.type === "CUP",
         weekly: false,
         round: comp.currentMatchday || null,
@@ -76,16 +75,16 @@ async function buildNhlSummary(userId: string): Promise<LeagueSummary | null> {
     if (season === null) return null;
 
     const [t, weeks, fixturesCount, userPoints, upcoming] = await Promise.all([
-        getTranslations("nhl"),
+        getTranslations("sport"),
         nhlRepository.weeks(season),
         nhlRepository.countGames(season),
         nhlRepository.points(userId, { season }),
         nhlRepository.findForFeed("upcoming", userId, NEXT_FIXTURES_LIMIT),
     ]);
     return {
-        href: "/nhl",
+        href: "/competition/NHL",
         name: TOURNAMENTS.NHL.name,
-        label: t("label"),
+        label: t("hockey.label"),
         emblem: TOURNAMENTS.NHL.emblem,
         cup: false,
         weekly: true,
@@ -108,7 +107,10 @@ export default async function LeaguesPage() {
     const userId = session.user.userId;
 
     const [summaries, friendLeagues, publicLeagues] = await Promise.all([
-        Promise.all([...CompetitionsEntity.competitionsIdArray.map((cid) => buildLeagueSummary(cid, userId)), buildNhlSummary(userId)]),
+        Promise.all(TOURNAMENT_CODES.map((code) => {
+            const { competitionId } = TOURNAMENTS[code];
+            return competitionId === null ? buildNhlSummary(userId) : buildFootballSummary(code, competitionId, userId);
+        })),
         getFriendLeagues(userId),
         getPublicLeagues(userId),
     ]);

@@ -4,7 +4,6 @@ import { matchOdds } from "@/app/server/services/betMarkets";
 import { settleSlip } from "@/app/server/services/betSettlement";
 import { prisma } from "../client";
 
-export { ROUND_BUDGET, SEASON_BUDGET, type Bank, type BetLeaderboardRow } from "@/app/server/services/betBank";
 
 const HOUR = 3_600_000;
 const OPEN_AHEAD_MS = 72 * HOUR;

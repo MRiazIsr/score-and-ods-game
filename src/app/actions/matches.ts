@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
-import { Match, MatchdayTab } from "@/app/server/modules/competitions/types";
-import { CompetitionsService, type TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
+import { CompetitionsService } from "@/app/server/services/auth/CompetitionsService";
 import { getSession } from "@/app/actions/auth";
 import { logError } from "@/app/lib/errors";
 
@@ -16,28 +15,6 @@ type SaveMatchScoreState =
       }
     | undefined;
 
-export async function getCompetitionMatches(
-    competitionId: number,
-    tab: MatchdayTab,
-): Promise<{ matches: Match[]; formByTeam: Record<number, TeamFormResult[]> }> {
-    try {
-        const service = new CompetitionsService();
-        const session = await getSession();
-        return await service.getCompetitionTabMatches(
-            competitionId,
-            tab,
-            session.user.userId,
-        );
-    } catch (err) {
-        logError("actions/matches.getCompetitionMatches", err, {
-            competitionId,
-            tabKind: tab.kind,
-            tabValue: tab.kind === "matchday" ? tab.matchday : tab.stage,
-        });
-        return { matches: [], formByTeam: {} };
-    }
-}
-
 export async function saveMatchScore(
     prevState: SaveMatchScoreState,
     formData: FormData,
@@ -46,7 +23,6 @@ export async function saveMatchScore(
     const matchId = parseInt(formData.get("matchId") as string);
     const homeScore = parseInt(formData.get("homeScore") as string);
     const awayScore = parseInt(formData.get("awayScore") as string);
-    const matchDay = parseInt(formData.get("matchDay") as string);
 
     const t = await getTranslations("match.save");
     const session = await getSession();
@@ -79,7 +55,6 @@ export async function saveMatchScore(
             userId: session.user.userId,
             competitionId,
             matchId,
-            matchDay,
         });
         const started = err instanceof Error && err.message === "Match has already started";
         return { success: false, message: t(started ? "started" : "failed") };

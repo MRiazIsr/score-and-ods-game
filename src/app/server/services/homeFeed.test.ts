@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { FeedItem } from "@/app/server/modules/feed/types";
+import type { MatchView } from "@/app/server/services/matchView";
 import { mergeFeed } from "./homeFeed";
 
-const football = (id: number, startsAt: string) => ({ sport: "football", startsAt, match: { id } }) as FeedItem;
-const hockey = (id: number, startsAt: string) => ({ sport: "hockey", startsAt, game: { id } }) as FeedItem;
-const ids = (items: FeedItem[]) => items.map((i) => (i.sport === "football" ? `f${i.match.id}` : `h${i.game.id}`));
+const football = (id: number, startsAt: string) => ({ sport: "football", startsAt, id }) as MatchView;
+const hockey = (id: number, startsAt: string) => ({ sport: "hockey", startsAt, id }) as MatchView;
+const ids = (items: MatchView[]) => items.map((i) => `${i.sport[0]}${i.id}`);
 
 test("matches of all lists go by time", () => {
     expect(ids(mergeFeed([[football(1, "2026-12-27")], [hockey(2, "2026-12-26"), hockey(3, "2026-12-28")]], [], 10))).toEqual(["h2", "f1", "h3"]);

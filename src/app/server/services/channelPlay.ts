@@ -11,6 +11,7 @@ import { userRepository } from "../db/repositories/userRepository";
 import { playerName, teamName } from "./channelTexts";
 import { currentIsoWeek } from "./isoWeek";
 import { placeRange, weekOf } from "./leaguePrizes";
+import { hockeyMatch } from "./matchView";
 import { toNhlGameView } from "./nhlGames";
 import { mondayOf, nhlToday } from "./nhlWeek";
 import { leagueMarks, runningPrizes, type Marks } from "./prizes";
@@ -160,5 +161,5 @@ export async function channelLeagueOnSite(leagueId: string, userId: string, peri
         tableOnSite(leagueId, userId, period, now),
         channelLeagueRepository.postedGames(leagueId, userId, { startsAt: { gt: now } }),
     ]);
-    return { ...table, games: posted.map((g) => toNhlGameView(g, now)).filter((g) => g.open) };
+    return { ...table, games: posted.map((g) => hockeyMatch(g, now)).filter((g) => g.open) };
 }

@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
                 destination: "https://pickthescore.app/:path*",
                 permanent: true,
             },
+            // Where the tournaments were at first. Not permanent: a rolled back version has the old pages.
+            { source: "/competition/2021", destination: "/competition/PL", permanent: false },
+            { source: "/competition/2001", destination: "/competition/CL", permanent: false },
+            { source: "/nhl", destination: "/competition/NHL", permanent: false },
+            { source: "/nhl/:page(bets|scoreboard)", destination: "/competition/NHL/:page", permanent: false },
             { source: "/channels/:id", destination: "/league/:id/telegram", permanent: true }, // where the settings were at first
         ];
     },

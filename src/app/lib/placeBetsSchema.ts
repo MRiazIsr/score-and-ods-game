@@ -1,4 +1,11 @@
 import { z } from "zod";
+import type { BoardStake } from "@/app/client/components/bets/BetsBoard";
+
+/** The bets as the board sends them. A browser can send anything, so the schema below decides what is taken. */
+export interface BetOrder {
+    roundId: string;
+    slips: BoardStake<string>[];
+}
 
 /** What a browser sends to place bets. `picks` is the enum of the sport. */
 export const placeBetsSchema = <P extends Record<string, string>>(picks: P) =>

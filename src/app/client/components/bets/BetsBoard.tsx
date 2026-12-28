@@ -72,6 +72,14 @@ export interface BoardStake<P extends string> {
     picks: { matchId: number; pick: P; odds: string; line?: string }[];
 }
 
+export interface BoardData<P extends string> {
+    bank: Bank;
+    maxPayout: number;
+    rounds: BoardRound<P>[];
+    slips: BoardSlip<P>[];
+    leaderboard: BetLeaderboardRow[];
+}
+
 interface PickNames<P extends string> {
     /** Short: on a button. */
     pickName: (pick: P, line?: string) => string;
@@ -85,7 +93,7 @@ interface BoardRules {
 }
 
 interface BetsBoardProps<P extends string> {
-    data: { bank: Bank; maxPayout: number; rounds: BoardRound<P>[]; slips: BoardSlip<P>[]; leaderboard: BetLeaderboardRow[] };
+    data: BoardData<P>;
     /** Shown side by side, in this order. */
     markets: P[][];
     names: PickNames<P>;

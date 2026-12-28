@@ -66,30 +66,6 @@ export const matchRepository = {
         });
     },
 
-    async findByCompetitionMatchday(
-        competitionId: number,
-        seasonId: string,
-        matchday: number,
-    ): Promise<MatchWithTeams[]> {
-        return prisma.match.findMany({
-            where: { competitionId, seasonId, matchday },
-            include: { homeTeam: true, awayTeam: true },
-            orderBy: { utcDate: "asc" },
-        });
-    },
-
-    async findByCompetitionStage(
-        competitionId: number,
-        seasonId: string,
-        stage: string,
-    ): Promise<MatchWithTeams[]> {
-        return prisma.match.findMany({
-            where: { competitionId, seasonId, stage, matchday: null },
-            include: { homeTeam: true, awayTeam: true },
-            orderBy: { utcDate: "asc" },
-        });
-    },
-
     async findByCompetitionSeason(
         competitionId: number,
         seasonId: string,
