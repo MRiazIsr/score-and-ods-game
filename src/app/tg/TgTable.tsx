@@ -4,7 +4,7 @@ import { MarkList } from "@/app/client/components/leagues/PrizeMarks";
 import { EmptyState } from "@/app/client/components/ui/EmptyState";
 import { Segmented } from "@/app/client/components/ui/Segmented";
 import { Spinner } from "@/app/client/components/ui/Spinner";
-import type { leagueTable } from "@/app/server/services/channelPlay";
+import type { leagueTable } from "@/app/server/modules/leagues/view";
 import { Problem } from "./Problem";
 import { type Access, useLeague } from "./useLeague";
 

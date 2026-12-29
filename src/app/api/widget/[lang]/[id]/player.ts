@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EmailSchema, UsernameSchema } from "@/app/lib/auth/definitions";
-import { playerName } from "@/app/server/services/channelTexts";
+import { playerName } from "@/app/server/modules/telegram/texts";
 
 export const Email = EmailSchema.max(255);
 

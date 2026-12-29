@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { MatchWithPick } from "../db/repositories/matchRepository";
 import { fromWire, wireId } from "../modules/matches";
-import { toLeagueGame } from "./channelPlay";
+import { toLeagueGame } from "@/app/server/modules/leagues/view";
 import { footballMatch } from "./matchView";
 import { soonOnly } from "./widgetPlay";
 

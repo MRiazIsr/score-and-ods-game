@@ -1,10 +1,11 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 /** For database tests: a channel league with its private league, without the limits and without a competition. */
-export async function addChannelLeague(db: PrismaClient, data: Omit<Prisma.ChannelLeagueUncheckedCreateInput, "id">) {
+export async function addChannelLeague(db: PrismaClient, data: Omit<Prisma.ChannelLeagueUncheckedCreateInput, "id">, tournaments: TournamentCode[] = ["NHL"]) {
     const { ownerId, name } = data;
     const { id } = await db.privateLeague.create({
-        data: { ownerId, name, inviteCode: crypto.randomUUID().slice(0, 10), members: { create: { userId: ownerId } }, tournaments: { create: { code: "NHL" } } },
+        data: { ownerId, name, inviteCode: crypto.randomUUID().slice(0, 10), members: { create: { userId: ownerId } }, tournaments: { create: tournaments.map((code) => ({ code })) } },
     });
-    return db.channelLeague.create({ data: { ...data, id } });
+    return { ...(await db.channelLeague.create({ data: { ...data, id } })), tournaments };
 }

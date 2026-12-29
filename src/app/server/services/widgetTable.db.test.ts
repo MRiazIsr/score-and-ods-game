@@ -10,7 +10,7 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
-    const { leagueTable, tableOnSite } = await import("./channelPlay");
+    const { leagueTable, tableOnSite } = await import("@/app/server/modules/leagues/view");
     const { forgetTables } = await import("./tableCache");
     const { privateLeagueRepository: leagues } = await import("../db/repositories/privateLeagueRepository");
     const { predictionRepository } = await import("../db/repositories/predictionRepository");

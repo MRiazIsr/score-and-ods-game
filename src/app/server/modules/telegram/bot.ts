@@ -1,8 +1,8 @@
 import { createTranslator } from "next-intl";
 import { z } from "zod";
-import ru from "../../../../messages/telegram.ru.json";
-import { channelLeagueRepository } from "../db/repositories/channelLeagueRepository";
-import type { BotApi } from "../telegram/botApi";
+import ru from "../../../../../messages/telegram.ru.json";
+import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
+import type { BotApi } from "./botApi";
 
 const t = createTranslator({ locale: "ru", messages: ru, namespace: "bot" });
 

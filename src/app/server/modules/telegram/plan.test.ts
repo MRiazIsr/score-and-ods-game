@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import type { PostGame } from "./channelTexts";
-import { postNowEffect } from "./channelPlan";
+import type { PostGame } from "./texts";
+import { postNowEffect } from "./plan";
 
 const game = (id: number): PostGame => {
-    const team = { abbrev: "BOS", shortName: "Bruins" };
-    return { id, startsAt: new Date("2026-12-27T00:00:00Z"), home: team, away: team };
+    const team = { tla: "BOS", name: "Bruins" };
+    return { id, tournament: "NHL", startsAt: new Date("2026-12-27T00:00:00Z"), home: team, away: team };
 };
 /** At noon in Moscow. */
 const scheduled = (day: string, ...ids: number[]) => ({ at: new Date(`${day}T09:00:00Z`), games: ids.map(game) });

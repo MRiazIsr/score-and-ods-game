@@ -4,6 +4,7 @@ import { startTransition, useActionState, useCallback, useMemo, useState } from 
 import { unstable_rethrow } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { ChannelSettingsState } from "@/app/actions/channelLeagues";
+import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
@@ -12,7 +13,7 @@ import { useHydrated } from "@/app/client/lib/useHydrated";
 import { withOffset, zoneName } from "@/app/client/lib/zoneName";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import type { ChannelSettings } from "@/app/server/db/repositories/channelLeagueRepository";
-import { isTimeZone, localDay, zonedInstant } from "@/app/server/services/channelSchedule";
+import { isTimeZone, localDay, zonedInstant } from "@/app/server/modules/telegram/schedule";
 
 const DEFAULT_ZONE = "Europe/Moscow";
 const NEW: Omit<ChannelSettings, "timeZone"> = { name: "", mode: "ALL", gamesTime: "12:00", resultsTime: "09:00" };
@@ -108,6 +109,7 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                 autoComplete="off"
                 required
             />}
+            {!settings && <div style={{ marginTop: 20 }}><TournamentPicker ticked={["PL"]} /></div>}
             <fieldset style={{ margin: "20px 0" }}>
                 <legend className="eyebrow" style={{ marginBottom: 6 }}>{t("form.mode")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">

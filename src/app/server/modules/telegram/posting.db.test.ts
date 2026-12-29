@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "
 import { PrismaPg } from "@prisma/adapter-pg";
 import { type ChannelGameMode, type ChannelLeague, type Prisma, PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
-import type { BotApi, SendResult } from "@/app/server/telegram/botApi";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import type { BotApi, SendResult } from "./botApi";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
 const url = process.env.TEST_DATABASE_URL;
@@ -18,10 +19,11 @@ describe.skipIf(!url)("channelPosting", async () => {
         TELEGRAM_BOT_TOKEN: "1:x", TELEGRAM_BOT_USERNAME: "my_bot", TELEGRAM_APP_NAME: "play", TELEGRAM_WEBHOOK_SECRET: "s",
     });
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
-    const { runDuePosts, postNow, plannedPosts } = await import("./channelPosting");
-    const { channelLeagueRepository: leagues } = await import("../db/repositories/channelLeagueRepository");
-    const { channelPostRepository } = await import("../db/repositories/channelPostRepository");
-    const { channelTableRepository: tables } = await import("../db/repositories/channelTableRepository");
+    const { runDuePosts, postNow, plannedPosts } = await import("./posting");
+    const { channelLeagueRepository: leagues } = await import("@/app/server/db/repositories/channelLeagueRepository");
+    const { channelPostRepository } = await import("@/app/server/db/repositories/channelPostRepository");
+    const { privateLeagueRepository: site } = await import("@/app/server/db/repositories/privateLeagueRepository");
+    const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
 
     const HOUR = 3_600_000;
     const SEASON = 20262027;
@@ -56,11 +58,11 @@ describe.skipIf(!url)("channelPosting", async () => {
         await db.competition.deleteMany();
         await db.team.deleteMany();
     };
-    const addLeague = (data: Partial<Prisma.ChannelLeagueUncheckedCreateInput> = {}) =>
+    const addLeague = (data: Partial<Prisma.ChannelLeagueUncheckedCreateInput> = {}, tournaments?: TournamentCode[]) =>
         addChannelLeague(db, {
                 ownerId: owner, code: "first", name: "Ice", mode: "ALL" as ChannelGameMode, timeZone: "Europe/Moscow",
                 gamesTime: "12:00", resultsTime: "09:00", chatId: -1001, activeFrom: msk("20 00:00"), resultsFrom: msk("20 00:00"), ...data,
-            });
+            }, tournaments);
     const addGame = (id: number, startsAt: Date, status: "TIMED" | "FINISHED" | "POSTPONED" = "TIMED") =>
         db.nhlGame.create({
             data: { id, season: SEASON, gameType: 2, week: 13, gameDate: startsAt, startsAt, status, homeTeamId: 1, awayTeamId: 2, syncedAt: startsAt },
@@ -70,7 +72,7 @@ describe.skipIf(!url)("channelPosting", async () => {
             where: { id },
             data: { status: "FINISHED", homeScore: home, awayScore: away, homeScoreReg: home, awayScoreReg: away, lastPeriod: "REG" },
         });
-    const get = (id: string) => db.channelLeague.findUniqueOrThrow({ where: { id } });
+    const get = async (id: string) => ({ ...(await db.channelLeague.findUniqueOrThrow({ where: { id } })), tournaments: ["NHL"] as TournamentCode[] });
     const posts = async () =>
         (await db.channelPost.findMany({ orderBy: [{ day: "asc" }, { kind: "asc" }, { part: "asc" }] }))
             .map((p) => [p.kind, p.day.toISOString().slice(8, 10), p.messageId, p.sentAt !== null]);
@@ -463,9 +465,9 @@ describe.skipIf(!url)("channelPosting", async () => {
     test("a claim decides about the parts itself: what was read before it can be old", async () => {
         const league = await addLeague();
         for (const id of [1, 2, 3]) await addGame(id, msk("25 03:00"));
-        const [first, second, third] = await channelPostRepository.openGames(league, msk("24 12:00"), msk("25 12:00"));
-        const claim = async (game: typeof first, more: boolean) => {
-            const got = await channelPostRepository.claimGames(league, "2026-12-24", [game], more);
+        const [first, second, third] = await channelPostRepository.openMatches(league, msk("24 12:00"), msk("25 12:00"));
+        const claim = async ({ match }: typeof first, more: boolean) => {
+            const got = await channelPostRepository.claimMatches(league, "2026-12-24", [match], more);
             return typeof got === "string" ? got : got.part;
         };
         expect((await Promise.all([claim(first, true), claim(second, true)])).sort()).toEqual([0, 1]);
@@ -676,5 +678,108 @@ describe.skipIf(!url)("channelPosting", async () => {
         await runDuePosts(bot, msk("24 12:00"));
         for (const at of ["25 09:00", "25 15:00", "26 09:00"]) expect(await runDuePosts(bot, msk(at))).toEqual({ ...none, nothing: 1 });
         expect(messages).toHaveLength(1);
+    });
+
+    describe("matches of any tournament", () => {
+        const seasons: Record<number, string> = {};
+        beforeEach(async () => {
+            for (const id of [2021, 2001]) {
+                await db.competition.create({ data: { id, code: `C${id}`, name: `C${id}`, type: "LEAGUE" } });
+                seasons[id] = (await db.season.create({ data: { competitionId: id, year: 2026 } })).id;
+                await db.competition.update({ where: { id }, data: { activeSeasonId: seasons[id] } });
+            }
+            await db.team.createMany({ data: [{ id: 1, name: "Arsenal FC", shortName: "Arsenal", tla: "ARS" }, { id: 2, name: "Chelsea FC", shortName: "Chelsea", tla: "CHI" }] });
+        });
+        const addMatch = (id: number, startsAt: Date, competitionId = 2021) =>
+            db.match.create({ data: { id, competitionId, seasonId: seasons[competitionId], homeTeamId: 1, awayTeamId: 2, utcDate: startsAt, status: "TIMED" } });
+
+        test("a football league posts its matches, then their results and the table", async () => {
+            const league = await addLeague({}, ["PL"]);
+            await addMatch(537, msk("24 18:00"));
+            await addMatch(538, msk("24 19:00"), 2001); // of a tournament the league does not have
+            await addGame(1, msk("25 03:00"));
+            expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, sent: 1 });
+            expect(messages[0].html).toBe(`⚽ <b>АПЛ · игры 24 декабря</b>
+
+18:00  Arsenal – Chelsea
+
+Время: Москва. Считаем счёт основного времени.`);
+            const ann = (await db.user.create({ data: { username: "ann" } })).id;
+            await tables.join(league.id, ann, "@ann");
+            await db.userPrediction.create({ data: { userId: ann, matchId: 537, homeScore: 2, awayScore: 1 } });
+            await db.match.update({ where: { id: 537 }, data: { status: "FINISHED", homeScoreFt: 2, awayScoreFt: 1, homeScoreReg: 2, awayScoreReg: 1 } });
+            // The points are not awarded yet.
+            expect(await runDuePosts(bot, msk("25 09:00"))).toEqual({ ...none, nothing: 1 });
+            await db.userPrediction.updateMany({ data: { pointsAwarded: 3, pointsRule: "exact" } });
+            expect(await runDuePosts(bot, msk("25 09:05"))).toEqual({ ...none, sent: 1 });
+            expect(messages[1].html).toBe(`⚽ <b>АПЛ · итоги 24 декабря</b>
+
+Arsenal – Chelsea <b>2:1</b>
+
+Лучшие: @ann +3
+
+🏆 <b>Таблица</b>
+1. @ann 3
+
+Играют: 1`);
+        });
+
+        test("one post for all tournaments of the league, each match goes out once", async () => {
+            await addLeague({}, ["PL", "CL", "NHL"]);
+            await addMatch(537, msk("24 18:00"));
+            await addMatch(538, msk("24 22:00"), 2001);
+            await addGame(1, msk("25 03:00"));
+            expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, sent: 1 });
+            expect(await runDuePosts(bot, msk("24 12:08"))).toEqual({ ...none, nothing: 1 });
+            expect(messages[0].html).toBe(`🎯 <b>Прогнозы · ночь с 24 на 25 декабря</b>
+
+⚽ <b>АПЛ</b>
+18:00  Arsenal – Chelsea
+
+⚽ <b>Лига чемпионов</b>
+22:00  Arsenal – Chelsea
+
+🏒 <b>НХЛ</b>
+03:00  Бостон – Айлендерс
+
+Время: Москва. Считаем счёт основного времени.`);
+            expect((await db.channelLeagueGame.findMany({ orderBy: { gameId: "asc" } })).map((g) => [g.tournament, g.gameId, g.postedStart]))
+                .toEqual([["NHL", 1, msk("25 03:00")], ["PL", 537, msk("24 18:00")], ["CL", 538, msk("24 22:00")]]);
+        });
+
+        test("a refused post gives the matches of every tournament back", async () => {
+            await addLeague({}, ["PL", "NHL"]);
+            await addMatch(537, msk("24 18:00"));
+            await addGame(1, msk("25 03:00"));
+            expect(await runDuePosts(refusing, msk("24 12:03"))).toEqual({ ...none, refused: 1 });
+            expect(await games()).toEqual([]);
+        });
+
+        test("ticked matches only, of football too", async () => {
+            const league = await addLeague({ mode: "SELECTED" }, ["PL", "NHL"]);
+            for (const id of [537, 538]) await addMatch(id, msk("24 18:00"));
+            await addGame(1, msk("25 03:00"));
+            expect(await leagues.selectGames(league.id, owner, [-538, 1, -999], msk("24 11:00"))).toBe(true);
+            expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, sent: 1 });
+            expect((await db.channelLeagueGame.findMany({ orderBy: { gameId: "asc" } })).map((g) => [g.tournament, g.gameId])).toEqual([["NHL", 1], ["PL", 538]]);
+        });
+
+        test("new tournaments do not post by surprise after the time of a post", async () => {
+            const league = await addLeague();
+            await addMatch(537, msk("24 18:00"));
+            await addMatch(538, msk("25 18:00"));
+            expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, nothing: 1 });
+            expect(await site.setTournaments(league.id, owner, ["PL", "NHL"], msk("24 13:00"))).toBe(true);
+            expect(await runDuePosts(bot, msk("24 13:05"))).toEqual({ ...none, nothing: 1 });
+            expect(await runDuePosts(bot, msk("25 12:00"))).toEqual({ ...none, sent: 1 });
+            expect(messages[0].html).toContain("АПЛ · игры 25 декабря");
+        });
+
+        test("saving the same tournaments does not lose the post that is due", async () => {
+            const league = await addLeague({}, ["PL", "NHL"]);
+            await addMatch(537, msk("24 18:00"));
+            expect(await site.setTournaments(league.id, owner, ["NHL", "PL"], msk("24 12:01"))).toBe(true);
+            expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, sent: 1 });
+        });
     });
 });

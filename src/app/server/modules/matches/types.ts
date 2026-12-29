@@ -7,14 +7,14 @@ import type { ScoreTuple } from "@/app/server/services/ScoringService";
 export type MatchPart = { season: string } | { from: string; to: string } | { all: true };
 
 /** For raw SQL: the table of matches, always "n", the condition, and their predictions, always "pr". */
-export interface MatchSql { matches: Prisma.Sql; where: Prisma.Sql; predictions: Prisma.Sql; on: Prisma.Sql }
+export interface MatchSql { matches: Prisma.Sql; where: Prisma.Sql; predictions: Prisma.Sql; on: Prisma.Sql; startsAt: Prisma.Sql }
 
 export type PickResult = "saved" | "closed" | "unknown";
 
 /** Where the matches of one sport come from. Nothing outside this folder has to know its tables. */
 export interface MatchSource {
     /** In order of start, with the prediction of this player only. */
-    find(code: TournamentCode, which: { since: Date } | { ids: number[] }, userId: string | null, now: Date, limit?: number): Promise<MatchView[]>;
+    find(code: TournamentCode, which: { since: Date; until?: Date } | { ids: number[] }, userId: string | null, now: Date, limit?: number): Promise<MatchView[]>;
     /** Call it only for a match that is open. */
     save(userId: string, matchId: number, pick: ScoreTuple, now?: Date): Promise<PickResult>;
     /** The season that is running now, or null when none is loaded. `endDate`: only where the sport gives one, see seasonIsOver. */

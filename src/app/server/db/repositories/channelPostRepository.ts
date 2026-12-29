@@ -1,33 +1,76 @@
-import { type ChannelLeague, type ChannelLeagueGame, type ChannelPostKind, type NhlGame, type NhlTeam, Prisma } from "@prisma/client";
+import { type ChannelLeagueGame, type ChannelPostKind, Prisma } from "@prisma/client";
+import { countedMatches } from "@/app/server/modules/leagues/table";
+import { byStart, findByWire, matchesOf } from "@/app/server/modules/matches";
+import type { MatchView } from "@/app/server/services/matchView";
 import { prisma } from "../client";
-import { isNhlGameOpen } from "./nhlRepository";
+import type { Channel } from "./channelLeagueRepository";
 import { lockPlayer } from "./privateLeagueRepository";
 
-export type GameWithTeams = NhlGame & { homeTeam: NhlTeam; awayTeam: NhlTeam };
+type League = Pick<Channel, "id" | "tournaments">;
+type Key = Pick<MatchView, "tournament" | "id">;
 
-/** `channels`: the row of this league, if there is one. */
-type OpenGame = GameWithTeams & { channels: Pick<ChannelLeagueGame, "selectedAt">[] };
-type PostedGame = ChannelLeagueGame & { game: GameWithTeams };
+const keyOf = ({ tournament, id }: Key) => `${tournament} ${id}`;
+const rowKeys = (leagueId: string, matches: Key[]) => matches.map(({ tournament, id }) => ({ leagueId, tournament, gameId: id }));
+
+/** The rows of the league for these matches, by keyOf. */
+async function rowsOf(leagueId: string, matches: Key[]): Promise<Map<string, ChannelLeagueGame>> {
+    const codes = [...new Set(matches.map((m) => m.tournament))];
+    const rows = await prisma.channelLeagueGame.findMany({
+        where: { leagueId, OR: codes.map((tournament) => ({ tournament, gameId: { in: matches.filter((m) => m.tournament === tournament).map((m) => m.id) } })) },
+    });
+    return new Map(rows.map((row) => [`${row.tournament} ${row.gameId}`, row]));
+}
+
+/** Of each tournament the matches that `ids` gives, in order of start. */
+async function matchesIn({ tournaments }: League, userId: string | null, now: Date, ids: (code: Key["tournament"]) => Promise<number[]>): Promise<MatchView[]> {
+    const lists = await Promise.all(tournaments.map(async (code) => {
+        const found = await ids(code);
+        return found.length ? matchesOf(code).find(code, { ids: found }, userId, now) : [];
+    }));
+    return lists.flat().sort(byStart);
+}
 
 /** One message of a league. */
 export interface PostKey { kind: ChannelPostKind; day: string; part: number }
 
-const withTeams = { homeTeam: true, awayTeam: true };
-
 export const channelPostRepository = {
-    /** Games up to `until` that the league can still post, by start time. */
-    async openGames(league: Pick<ChannelLeague, "id" | "mode">, now: Date, until: Date): Promise<OpenGame[]> {
-        const found = await prisma.nhlGame.findMany({
-            where: {
-                startsAt: { gt: now, lte: until },
-                channels: league.mode === "ALL"
-                    ? { none: { leagueId: league.id, day: { not: null } } }
-                    : { some: { leagueId: league.id, day: null, selectedAt: { not: null } } },
-            },
-            include: { ...withTeams, channels: { where: { leagueId: league.id }, select: { selectedAt: true } } },
-            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    /** Matches up to `until` that the league can still post, by start time. */
+    async openMatches(league: League & Pick<Channel, "mode">, now: Date, until: Date): Promise<{ match: MatchView; selectedAt: Date | null }[]> {
+        const lists = await Promise.all(league.tournaments.map((code) => matchesOf(code).find(code, { since: now, until }, null, now)));
+        const open = lists.flat().filter((m) => m.open).sort(byStart);
+        const rows = await rowsOf(league.id, open);
+        return open
+            .map((match) => ({ match, row: rows.get(keyOf(match)) }))
+            .filter(({ row }) => !row?.day && (league.mode === "ALL" || row?.selectedAt))
+            .map(({ match, row }) => ({ match, selectedAt: row?.selectedAt ?? null }));
+    },
+
+    /** For the ticks: these matches, without those that can no longer be posted. */
+    async withTicks(leagueId: string, matches: MatchView[]): Promise<{ match: MatchView; posted: boolean; ticked: boolean }[]> {
+        const rows = await rowsOf(leagueId, matches);
+        return matches
+            .map((match) => ({ match, posted: !!rows.get(keyOf(match))?.day, ticked: !!rows.get(keyOf(match))?.selectedAt }))
+            .filter((m) => m.posted || m.match.open);
+    },
+
+    /** Posted matches that are not over or started after `since`, in order of start, with the picks of this player only. */
+    async posted(league: League, since: Date, userId: string | null, now: Date): Promise<MatchView[]> {
+        return matchesIn(league, userId, now, async (code) => {
+            const { matches, startsAt } = matchesOf(code).sql(code, { all: true });
+            // As text with its zone, see claimMatches.
+            const rows = await prisma.$queryRaw<{ id: number }[]>`
+                SELECT n.id FROM channel_league_games g JOIN ${matches} ON n.id = g.game_id
+                WHERE g.league_id = ${league.id}::uuid AND g.tournament = ${code} AND g.day IS NOT NULL
+                    AND (n.status::text NOT IN ('FINISHED', 'CANCELED', 'POSTPONED') OR ${startsAt} >= ${since.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
+            return rows.map((r) => r.id);
         });
-        return found.filter((g) => isNhlGameOpen(g, now));
+    },
+
+    /** The posted ones among these. `ids`: see wireId. */
+    async postedAmong({ id, tournaments }: League, ids: number[], now: Date): Promise<MatchView[]> {
+        const found = await findByWire(tournaments, ids, null, now);
+        const rows = await rowsOf(id, found);
+        return found.filter((m) => rows.get(keyOf(m))?.day);
     },
 
     /** Days from `since` on that have a post of this kind. */
@@ -41,52 +84,50 @@ export const channelPostRepository = {
         return posts.map((p) => p.day.toISOString().slice(0, 10));
     },
 
-    async postedGames(leagueId: string, day: string): Promise<PostedGame[]> {
-        return prisma.channelLeagueGame.findMany({
-            where: { leagueId, day: new Date(day) },
-            include: { game: { include: withTeams } },
-        });
+    /** The matches in the posts of a day, with their starts as they were posted. */
+    async postedOn(league: League, day: string, now: Date): Promise<{ match: MatchView; postedStart: Date }[]> {
+        const rows = await prisma.channelLeagueGame.findMany({ where: { leagueId: league.id, day: new Date(day) } });
+        const starts = new Map(rows.map((r) => [`${r.tournament} ${r.gameId}`, r.postedStart!]));
+        const found = await matchesIn(league, null, now, async (code) => rows.filter((r) => r.tournament === code).map((r) => r.gameId));
+        return found.map((match) => ({ match, postedStart: starts.get(keyOf(match))! }));
     },
 
-    /** Whether a finished game of the day has a prediction without points. In SQL: there can be thousands of them. */
-    async hasUnscored(leagueId: string, day: string): Promise<boolean> {
+    /** Whether a finished match of the day has a prediction without points. In SQL: there can be thousands of them. */
+    async hasUnscored({ id, tournaments }: League, day: string): Promise<boolean> {
+        const sources = countedMatches(id, { tournaments, channel: true }, tournaments.map((tournament) => ({ tournament, all: true })), day);
         const [{ unscored }] = await prisma.$queryRaw<{ unscored: boolean }[]>`
-            SELECT EXISTS (
-                SELECT 1
-                FROM channel_league_games g
-                JOIN nhl_games n ON n.id = g.game_id AND n.status = 'FINISHED'
-                JOIN nhl_predictions p ON p.game_id = g.game_id AND p.points_awarded IS NULL
-                WHERE g.league_id = ${leagueId}::uuid AND g.day = ${day}::date
-            ) AS unscored`;
+            SELECT EXISTS (${Prisma.join(sources.map((s) => Prisma.sql`
+                SELECT 1 FROM ${s.matches} JOIN ${s.predictions} ON ${s.on}
+                WHERE n.status = 'FINISHED' AND pr.points_awarded IS NULL AND ${s.where}`), " UNION ALL ")}) AS unscored`;
         return unscored;
     },
 
     /**
-     * Takes the games for one post of the day: the first one, or with `more` also a further one. Returns the games it got.
-     * "already": the day has a post, and this one is not needed or its games are taken. "nothing": no games, no post.
+     * Takes the matches for one post of the day: the first one, or with `more` also a further one. Returns the matches it got.
+     * "already": the day has a post, and this one is not needed or its matches are taken. "nothing": no matches, no post.
      */
-    async claimGames({ id: leagueId, ownerId }: ChannelLeague, day: string, games: GameWithTeams[], more: boolean):
-        Promise<{ part: number; games: GameWithTeams[] } | "already" | "nothing"> {
+    async claimMatches({ id: leagueId, ownerId }: Pick<Channel, "id" | "ownerId">, day: string, matches: MatchView[], more: boolean):
+        Promise<{ part: number; matches: MatchView[] } | "already" | "nothing"> {
         return prisma.$transaction(async (tx) => {
             // One claim at a time. The ticks change under the same lock.
             await lockPlayer(tx, ownerId);
             const post = { leagueId, kind: "GAMES" as const, day: new Date(day) };
             const last = (await tx.channelPost.aggregate({ where: post, _max: { part: true } }))._max.part;
             if (last !== null && !more) return "already";
-            // In one statement: a tick can appear or vanish after the games were read, and another day can take a game.
+            // In one statement: a tick can appear or vanish after the matches were read, and another day can take a match.
             // As text with its zone: the driver sends a date in raw SQL without one, and the zone of the session would apply.
-            const rows = games.map((g) => Prisma.sql`(${leagueId}::uuid, ${g.id}, ${day}::date, ${g.startsAt.toISOString()}::timestamptz AT TIME ZONE 'UTC')`);
-            const taken = await tx.$queryRaw<{ gameId: number }[]>`
-                INSERT INTO channel_league_games AS g (league_id, game_id, day, posted_start)
+            const rows = matches.map((m) => Prisma.sql`(${leagueId}::uuid, ${m.tournament}, ${m.id}, ${day}::date, ${m.startsAt}::timestamptz AT TIME ZONE 'UTC')`);
+            const taken = await tx.$queryRaw<Key[]>`
+                INSERT INTO channel_league_games AS g (league_id, tournament, game_id, day, posted_start)
                 VALUES ${Prisma.join(rows)}
-                ON CONFLICT (league_id, game_id) DO UPDATE SET day = EXCLUDED.day, posted_start = EXCLUDED.posted_start
+                ON CONFLICT (league_id, tournament, game_id) DO UPDATE SET day = EXCLUDED.day, posted_start = EXCLUDED.posted_start
                 WHERE g.day IS NULL
-                RETURNING g.game_id AS "gameId"`;
+                RETURNING g.tournament, g.game_id AS id`;
             if (!taken.length) return last === null ? "nothing" : "already";
             const part = last === null ? 0 : last + 1;
             await tx.channelPost.create({ data: { ...post, part } });
-            const ids = new Set(taken.map((t) => t.gameId));
-            return { part, games: games.filter((g) => ids.has(g.id)) };
+            const keys = new Set(taken.map(keyOf));
+            return { part, matches: matches.filter((m) => keys.has(keyOf(m))) };
         });
     },
 
@@ -101,9 +142,9 @@ export const channelPostRepository = {
         await prisma.channelPost.updateMany({ where: { leagueId, kind, day: new Date(day), part }, data: { messageId, sentAt } });
     },
 
-    /** Undoes a claim, so that it can be tried again. `gameIds`: the games it took; other parts of the day keep theirs. Ticks stay. */
-    async release(leagueId: string, { kind, day, part }: PostKey, gameIds: number[]): Promise<void> {
-        const where = { leagueId, gameId: { in: gameIds } };
+    /** Undoes a claim, so that it can be tried again. `matches`: those it took; other parts of the day keep theirs. Ticks stay. */
+    async release(leagueId: string, { kind, day, part }: PostKey, matches: MatchView[]): Promise<void> {
+        const where = { OR: rowKeys(leagueId, matches) };
         await prisma.$transaction([
             prisma.channelPost.deleteMany({ where: { leagueId, kind, day: new Date(day), part } }),
             prisma.channelLeagueGame.deleteMany({ where: { ...where, selectedAt: null } }),

@@ -1,43 +1,40 @@
-import type { ChannelLeague, MatchStatus, User } from "@prisma/client";
+import type { MatchStatus, User } from "@prisma/client";
 import type { Locale } from "@/i18n/request";
+import type { Channel } from "@/app/server/db/repositories/channelLeagueRepository";
+import { channelPostRepository } from "@/app/server/db/repositories/channelPostRepository";
+import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
+import { prizeRepository } from "@/app/server/db/repositories/prizeRepository";
+import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardEntry } from "@/app/server/modules/competitions/types";
-import { leagueTables, type TableRow } from "@/app/server/modules/leagues/table";
-import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
-import { type PickResult, wireId } from "@/app/server/modules/matches";
-import type { TelegramUser } from "@/app/server/telegram/initData";
-import { channelLeagueRepository } from "../db/repositories/channelLeagueRepository";
-import { channelTableRepository } from "../db/repositories/channelTableRepository";
-import { isNhlGameOpen, nhlRepository } from "../db/repositories/nhlRepository";
-import { prizeRepository } from "../db/repositories/prizeRepository";
-import { userRepository } from "../db/repositories/userRepository";
-import { playerName, teamName } from "./channelTexts";
-import { placeRange } from "./leaguePrizes";
-import { hockeyMatch, type MatchView, type TeamView } from "./matchView";
-import { nhlToday } from "./nhlWeek";
-import { leagueMarks, runningPrizes, type Marks } from "./prizes";
-import { keptTable, type TablePeriod } from "./tableCache";
+import { wireId } from "@/app/server/modules/matches";
+import { russianName } from "@/app/server/modules/matches/teamNames";
+import { placeRange } from "@/app/server/services/leaguePrizes";
+import type { MatchView, TeamView } from "@/app/server/services/matchView";
+import { leagueMarks, runningPrizes, type Marks } from "@/app/server/services/prizes";
+import { keptTable, type TablePeriod } from "@/app/server/services/tableCache";
+import { leagueTables, type TableRow } from "./table";
+import { TOURNAMENTS, type TournamentCode } from "./tournaments";
 
-// What the mini app does, and the tables of every league with players from Telegram or a widget. `account` is that of the Telegram player, null before the first save.
+// What the site, the widget and the mini app show of a league: its games and its table.
 
-type League = Pick<ChannelLeague, "id" | "name" | "chatTitle" | "chatUsername">;
 export interface PickInput { gameId: number; home: number; away: number }
-
 export const PAST_MS = 7 * 24 * 3_600_000;
 const OVER: MatchStatus[] = ["FINISHED", "CANCELED", "POSTPONED"];
 const TABLE_LIMIT = 100;
 /** The mini app shows fewer: the first places, the one that gets the prize from the bottom, and the player's own. */
 const SHORT_TABLE = 20;
 
-/** A match as the mini app and the widget get it. */
-export function toLeagueGame(match: MatchView, lang: Locale = "ru") {
+/** A match as the mini app and the widget get it. `tournaments`: of its league. */
+export function toLeagueGame(match: MatchView, lang: Locale = "ru", tournaments: TournamentCode[] = []) {
     const { startsAt, status, open, home, away, score, after, pick, points, sport } = match;
-    const named = ({ name, tla, crest }: TeamView) => ({ name: lang === "ru" && sport === "hockey" ? teamName({ abbrev: tla, shortName: name }) : name, logo: crest });
+    const named = (team: TeamView) => ({ name: lang === "ru" ? russianName(sport, team) : team.name, logo: team.crest });
     return {
         id: wireId(match), startsAt, status, open, home: named(home), away: named(away),
         regulation: status === "FINISHED" ? score : null,
         /** Of hockey only: the texts know overtime and the shootout. */
         final: after.find((a): a is typeof a & { by: "OT" | "SO" } => a.by === "OT" || a.by === "SO") ?? null,
         pick, points,
+        ...(tournaments.length > 1 && { tournament: TOURNAMENTS[match.tournament].name as string }),
     };
 }
 export type LeagueGame = ReturnType<typeof toLeagueGame>;
@@ -46,49 +43,10 @@ export type LeagueGame = ReturnType<typeof toLeagueGame>;
 export const overLast = <T extends { status: MatchStatus }>(games: T[]): T[] =>
     [...games.filter((g) => !OVER.includes(g.status)), ...games.filter((g) => OVER.includes(g.status)).reverse()];
 
-/** All games that are not over, and those of the last week. */
-export async function postedGames(leagueId: string, userId: string | null, now: Date, lang?: Locale): Promise<LeagueGame[]> {
-    const found = await channelLeagueRepository.postedGames(leagueId, userId, {
-        OR: [{ status: { notIn: OVER } }, { startsAt: { gte: new Date(now.getTime() - PAST_MS) } }],
-    });
-    return overLast(found.map((game) => toLeagueGame(hockeyMatch(game, now), lang)));
-}
-
-export async function openLeague(league: League, user: TelegramUser, account: User | null, now: Date = new Date()) {
-    const joined = !!account && await channelTableRepository.isPlayer(league.id, account.id);
-    if (joined) await channelTableRepository.rename(league.id, account.id, playerName(user));
-    return {
-        channel: { title: league.chatTitle ?? league.name, username: league.chatUsername },
-        joined,
-        prizes: await prizeRepository.hasPeriods(league.id, nhlToday(now)) || await prizeRepository.hasAwards(league.id),
-        games: await postedGames(league.id, account?.id ?? null, now),
-    };
-}
-
-export async function savePicks(league: League, user: TelegramUser, account: User | null, picks: PickInput[], now?: Date):
-    Promise<{ gameId: number; result: PickResult }[]> {
-    const posted = await channelLeagueRepository.postedGames(league.id, null, { id: { in: picks.map((p) => p.gameId) } });
-    const known = new Map(posted.map((g) => [g.id, g]));
-    const checked = picks.map((pick) => {
-        const game = known.get(pick.gameId);
-        const result: PickResult | null = !game ? "unknown" : isNhlGameOpen(game, now) ? null : "closed";
-        return { ...pick, result };
-    });
-    // Nothing to save: a request like that must not make an account or a player.
-    if (checked.every((p) => p.result)) return checked.map((p) => ({ gameId: p.gameId, result: p.result! }));
-
-    // A neutral seed: no Telegram name may appear on the site.
-    const { id } = account ?? await userRepository.createWithTelegram(String(user.id), "tg");
-    const results: { gameId: number; result: PickResult }[] = [];
-    try {
-        for (const { gameId, home, away, result } of checked) {
-            results.push({ gameId, result: result ?? await nhlRepository.savePrediction(id, gameId, home, away, now) });
-        }
-    } finally {
-        // Also after a failure: a saved pick must count in the table.
-        if (results.some((r) => r.result === "saved")) await channelTableRepository.join(league.id, id, playerName(user));
-    }
-    return results;
+/** Of a channel league: all games that are not over, and those of the last week. */
+export async function postedGames(league: Pick<Channel, "id" | "tournaments">, userId: string | null, now: Date, lang?: Locale): Promise<LeagueGame[]> {
+    const found = await channelPostRepository.posted(league, new Date(now.getTime() - PAST_MS), userId, now);
+    return overLast(found.map((match) => toLeagueGame(match, lang, league.tournaments)));
 }
 
 /** One table for the mini app, the widget and the site, up to 30 seconds old. `only`: one tournament instead of the sum. */
@@ -99,7 +57,7 @@ const fullTable = (leagueId: string, period: TablePeriod, now: Date, only?: Tour
         const parts = await leagueTables.parts(league, period, now, only);
         // In a channel a week without matches has no table.
         const rows = league.channel && !parts.length ? [] : await leagueTables.table(leagueId, league, parts);
-        return { rows, players: league.channel ? await channelTableRepository.playerCount(leagueId) : rows.length };
+        return { rows, players: league.channel ? await channelTableRepository.playerCount(leagueId, league.tournaments) : rows.length };
     });
 
 /** For the page of a league on the site: the top 100, and the player's own place when it is below them. */
@@ -139,10 +97,10 @@ export async function leagueTable(leagueId: string, account: User | null, period
 }
 
 /** For the page of the league on the site: the same table, and the posted games a member can still predict. */
-export async function channelLeagueOnSite(leagueId: string, userId: string, period: TablePeriod, now: Date = new Date()) {
+export async function channelLeagueOnSite(league: Pick<Channel, "id" | "tournaments">, userId: string, period: TablePeriod, now: Date = new Date(), only?: TournamentCode) {
     const [table, posted] = await Promise.all([
-        tableOnSite(leagueId, userId, period, now),
-        channelLeagueRepository.postedGames(leagueId, userId, { startsAt: { gt: now } }),
+        tableOnSite(league.id, userId, period, now, only),
+        channelPostRepository.posted(league, now, userId, now),
     ]);
-    return { ...table, games: posted.map((g) => hockeyMatch(g, now)).filter((g) => g.open) };
+    return { ...table, games: posted.filter((m) => m.open) };
 }

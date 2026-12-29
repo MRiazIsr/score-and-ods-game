@@ -1,12 +1,12 @@
-import type { ChannelLeague, User } from "@prisma/client";
+import type { User } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { logError } from "@/app/lib/errors";
 import { consumeRateLimit } from "@/app/lib/rateLimit";
-import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
+import { type Channel, channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
-import { telegramConfig } from "@/app/server/telegram/config";
-import { type TelegramUser, verifyInitData } from "@/app/server/telegram/initData";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
+import { type TelegramUser, verifyInitData } from "@/app/server/modules/telegram/initData";
 
 const LIMIT_PER_MINUTE = 60;
 
@@ -15,7 +15,7 @@ export const json = (body: object, status = 200, headers?: Record<string, string
 
 const refuse = (status: number, error: string, headers?: Record<string, string>) => json({ error }, status, headers);
 
-export interface Player { league: ChannelLeague; user: TelegramUser; account: User | null }
+export interface Player { league: Channel; user: TelegramUser; account: User | null }
 
 /** The checks all routes of the mini app share. The signature comes first: nothing is looked up for strangers. */
 export async function asPlayer(

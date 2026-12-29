@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
-import type { BotApi } from "../telegram/botApi";
-import { handleUpdate } from "./channelBot";
+import type { BotApi } from "./botApi";
+import { handleUpdate } from "./bot";
 
 const NOW = new Date("2026-12-24T12:00:00Z");
 const BOT = 123456;

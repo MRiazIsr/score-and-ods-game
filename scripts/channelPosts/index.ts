@@ -7,7 +7,7 @@
  */
 import { run } from "./run";
 import { prisma } from "@/app/server/db/client";
-import { runDuePosts } from "@/app/server/services/channelPosting";
+import { runDuePosts } from "@/app/server/modules/telegram/posting";
 
 run(process.argv.slice(2), { runDuePosts })
     .then((code) => {

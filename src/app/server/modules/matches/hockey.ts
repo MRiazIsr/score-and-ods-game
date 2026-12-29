@@ -7,7 +7,7 @@ import type { MatchSource } from "./types";
 /** The NHL is the only tournament in its tables, so the code is not needed. */
 export const hockey: MatchSource = {
     async find(_code, which, userId, now, limit) {
-        const where = "ids" in which ? { id: { in: which.ids } } : { startsAt: { gte: which.since } };
+        const where = "ids" in which ? { id: { in: which.ids } } : { startsAt: { gte: which.since, lte: which.until } };
         return (await nhlRepository.findWithPick(where, userId, limit)).map((g) => hockeyMatch(g, now));
     },
     save: (userId, matchId, { home, away }, now) => nhlRepository.savePrediction(userId, matchId, home, away, now),
@@ -28,6 +28,7 @@ export const hockey: MatchSource = {
                 : Prisma.sql`n.game_date BETWEEN ${part.from}::date AND ${part.to}::date`,
             predictions: Prisma.sql`nhl_predictions pr`,
             on: Prisma.sql`pr.game_id = n.id`,
+            startsAt: Prisma.sql`n.starts_at`,
         };
     },
 };

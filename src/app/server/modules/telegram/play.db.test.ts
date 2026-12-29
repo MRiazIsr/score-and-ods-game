@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } fr
 import { PrismaPg } from "@prisma/adapter-pg";
 import { type MatchStatus, PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
+import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { changedPicks } from "@/app/tg/picks";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -12,12 +13,14 @@ describe.skipIf(!url)("channelPlay", async () => {
     if (!url) return;
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
-    const { openLeague, savePicks, channelLeagueOnSite, leagueTable } = await import("./channelPlay");
-    const { savePrizes } = await import("./prizes");
-    const { userRepository } = await import("../db/repositories/userRepository");
-    const { nhlRepository } = await import("../db/repositories/nhlRepository");
-    const { leagueTables } = await import("../modules/leagues/table");
-    const { forgetTables } = await import("./tableCache");
+    const { openLeague, savePicks } = await import("./play");
+    const { privateLeagueRepository: privateLeagues } = await import("@/app/server/db/repositories/privateLeagueRepository");
+    const { channelLeagueOnSite, leagueTable } = await import("@/app/server/modules/leagues/view");
+    const { savePrizes } = await import("@/app/server/services/prizes");
+    const { userRepository } = await import("@/app/server/db/repositories/userRepository");
+    const { nhlRepository } = await import("@/app/server/db/repositories/nhlRepository");
+    const { leagueTables } = await import("@/app/server/modules/leagues/table");
+    const { forgetTables } = await import("@/app/server/services/tableCache");
 
     const NOW = new Date("2026-12-24T12:00:00Z"); // Thursday
     const HOUR = 3_600_000;
@@ -294,7 +297,7 @@ describe.skipIf(!url)("channelPlay", async () => {
         await db.privateLeagueMember.create({ data: { leagueId: league.id, userId: member } });
         await db.nhlPrediction.create({ data: { userId: member, gameId: 1, homeScore: 2, awayScore: 1, pointsAwarded: 2, pointsRule: "goalDiff" } });
         for (const period of ["week", "season", "all"] as const) {
-            const site = await channelLeagueOnSite(league.id, member, period, NOW);
+            const site = await channelLeagueOnSite(league, member, period, NOW);
             const app = await leagueTable(league.id, await account(), period, NOW);
             expect(site.entries.map((e) => [e.tag, e.points])).toEqual(app.rows.map((r) => [r.name, r.points]));
             expect(site.entries.map((e) => [e.tag, e.points, e.predictedDifference])).toEqual([["bob", 2, 1], ["@ivan", 0, 0]]);
@@ -317,5 +320,40 @@ describe.skipIf(!url)("channelPlay", async () => {
         // No games in that week.
         expect(await leagueTable(league.id, user, "week", new Date(NOW.getTime() + 30 * DAY)))
             .toEqual({ rows: [], below: [], players: 1 });
+    });
+
+    test("football: listed, saved and counted like the NHL, until the tournament leaves the league", async () => {
+        await db.competition.create({ data: { id: 2021, code: "PL", name: "PL", type: "LEAGUE" } });
+        const { id: seasonId } = await db.season.create({ data: { competitionId: 2021, year: 2026 } });
+        await db.competition.update({ where: { id: 2021 }, data: { activeSeasonId: seasonId } });
+        await db.team.createMany({ data: [{ id: 1, name: "Arsenal" }, { id: 2, name: "Chelsea" }] });
+        const addMatch = async (id: number, at: number, posted = true) => {
+            await db.match.create({ data: { id, competitionId: 2021, seasonId, homeTeamId: 1, awayTeamId: 2, utcDate: new Date(NOW.getTime() + at), status: "TIMED" } });
+            if (posted) await db.channelLeagueGame.create({ data: { leagueId: league.id, tournament: "PL", gameId: id, day: NOW } });
+        };
+        await addMatch(537, 2 * HOUR);
+        await addMatch(538, 2 * HOUR, false);
+        await addMatch(539, -HOUR);
+        await addGame(1, HOUR);
+        const ownerId = (await db.channelLeague.findUniqueOrThrow({ where: { id: league.id } })).ownerId;
+        const choose = async (tournaments: TournamentCode[]) => {
+            expect(await privateLeagues.setTournaments(league.id, ownerId, tournaments)).toBe(true);
+            league = { ...league, tournaments };
+            forgetTables(league.id);
+        };
+        await choose(["PL", "NHL"]);
+
+        expect((await open()).games.map((g) => [g.id, g.home.name, g.tournament])).toEqual([[-539, "Arsenal", "Premier League"], [1, "Бостон", "NHL"], [-537, "Arsenal", "Premier League"]]);
+        expect((await save(-537, 1, -538, -539, 537)).map((r) => r.result)).toEqual(["saved", "saved", "unknown", "closed", "unknown"]);
+        await db.match.update({ where: { id: 537 }, data: { status: "FINISHED", homeScoreFt: 2, awayScoreFt: 1 } });
+        await db.userPrediction.updateMany({ data: { pointsAwarded: 3, pointsRule: "exact" } });
+        const points = async () => (await leagueTable(league.id, null, "season", NOW)).rows.map((r) => [r.name, r.points]);
+        expect(await points()).toEqual([["@ivan", 3]]);
+
+        await choose(["NHL"]);
+        expect((await open()).games.map((g) => [g.id, g.tournament])).toEqual([[1, undefined]]);
+        expect(await points()).toEqual([["@ivan", 0]]);
+        await choose(["PL"]);
+        expect(await points()).toEqual([["@ivan", 3]]);
     });
 });

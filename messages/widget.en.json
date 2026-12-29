@@ -64,7 +64,7 @@
             "difference": "right goal difference",
             "outcome": "right outcome",
             "regulationTitle": "Regular time",
-            "regulation": "The score after regular time counts, without overtime and shootouts. A game ends 4:3 in overtime. For us it is 3:3.",
+            "regulation": "The score after regular time counts, without overtime, extra time, shootouts and penalties. A game ends 4:3 in overtime. For us it is 3:3.",
             "picksTitle": "Picks",
             "change": "You can change a pick until the game starts.",
             "everywhere": "You have one pick for a game."

@@ -14,11 +14,12 @@ import { consumeRateLimit } from "@/app/lib/rateLimit";
 import { channelLeagueRepository as leagues, type ChannelSettings } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
-import { postNow } from "@/app/server/services/channelPosting";
-import { isTimeZone } from "@/app/server/services/channelSchedule";
+import { postNow } from "@/app/server/modules/telegram/posting";
+import { isTimeZone } from "@/app/server/modules/telegram/schedule";
 import { forgetTables } from "@/app/server/services/tableCache";
-import { createBotApi } from "@/app/server/telegram/botApi";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
+import { createBotApi } from "@/app/server/modules/telegram/botApi";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 
 export interface ChannelSettingsState {
     message?: string;
@@ -40,7 +41,8 @@ const Settings = z.object({
     gamesTime: Time,
     resultsTime: Time,
 });
-const GameIds = z.array(z.int().positive().max(2_147_483_647)).max(200);
+/** See wireId: football is negative. */
+const GameIds = z.array(z.int().min(-2_147_483_647).max(2_147_483_647)).max(400);
 
 const errorTexts = () => getTranslations("channels.errors");
 /** The league is also in the lists of the site, which the browser keeps. */
@@ -78,8 +80,10 @@ export async function createChannelLeague(_: ChannelSettingsState, form: FormDat
     const settings = await parseSettings(form);
     if ("errors" in settings) return settings;
     const t = await errorTexts();
+    const tournaments = tournamentCodes(form.getAll("tournaments"));
+    if (!tournaments.length) return { message: t("tournaments") };
     const result = await asPlayer("createChannelLeague", [], async (me) => {
-        const made = await leagues.create(me, settings.data);
+        const made = await leagues.create(me, settings.data, tournaments);
         return typeof made === "string" ? { message: t(made) } : made;
     });
     if ("message" in result) return result;

@@ -11,7 +11,7 @@ import { userRepository } from "@/app/server/db/repositories/userRepository";
 import { sportOf, tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { peopleIn } from "@/app/server/services/friendLeagues";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 import { findLeague } from "./findLeague";
 import { LeagueTabs } from "./LeagueTabs";
 

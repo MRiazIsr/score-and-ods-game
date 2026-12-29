@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { ChannelLeague } from "@prisma/client";
+import type { Channel } from "@/app/server/db/repositories/channelLeagueRepository";
 
 let session: unknown;
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
@@ -11,14 +11,14 @@ const { channelLeagueRepository: leagues } = await import("@/app/server/db/repos
 const { channelTableRepository: tables } = await import("@/app/server/db/repositories/channelTableRepository");
 const { privateLeagueRepository: site } = await import("@/app/server/db/repositories/privateLeagueRepository");
 const { keptTable } = await import("@/app/server/services/tableCache");
-const posting = await import("@/app/server/services/channelPosting");
+const posting = await import("@/app/server/modules/telegram/posting");
 const actions = await import("./channelLeagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const PLAYER = "7a2d2d2f-8a57-4a39-9a55-0d6d2c3c1a22";
 const valid = { name: "  Ice   night ", mode: "ALL", timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
 const settings = { ...valid, name: "Ice night" };
-const league = { id: ID, ...settings } as ChannelLeague;
+const league = { id: ID, ...settings } as Channel;
 
 const spies = {
     create: spyOn(leagues, "create"),
@@ -36,6 +36,7 @@ const expectNoChange = () => Object.values(spies).forEach((spy) => expect(spy).n
 const form = (over: object = {}) => {
     const data = new FormData();
     Object.entries({ ...valid, ...over }).forEach(([k, v]) => data.set(k, v));
+    for (const code of ["NHL", "PL"]) data.append("tournaments", code);
     return data;
 };
 /** Every action, with arguments that would work for the owner. */
@@ -131,7 +132,15 @@ describe("settings", () => {
 
     test("a new league opens its page", async () => {
         await expect(calls.create()).rejects.toMatchObject({ digest: expect.stringContaining(`/league/${ID}/telegram;`) });
-        expect(spies.create).toHaveBeenCalledWith(`u${user}`, settings as never);
+        expect(spies.create).toHaveBeenCalledWith(`u${user}`, settings as never, ["PL", "NHL"]);
+    });
+
+    test("a new league without a known tournament is not made", async () => {
+        const without = form();
+        without.delete("tournaments");
+        without.set("tournaments", "BL1");
+        expect(await actions.createChannelLeague({}, without)).toEqual({ message: "tournaments" });
+        expectNoChange();
     });
 
     test("too many leagues: a message", async () => {
@@ -160,7 +169,7 @@ describe("the way games are chosen", () => {
     });
 });
 
-test.each([[["1"]], [[1.5]], [[-1]], [[3e9]], ["1"], [Array(201).fill(1)]])("ticks %p are refused", async (ids) => {
+test.each([[["1"]], [[1.5]], [[-3e9]], [[3e9]], ["1"], [Array(401).fill(1)]])("ticks %p are refused", async (ids) => {
     expect(await actions.selectChannelGames(ID, ids as number[])).toEqual({ message: "notAllowed" });
     expectNoChange();
 });

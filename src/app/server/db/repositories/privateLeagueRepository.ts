@@ -230,13 +230,19 @@ export const privateLeagueRepository = {
         return count === 1;
     },
 
-    /** Points come from the predictions, so nothing is lost when a tournament goes away. A channel league stays with the NHL. */
-    async setTournaments(id: string, ownerId: string, codes: TournamentCode[]): Promise<boolean> {
+    /**
+     * Points come from the predictions, so nothing is lost when a tournament goes away.
+     * In a channel the posts start again, as after a change of the mode: a time that has passed must not send the new matches by surprise.
+     */
+    async setTournaments(id: string, ownerId: string, codes: TournamentCode[], now: Date = new Date()): Promise<boolean> {
         if (codes.length === 0) return false;
         return prisma.$transaction(async (tx) => {
-            if (!(await lockOwn(tx, id, ownerId)) || (await tx.channelLeague.count({ where: { id } }))) return false;
+            if (!(await lockOwn(tx, id, ownerId))) return false;
+            const old = await tx.privateLeagueTournament.findMany({ where: { leagueId: id } });
+            if (old.length === codes.length && old.every((t) => codes.some((code) => code === t.code))) return true;
             await tx.privateLeagueTournament.deleteMany({ where: { leagueId: id } });
             await tx.privateLeagueTournament.createMany({ data: codes.map((code) => ({ leagueId: id, code })) });
+            await tx.channelLeague.updateMany({ where: { id, activeFrom: { not: null } }, data: { activeFrom: now } });
             return true;
         });
     },

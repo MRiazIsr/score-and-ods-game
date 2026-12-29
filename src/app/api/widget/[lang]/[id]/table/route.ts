@@ -1,4 +1,4 @@
-import { leagueTable } from "@/app/server/services/channelPlay";
+import { leagueTable } from "@/app/server/modules/leagues/view";
 import { asVisitor, forAll, json, type Params } from "../guard";
 
 export async function GET(request: Request, params: Params) {

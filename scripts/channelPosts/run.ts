@@ -1,6 +1,6 @@
-import type { runDuePosts } from "@/app/server/services/channelPosting";
-import { type BotAdmin, type BotApi, createBotApi } from "@/app/server/telegram/botApi";
-import { telegramConfig } from "@/app/server/telegram/config";
+import type { runDuePosts } from "@/app/server/modules/telegram/posting";
+import { type BotAdmin, type BotApi, createBotApi } from "@/app/server/modules/telegram/botApi";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 
 interface Deps {
     runDuePosts: typeof runDuePosts;

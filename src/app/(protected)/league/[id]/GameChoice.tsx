@@ -1,19 +1,11 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { withOffset, zoneName } from "@/app/client/lib/zoneName";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
-import { nhlRepository } from "@/app/server/db/repositories/nhlRepository";
-import { nhlToday, pickWeek } from "@/app/server/services/nhlWeek";
+import { TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
+import { wireId } from "@/app/server/modules/matches";
+import { matchesToTick } from "@/app/server/modules/telegram/choice";
 import { connectionOf } from "../../channels/connection";
 import { type DayOfGames, GameTicks, SwitchMode } from "./telegram/ChannelLeagueClient";
-
-/** Games of this and the next NHL week. */
-export async function gamesToSelect(leagueId: string, now: Date) {
-    const season = await nhlRepository.currentSeason();
-    if (season === null) return [];
-    const weeks = await nhlRepository.weeks(season);
-    const at = weeks.indexOf(pickWeek(weeks, nhlToday(now))!);
-    return channelLeagueRepository.gamesToSelect(leagueId, season, weeks.slice(at, at + 2).map((w) => w.week), now);
-}
 
 /** Which games the bot posts in the channel. For the owner only. */
 export async function GameChoice({ leagueId, ownerId }: { leagueId: string; ownerId: string }) {
@@ -24,7 +16,7 @@ export async function GameChoice({ leagueId, ownerId }: { leagueId: string; owne
     const [t, locale, games] = await Promise.all([
         getTranslations("channels.games"),
         getLocale(),
-        mode === "SELECTED" ? gamesToSelect(leagueId, now) : [],
+        mode === "SELECTED" ? matchesToTick(league, now) : [],
     ]);
 
     // Written here and not in the browser: it is in the channel's zone.
@@ -32,11 +24,13 @@ export async function GameChoice({ leagueId, ownerId }: { leagueId: string; owne
     const dayTitle = format({ weekday: "short", day: "numeric", month: "long" });
     const time = format({ hour: "2-digit", minute: "2-digit" });
     const days = new Map<string, DayOfGames>();
-    for (const g of games) {
-        const title = dayTitle.format(g.startsAt);
+    for (const { match, posted, ticked } of games) {
+        const startsAt = new Date(match.startsAt);
+        const title = dayTitle.format(startsAt);
         if (!days.has(title)) days.set(title, { title, games: [] });
         days.get(title)!.games.push({
-            id: g.id, time: time.format(g.startsAt), teams: `${g.homeTeam.shortName} – ${g.awayTeam.shortName}`, posted: g.posted, ticked: g.ticked,
+            id: wireId(match), time: time.format(startsAt), teams: `${match.home.name} – ${match.away.name}`, posted, ticked,
+            tournament: league.tournaments.length > 1 ? TOURNAMENTS[match.tournament].name : undefined,
         });
     }
 

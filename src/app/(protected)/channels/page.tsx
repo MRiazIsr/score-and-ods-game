@@ -9,7 +9,7 @@ import { zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { pageTitle } from "@/app/lib/pageTitle";
 import { channelLeagueRepository, MAX_CHANNEL_LEAGUES } from "@/app/server/db/repositories/channelLeagueRepository";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 import ChannelSettingsForm from "./ChannelSettingsForm";
 import { connectionOf } from "./connection";
 

@@ -54,6 +54,7 @@ not simply a league. It should be: Telegram is a module that is connected to a l
 
 - `channel_league_games` gets the code of the tournament. The foreign key to `nhl_games` goes: the adapter checks that a match exists.
 - `private_leagues` gets the module of the rules, `standard` by default.
+- The version of step 2 keeps a unique index on `(league_id, game_id)` and the default `NHL` for the version before it. Step 3 drops both.
 - Matches and predictions are not moved. Every migration must work with the version before it (`deploy/README.md`).
 
 ## Order of work, one pull request each
@@ -71,5 +72,8 @@ not simply a league. It should be: Telegram is a module that is connected to a l
 
 ## Calls of the builder
 
+- A change of the tournaments of a channel league starts its posts again from that moment, like a change of the mode: nothing goes out by surprise.
+- The matches of a tournament that leaves the league leave its table and its mini app. They come back with the tournament.
+- A post with several tournaments has a block for each. Football teams keep the names of the source: only the NHL has Russian ones.
 - The ids of football and the NHL overlap. The widget and the mini app keep the present numbers (football is negative), because pages that are open
   during a deploy send them. The conversion is in `modules/matches` only.

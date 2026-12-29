@@ -12,6 +12,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { channelLeagueRepository: leagues, MAX_CHANNEL_LEAGUES } = await import("./channelLeagueRepository");
+    const { matchesToTick } = await import("@/app/server/modules/telegram/choice");
     const { privateLeagueRepository: site, MAX_LEAGUES_PER_PLAYER, MAX_MEMBERS } = await import("./privateLeagueRepository");
 
     const NOW = new Date("2026-12-24T12:00:00Z");
@@ -30,7 +31,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     };
     const addUser = async (username: string) => (await db.user.create({ data: { username } })).id;
     const addLeague = async (ownerId = owner) => {
-        const made = await leagues.create(ownerId, settings);
+        const made = await leagues.create(ownerId, settings, ["NHL"]);
         if (typeof made === "string") throw new Error(made);
         return made.id;
     };
@@ -66,7 +67,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     });
 
     test("a fourth league is refused, also in parallel", async () => {
-        const made = await Promise.all(Array.from({ length: MAX_CHANNEL_LEAGUES + 1 }, () => leagues.create(stranger, settings)));
+        const made = await Promise.all(Array.from({ length: MAX_CHANNEL_LEAGUES + 1 }, () => leagues.create(stranger, settings, ["NHL"])));
         expect(made.filter((m) => m === "tooMany")).toHaveLength(1);
         expect(await leagues.listForOwner(stranger)).toHaveLength(MAX_CHANNEL_LEAGUES);
         expect(await db.privateLeague.count({ where: { ownerId: stranger } })).toBe(MAX_CHANNEL_LEAGUES);
@@ -74,16 +75,18 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
 
     test("a player in 30 leagues gets neither half", async () => {
         for (let i = 0; i < MAX_LEAGUES_PER_PLAYER; i++) await site.create(stranger, `L${i}`, ["PL"]);
-        expect(await leagues.create(stranger, settings)).toBe("tooManyLeagues");
+        expect(await leagues.create(stranger, settings, ["NHL"])).toBe("tooManyLeagues");
         expect(await leagues.listForOwner(stranger)).toEqual([]);
     });
 
-    test("it is a league of the site: private, for the NHL, with the owner as member and an invite code of its own", async () => {
+    test("it is a league of the site: private, with its tournaments, the owner as member and an invite code of its own", async () => {
         const [mine] = await site.findAllForMember(owner);
         expect(mine).toMatchObject({ id: league, name: "Ice", ownerId: owner, isPublic: false, tournaments: [{ code: "NHL" }], channel: { chatId: null } });
         expect(mine.inviteCode).not.toBe((await get()).code);
-        expect(await site.setTournaments(league, owner, ["PL"])).toBe(false);
-        expect((await site.findAllForMember(owner))[0].tournaments).toEqual([{ code: "NHL" }]);
+        expect(await site.setTournaments(league, stranger, ["PL"])).toBe(false);
+        expect(await site.setTournaments(league, owner, ["PL", "CL"])).toBe(true);
+        expect((await leagues.findForOwner(league, owner))!.tournaments).toEqual(["PL", "CL"]);
+        expect((await get()).activeFrom).toBeNull(); // not connected yet
     });
 
     test("the name is one, from whichever side it changes", async () => {
@@ -236,24 +239,26 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         }
     });
 
-    test("the games to tick are the open and the posted ones of the asked weeks", async () => {
-        await addGames(1, 2, 3, 4, 5);
+    test("to tick: the open and the posted games of the first two weeks that have some", async () => {
+        await addGames(1, 2, 3, 4, 5, 6);
         await db.nhlGame.update({ where: { id: 3 }, data: { status: "POSTPONED" } });
-        await db.nhlGame.update({ where: { id: 5 }, data: { week: 15 } });
+        for (const [id, days] of [[5, 14], [6, 21]]) await db.nhlGame.update({ where: { id }, data: { startsAt: later(days * 24 * 60) } });
         await leagues.selectGames(league, owner, [1, 2], NOW);
-        await db.channelLeagueGame.update({ where: { leagueId_gameId: { leagueId: league, gameId: 1 } }, data: { day: NOW } });
+        await db.channelLeagueGame.update({ where: { leagueId_tournament_gameId: { leagueId: league, tournament: "NHL", gameId: 1 } }, data: { day: NOW } });
         const shown = async (id: string, now: Date) =>
-            (await leagues.gamesToSelect(id, 20262027, [13, 14], now)).map((g) => [g.id, g.ticked, g.posted]);
-        expect(await shown(league, NOW)).toEqual([[1, true, true], [2, true, false], [4, false, false]]);
-        expect(await shown(league, later(601))).toEqual([[1, true, true]]);
-        expect(await shown(await addLeague(), NOW)).toEqual([[1, false, false], [2, false, false], [4, false, false]]);
+            (await matchesToTick({ id, tournaments: ["NHL"] }, now)).map((g) => [g.match.id, g.ticked, g.posted]);
+        expect(await shown(league, NOW)).toEqual([[1, true, true], [2, true, false], [4, false, false], [5, false, false]]);
+        expect(await shown(league, later(601))).toEqual([[1, true, true], [5, false, false]]);
+        expect(await shown(await addLeague(), NOW)).toEqual([[1, false, false], [2, false, false], [4, false, false], [5, false, false]]);
+        // In a break the next weeks move up.
+        expect(await shown(await addLeague(), later(7 * 24 * 60))).toEqual([[5, false, false], [6, false, false]]);
     });
 
     test("replacing ticks keeps posted games and the time of the ticks that stay", async () => {
         await addGames(1, 2, 3, 4);
         expect(await leagues.selectGames(league, owner, [1, 2, 2, 999], NOW)).toBe(true);
         expect(await games()).toEqual([[1, NOW, false], [2, NOW, false]]);
-        await db.channelLeagueGame.update({ where: { leagueId_gameId: { leagueId: league, gameId: 1 } }, data: { day: NOW } });
+        await db.channelLeagueGame.update({ where: { leagueId_tournament_gameId: { leagueId: league, tournament: "NHL", gameId: 1 } }, data: { day: NOW } });
         await db.channelLeagueGame.create({ data: { leagueId: league, gameId: 4, day: NOW } });
         expect(await leagues.selectGames(league, owner, [2, 3, 4], later(1))).toBe(true);
         expect(await games()).toEqual([[1, NOW, true], [2, NOW, false], [3, later(1), false], [4, null, true]]);

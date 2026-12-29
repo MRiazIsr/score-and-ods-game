@@ -8,16 +8,15 @@ import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
-import { prizeRepository } from "@/app/server/db/repositories/prizeRepository";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
-import { postNowEffect } from "@/app/server/services/channelPlan";
-import { plannedPosts } from "@/app/server/services/channelPosting";
-import { localDay, nextDay } from "@/app/server/services/channelSchedule";
+import { postNowEffect } from "@/app/server/modules/telegram/plan";
+import { matchesToTick } from "@/app/server/modules/telegram/choice";
+import { plannedPosts } from "@/app/server/modules/telegram/posting";
+import { localDay, nextDay } from "@/app/server/modules/telegram/schedule";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
-import { telegramConfig } from "@/app/server/telegram/config";
+import { telegramConfig } from "@/app/server/modules/telegram/config";
 import ChannelSettingsForm from "../../../channels/ChannelSettingsForm";
 import { connectionOf } from "../../../channels/connection";
-import { gamesToSelect } from "../GameChoice";
 import { ConnectChannel, Players, PostNow } from "./ChannelLeagueClient";
 import { LookSettings } from "./LookSettings";
 import { PromoSettings } from "./PromoSettings";
@@ -68,10 +67,10 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         getTranslations("channels"),
         getLocale(),
         plannedPosts(league, now),
-        mode === "SELECTED" ? gamesToSelect(id, now) : [],
-        channelTableRepository.posts(id, LAST_POSTS),
-        prizeRepository.league(id).then((scope) => channelTableRepository.playersForAdmin(id, scope!, now, MAX_PLAYERS)),
-        channelTableRepository.playerCount(id),
+        mode === "SELECTED" ? matchesToTick(league, now) : [],
+        channelTableRepository.posts(id, league.tournaments, LAST_POSTS),
+        channelTableRepository.playersForAdmin(id, { tournaments: league.tournaments, channel: true }, now, MAX_PLAYERS),
+        channelTableRepository.playerCount(id, league.tournaments),
         privateLeagueRepository.face(id),
     ]);
 
@@ -90,9 +89,9 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         return ahead < 0 ? other.format(at) : relative.format(ahead, "day");
     };
 
-    type Game = { id: number; startsAt: Date } & Record<"home" | "away", { shortName: string }>;
+    type Game = { id: number; startsAt: Date } & Record<"home" | "away", { name: string }>;
     const listed = (games: Game[]) => games.map((g) => ({
-        id: g.id, day: dayName(g.startsAt, shortDay), time: time.format(g.startsAt), teams: `${g.home.shortName} – ${g.away.shortName}`,
+        id: g.id, day: dayName(g.startsAt, shortDay), time: time.format(g.startsAt), teams: `${g.home.name} – ${g.away.name}`,
     }));
 
     const { replacesScheduled, notScheduled } = postNowEffect(planned, timeZone);
