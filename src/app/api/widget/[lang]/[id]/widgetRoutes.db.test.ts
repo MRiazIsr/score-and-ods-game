@@ -98,6 +98,21 @@ describe.skipIf(!url)("widget routes", async () => {
         expect((await answer(call(table.GET, key(1))))[1].rows).toContainEqual({ place: "2", name: "Mark @mark77", points: 0, exact: 0, mine: true });
     });
 
+    test("the widget tells the rules of its league, and counts a match by them", async () => {
+        await call(picks.PUT, key(1), { picks: both, player: mark });
+        await db.nhlGame.updateMany({ data: { status: "FINISHED", startsAt: new Date(Date.now() - 3_600_000), homeScore: 3, awayScore: 2, homeScoreReg: 3, awayScoreReg: 2, lastPeriod: "REG" } });
+        const read = async () => {
+            forgetTables(id);
+            const [, body] = await answer(call(league.GET, key(1)));
+            return [body.rules.exact, body.games.find((g: { id: number }) => g.id === NHL_GAME).points];
+        };
+        const before = await read();
+        expect(before[0]).toBe(3);
+        await leagues.setRules(id, owner, { exact: 30, goalDiff: 20, outcome: 10 });
+        expect(await read()).toEqual([30, before[1] * 10]);
+        expect(before[1]).toBeGreaterThan(0);
+    });
+
     test("a taken tag saves nothing, and a visitor must say who it is", async () => {
         expect(await answer(call(picks.PUT, key(1), { picks: both, player: { ...mark, tag: "owner" } }))).toEqual([409, { error: "taken" }]);
         for (const player of [undefined, { ...mark, name: " " }, { ...mark, tag: "тег" }, { ...mark, email: "x" }]) {

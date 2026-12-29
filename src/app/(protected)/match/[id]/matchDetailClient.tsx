@@ -24,7 +24,7 @@ import { useFeedPrefs } from "@/app/client/lib/feedPrefs";
 import type { FeedPrefs } from "@/app/server/modules/feed/types";
 import type { Sport } from "@/app/server/modules/leagues/tournaments";
 import type { NhlGameView } from "@/app/server/services/nhlGames";
-import { calculatePoints, SCORING_RULES as RULES } from "@/app/server/services/ScoringService";
+import { calculatePoints, SCORING_RULES as RULES } from "@/app/server/modules/scoring/standard";
 import { Button } from "@/app/client/components/ui/Button";
 
 interface MatchDetailClientProps {

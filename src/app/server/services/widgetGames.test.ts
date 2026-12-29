@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { MatchWithPick } from "../db/repositories/matchRepository";
 import { fromWire, wireId } from "../modules/matches";
 import { toLeagueGame } from "@/app/server/modules/leagues/view";
+import { standardRules } from "@/app/server/modules/scoring";
 import { footballMatch } from "./matchView";
 import { soonOnly } from "./widgetPlay";
 
@@ -24,7 +25,7 @@ describe("a football match", () => {
         homeTeam: { name: "Arsenal FC", shortName: "Arsenal", crestUrl: "a.svg" }, awayTeam: { name: "Chelsea FC", shortName: null, crestUrl: null },
         homeScoreFt: null, awayScoreFt: null, homeScoreReg: null, awayScoreReg: null, homeScorePen: null, awayScorePen: null, predictions: [], ...data,
     }) as unknown as MatchWithPick;
-    const toFootballGame = (m: MatchWithPick, now: Date) => toLeagueGame(footballMatch(m, now)!);
+    const toFootballGame = (m: MatchWithPick, now: Date) => toLeagueGame(footballMatch(m, now)!, { tournaments: ["PL"], rules: standardRules });
 
     test("is open until it starts", () => {
         expect(toFootballGame(match({}), NOW)).toEqual({

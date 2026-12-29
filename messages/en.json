@@ -629,7 +629,7 @@
     "legal": {
         "terms": {
             "title": "Terms of use",
-            "updated": "Updated on December 28, 2026",
+            "updated": "Updated on December 29, 2026",
             "sections": [
                 {
                     "heading": "What this is",
@@ -651,7 +651,7 @@
                     "heading": "The game",
                     "body": [
                         "You can make and change a pick until the match starts.",
-                        "Points follow the score after regular time: 3 for the exact score, 2 for the goal difference, 1 for the outcome.",
+                        "Points follow the score after regular time: 3 for the exact score, 2 for the goal difference, 1 for the outcome. In a league, its creator can set other points.",
                         "Football fixtures and results come from football-data.org, NHL ones and the odds of NHL games from the NHL, odds of football from The Odds API. They can be late or wrong. If a result is corrected, points and the virtual bank are recalculated."
                     ]
                 },
@@ -780,6 +780,20 @@
         "allTournaments": "All tournaments",
         "saveTournaments": "Save the tournaments",
         "tournamentsSaved": "Tournaments saved.",
+        "rules": {
+            "heading": "Rules for points",
+            "ours": "Pick The Score rules",
+            "oursHint": "Exact score {exact}, goal difference {goalDiff}, outcome {outcome}.",
+            "own": "Own points",
+            "ownHint": "You decide what a prediction earns.",
+            "exact": "Exact score",
+            "goalDiff": "Goal difference",
+            "outcome": "Outcome",
+            "hint": "The table of the league and the running prizes are counted anew at once. Prizes already won and the site leaderboard do not change.",
+            "save": "Save rules",
+            "saved": "Rules saved",
+            "note": "This league has its own rules: exact score {exact}, goal difference {goalDiff}, outcome {outcome}."
+        },
         "public": "Public league",
         "publicHint": "All players see a public league on the page “Leagues”: its name, pictures, your username and the number of members. They can join without a link. Only members see the table.",
         "savePublic": "Save the access",
@@ -852,14 +866,15 @@
             "tooManyPictures": "Too many uploads. Try again in an hour.",
             "banned": "You are banned in this league, so you cannot join it.",
             "site": "Enter the addresses of websites, such as site.com. No port, no IP address.",
-            "tooManySites": "You can name 5 websites at most."
+            "tooManySites": "You can name 5 websites at most.",
+            "rules": "Enter whole numbers from 0 to 100, and at least 1 for the exact score. The exact score earns no less than the goal difference, and the difference no less than the outcome."
         },
         "invite": {
             "eyebrow": "Invitation",
             "blue": "You are invited",
             "red": "to a league.",
             "text": "Predict match scores and compete in a table just for your group. It is free.",
-            "scoring": "An exact score earns 3 points, the goal difference 2, the right outcome 1.",
+            "scoring": "An exact score earns {exact, plural, one {# point} other {# points}}, the goal difference {goalDiff}, the right outcome {outcome}.",
             "owner": "Created by @{name}",
             "join": "Join the league",
             "signup": "Sign up and join",
@@ -1186,7 +1201,7 @@
                 "2": "Decide who can join. With “Public league” ticked, all players see the league and join without a link. Otherwise they need the invite link.",
                 "3": "Send your friends the invite link from the page of the league. A league can have up to {max} members.",
                 "4": "Upload an avatar and a banner at the top of the page of the league.",
-                "5": "The rest is under “Manage the league”: the name, the tournaments, the prizes and the members. The prizes are promised and handed over by you, not by Pick The Score.",
+                "5": "The rest is under “Manage the league”: the name, the tournaments, the rules for points, the prizes and the members. The prizes are promised and handed over by you, not by Pick The Score.",
                 "6": "You can show the league on your own website. The code for it is in the tab “Website”."
             }
         },

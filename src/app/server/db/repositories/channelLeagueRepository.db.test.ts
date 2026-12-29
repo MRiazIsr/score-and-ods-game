@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { standardRules } from "@/app/server/modules/scoring";
 import type { ChannelSettings } from "./channelLeagueRepository";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -148,7 +149,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
             await db.nhlPrediction.create({ data: { userId, gameId, homeScore: 1, awayScore: 0, pointsAwarded: points, pointsRule: "exact" } });
         }
         const table = async (channel: boolean) => {
-            const scope = { tournaments: ["NHL" as const], channel };
+            const scope = { tournaments: ["NHL" as const], channel, rules: standardRules };
             const rows = await leagueTables.table(id, scope, await leagueTables.parts(scope, "all", NOW));
             expect(await tables.playerCount(id, scope)).toBe(rows.length);
             return rows.map((r) => [r.name, r.points]);
@@ -166,7 +167,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await table(false)).toEqual([["@owner", 5], ["Fan", 2]]);
         expect(await tables.setHidden(id, owner, fan, true)).toBe(true);
         expect(await table(false)).toEqual([["@owner", 5]]);
-        const { first } = await tables.playersForAdmin(id, { tournaments: ["NHL"], channel: false }, NOW, 10);
+        const { first } = await tables.playersForAdmin(id, { tournaments: ["NHL"], channel: false, rules: standardRules }, NOW, 10);
         expect(first.map((p) => [p.name, p.hidden])).toEqual([["Fan", true], ["@owner", false]]);
     });
 

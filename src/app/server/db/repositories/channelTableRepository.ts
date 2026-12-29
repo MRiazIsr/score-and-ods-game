@@ -1,5 +1,5 @@
 import { type ChannelPostKind, Prisma } from "@prisma/client";
-import { channelPlayers, leaguePlayers, leagueTables, type TableLeague } from "@/app/server/modules/leagues/table";
+import { channelPlayers, leaguePlayers, type LeagueScope, leagueTables, type TableLeague } from "@/app/server/modules/leagues/table";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { matchesOf } from "@/app/server/modules/matches";
 import { prisma } from "../client";
@@ -38,7 +38,7 @@ export const channelTableRepository = {
         return count === 1;
     },
 
-    async playerCount(leagueId: string, league: TableLeague): Promise<number> {
+    async playerCount(leagueId: string, league: LeagueScope): Promise<number> {
         const [{ count }] = await prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM ${leaguePlayers(leagueId, league)} p WHERE NOT p.hidden`;
         return count;
     },

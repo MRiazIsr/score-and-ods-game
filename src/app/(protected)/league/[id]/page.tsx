@@ -6,6 +6,7 @@ import { privateLeagueRepository } from "@/app/server/db/repositories/privateLea
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { standardRules } from "@/app/server/modules/scoring";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
 import { channelLeagueOnSite, tableOnSite } from "@/app/server/modules/leagues/view";
 import { telegramConfig } from "@/app/server/modules/telegram/config";
@@ -58,6 +59,8 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 ownerId: league.ownerId,
                 isPublic: league.isPublic,
                 wasInTelegram: league.wasInTelegram,
+                rules: league.rules.points,
+                ownRules: league.rules !== standardRules,
                 websites: league.widgetSites,
                 memberCount: league._count.members,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),

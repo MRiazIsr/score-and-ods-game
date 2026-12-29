@@ -1,7 +1,7 @@
 import type { MatchStatus, Prisma } from "@prisma/client";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import type { MatchView } from "@/app/server/services/matchView";
-import type { ScoreTuple } from "@/app/server/services/ScoringService";
+import type { ScoreTuple } from "@/app/server/modules/scoring/standard";
 
 /** Which matches of a tournament: a season, some days ("YYYY-MM-DD" in its calendar), or all. */
 export type MatchPart = { season: string } | { from: string; to: string } | { all: true };

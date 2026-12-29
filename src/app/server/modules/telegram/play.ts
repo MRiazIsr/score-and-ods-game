@@ -12,7 +12,7 @@ import { playerName } from "./texts";
 
 // What the mini app does. `account` is that of the Telegram player, null before the first save.
 
-type League = Pick<Channel, "id" | "name" | "chatTitle" | "chatUsername" | "tournaments">;
+type League = Pick<Channel, "id" | "name" | "chatTitle" | "chatUsername" | "tournaments" | "rules">;
 
 export async function openLeague(league: League, user: TelegramUser, account: User | null, now: Date = new Date()) {
     const joined = !!account && await channelTableRepository.isPlayer(league.id, account.id);
@@ -20,6 +20,7 @@ export async function openLeague(league: League, user: TelegramUser, account: Us
     return {
         channel: { title: league.chatTitle ?? league.name, username: league.chatUsername },
         joined,
+        rules: league.rules.points,
         prizes: await prizeRepository.hasPeriods(league.id, leagueDay(now, league.tournaments)) || await prizeRepository.hasAwards(league.id),
         games: await postedGames(league, account?.id ?? null, now),
     };

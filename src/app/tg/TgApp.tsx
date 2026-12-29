@@ -17,6 +17,7 @@ import { TgTable } from "./TgTable";
 import { useLeague } from "./useLeague";
 import { useLook } from "./useLook";
 import { type Telegram, useTelegram } from "./useTelegram";
+import type { RulePoints } from "@/app/server/modules/scoring";
 
 const TABS = ["games", "table", "prizes", "rules"] as const;
 
@@ -73,20 +74,20 @@ function LeagueView({ telegram }: { telegram: Telegram }) {
             </div>
             {tab === "table" && <div className="tg-table"><TgTable access={telegram} /></div>}
             {tab === "prizes" && <TgPrizes access={telegram} />}
-            {tab === "rules" && <Rules />}
+            {tab === "rules" && <Rules points={league.rules} />}
         </div>
     );
 }
 
-export function Rules() {
+export function Rules({ points }: { points: RulePoints }) {
     const t = useTranslations("app.rules");
     return (
         <div className="card grid gap-5 p-4" style={{ fontSize: 15, lineHeight: 1.5 }}>
             <section>
                 <h2 className="font-display mb-2 text-lg font-bold">{t("points")}</h2>
                 <ul className="grid gap-1">
-                    {(["exact", "difference", "outcome"] as const).map((rule, i) => (
-                        <li key={rule}><b className="font-display text-brand">+{3 - i}</b> {t(rule)}</li>
+                    {([["exact", points.exact], ["difference", points.goalDiff], ["outcome", points.outcome]] as const).map(([rule, earned]) => (
+                        <li key={rule}><b className="font-display text-brand">+{earned}</b> {t(rule)}</li>
                     ))}
                 </ul>
             </section>

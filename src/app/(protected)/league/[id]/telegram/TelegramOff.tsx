@@ -24,7 +24,7 @@ export async function TelegramOff({ id, me }: { id: string; me: string }) {
     if (!league || league.ownerId !== me) notFound();
 
     const now = new Date();
-    const scope = { tournaments: tournamentCodes(league.tournaments.map((x) => x.code)), channel: false };
+    const scope = { tournaments: tournamentCodes(league.tournaments.map((x) => x.code)), channel: false, rules: league.rules };
     const [t, tGuide, locale, settings, { entries }, players, playing] = await Promise.all([
         getTranslations("channels"),
         getTranslations("guide.telegram"),

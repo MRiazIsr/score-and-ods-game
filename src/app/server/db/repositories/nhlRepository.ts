@@ -3,7 +3,7 @@ import type { FeedKind } from "@/app/server/modules/feed/types";
 import type { NhlGameRow, NhlTeamRow, NhlWeek } from "@/app/server/modules/nhl/types";
 import { mondayOf } from "@/app/server/services/nhlWeek";
 import type { ScoreboardRow } from "@/app/server/services/scoreboardEntries";
-import { RULES_VERSION, scoredColumns } from "@/app/server/services/ScoringService";
+import { RULES_VERSION, scoredColumns } from "@/app/server/modules/scoring/standard";
 import { prisma } from "../client";
 import { siteAccountWhere } from "./userRepository";
 

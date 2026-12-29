@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { RULES_VERSION, scoredColumns, scorePrediction } from "./ScoringService";
+import { RULES_VERSION, scoredColumns, scorePrediction } from "./standard";
 
 const cases: Array<[predicted: string, actual: string, points: number, rule: string]> = [
     ["2:1", "2:1", 3, "exact"],

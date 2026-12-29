@@ -8,6 +8,7 @@ import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardEntry } from "@/app/server/modules/competitions/types";
 import { wireId } from "@/app/server/modules/matches";
 import { russianName } from "@/app/server/modules/matches/teamNames";
+import type { ScoringRules } from "@/app/server/modules/scoring";
 import { placeRange } from "@/app/server/services/leaguePrizes";
 import type { MatchView, TeamView } from "@/app/server/services/matchView";
 import { leagueMarks, runningPrizes, type Marks } from "@/app/server/services/prizes";
@@ -24,8 +25,8 @@ const TABLE_LIMIT = 100;
 /** The mini app shows fewer: the first places, the one that gets the prize from the bottom, and the player's own. */
 const SHORT_TABLE = 20;
 
-/** A match as the mini app and the widget get it. `tournaments`: of its league. */
-export function toLeagueGame(match: MatchView, lang: Locale = "ru", tournaments: TournamentCode[] = []) {
+/** A match as the mini app and the widget get it, with the points its league gives. */
+export function toLeagueGame(match: MatchView, { tournaments, rules }: { tournaments: TournamentCode[]; rules: ScoringRules }, lang: Locale = "ru") {
     const { startsAt, status, open, home, away, score, after, pick, points, sport } = match;
     const named = (team: TeamView) => ({ name: lang === "ru" ? russianName(sport, team) : team.name, logo: team.crest });
     return {
@@ -33,7 +34,8 @@ export function toLeagueGame(match: MatchView, lang: Locale = "ru", tournaments:
         regulation: status === "FINISHED" ? score : null,
         /** Of hockey only: the texts know overtime and the shootout. */
         final: after.find((a): a is typeof a & { by: "OT" | "SO" } => a.by === "OT" || a.by === "SO") ?? null,
-        pick, points,
+        pick,
+        points: points === null ? null : rules.score(pick!, score!),
         ...(tournaments.length > 1 && { tournament: TOURNAMENTS[match.tournament].name as string }),
     };
 }
@@ -44,9 +46,9 @@ export const overLast = <T extends { status: MatchStatus }>(games: T[]): T[] =>
     [...games.filter((g) => !OVER.includes(g.status)), ...games.filter((g) => OVER.includes(g.status)).reverse()];
 
 /** Of a channel league: all games that are not over, and those of the last week. */
-export async function postedGames(league: Pick<Channel, "id" | "tournaments">, userId: string | null, now: Date, lang?: Locale): Promise<LeagueGame[]> {
+export async function postedGames(league: Pick<Channel, "id" | "tournaments" | "rules">, userId: string | null, now: Date, lang?: Locale): Promise<LeagueGame[]> {
     const found = await channelPostRepository.posted(league, new Date(now.getTime() - PAST_MS), userId, now);
-    return overLast(found.map((match) => toLeagueGame(match, lang, league.tournaments)));
+    return overLast(found.map((match) => toLeagueGame(match, league, lang)));
 }
 
 /** One table for the mini app, the widget and the site, up to 30 seconds old. `only`: one tournament instead of the sum. */

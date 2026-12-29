@@ -12,6 +12,7 @@ import { readSites } from "@/app/lib/widgetSites";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { removePicture } from "@/app/server/services/pictureStorage";
 import { forgetTables } from "@/app/server/services/tableCache";
+import { OwnRules, type RulePoints } from "@/app/server/modules/scoring";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
 export interface CreateLeagueState {
@@ -158,6 +159,13 @@ export async function setLeagueTournaments(id: string, codes: string[]): Promise
     const tournaments = tournamentCodes(Array.isArray(codes) ? codes : []);
     if (tournaments.length === 0) return { message: (await getTranslations("privateLeague.errors"))("tournaments") };
     return changeLeague("setLeagueTournaments", [id], (me) => privateLeagueRepository.setTournaments(id, me, tournaments), () => { forgetTables(id); refresh(); });
+}
+
+/** Null: our rules again. */
+export async function setLeagueRules(id: string, points: RulePoints | null): Promise<LeagueActionState> {
+    const own = points && OwnRules.safeParse({ ...points, module: "own" });
+    if (own && !own.success) return { message: (await getTranslations("privateLeague.errors"))("rules") };
+    return changeLeague("setLeagueRules", [id], (me) => privateLeagueRepository.setRules(id, me, own && own.data), () => { forgetTables(id); refresh(); });
 }
 
 export async function setLeaguePublic(id: string, isPublic: boolean): Promise<LeagueActionState> {

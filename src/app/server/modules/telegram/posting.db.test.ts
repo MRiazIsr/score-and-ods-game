@@ -724,6 +724,20 @@ Arsenal – Chelsea <b>2:1</b>
 Играют: 1`);
         });
 
+        test("the results post counts by the rules of its league", async () => {
+            const league = await addLeague({}, ["PL"]);
+            await db.privateLeague.update({ where: { id: league.id }, data: { scoring: { module: "own", exact: 10, goalDiff: 5, outcome: 0 } } });
+            await addMatch(537, msk("24 18:00"));
+            await runDuePosts(bot, msk("24 12:03"));
+            const ann = (await db.user.create({ data: { username: "ann" } })).id;
+            await tables.join(league.id, ann, "@ann");
+            await db.userPrediction.create({ data: { userId: ann, matchId: 537, homeScore: 2, awayScore: 1, pointsAwarded: 3, pointsRule: "exact" } });
+            await db.match.update({ where: { id: 537 }, data: { status: "FINISHED", homeScoreFt: 2, awayScoreFt: 1, homeScoreReg: 2, awayScoreReg: 1 } });
+            expect(await runDuePosts(bot, msk("25 09:05"))).toEqual({ ...none, sent: 1 });
+            expect(messages[1].html).toContain("Лучшие: @ann +10");
+            expect(messages[1].html).toContain("1. @ann 10");
+        });
+
         test("one post for all tournaments of the league, each match goes out once", async () => {
             await addLeague({}, ["PL", "CL", "NHL"]);
             await addMatch(537, msk("24 18:00"));

@@ -68,6 +68,10 @@ The NHL step comes last and has its own `nhl_*` tables: the weeks around today e
 
 In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed inside the running `app` container, triggered by `deploy/fetcher.timer`: 5 minutes after boot and hourly thereafter, with `Persistent=true` so missed runs catch up.
 
+## Points
+
+A prediction earns 3 for the exact score, 2 for the goal difference and 1 for the outcome. That is `standardRules` in `src/app/server/modules/scoring`, the default adapter of every league. The owner of a league can set own points (`ownRules`, stored in `private_leagues.scoring`); then the table, the prizes, the posts, the mini app and the widget of that league count by them. The leaderboards of the site always use ours. New rules are one more adapter there.
+
 ## Leagues in a Telegram channel
 
 Telegram is a module of a league: its owner switches it on in the tab "Telegram", connects a channel through the bot, and chooses the games and the times of the posts. The bot posts the matches of the league's tournaments, results and the table; subscribers predict in a mini app. While it is on, only the posted matches count in the league. Switched off, every match counts again; players, posts and settings stay (`channel_leagues.is_on`).

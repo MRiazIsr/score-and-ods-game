@@ -38,8 +38,8 @@ not simply a league. It should be: Telegram is a module that is connected to a l
 - Only `modules/matches` knows the tables of a sport. The calendar of a tournament (whose midnight ends its day) is a field in `TOURNAMENTS`.
 - A new sport is a record in `TOURNAMENTS` and one adapter.
 - The rules belong to the **league**, not to Telegram: the league has one table, so the points in the channel, on the site and in the widget are the same.
-- A rule sees the prediction and the score only. Odds or playoffs can be added later. It is written once, in TypeScript: the table scores the
-  distinct pairs of prediction and score, and SQL sums them. The default rules use the stored `points_awarded`.
+- A rule sees the prediction and the score only. Odds or playoffs can be added later. It is an adapter that gives the points of one prediction and
+  the same in SQL, and a test holds the two together. Ours is the default and uses the stored `points_awarded`; the points of the owner use the stored `points_rule`.
 - The tables of the whole site always use the default rules.
 
 ## Behavior
@@ -53,7 +53,7 @@ not simply a league. It should be: Telegram is a module that is connected to a l
 ## Database
 
 - `channel_league_games` gets the code of the tournament. The foreign key to `nhl_games` goes: the adapter checks that a match exists.
-- `private_leagues` gets the module of the rules, `standard` by default.
+- `private_leagues.scoring` has the module of the rules and its settings. NULL, the default, means our rules.
 - The version of step 2 keeps a unique index on `(league_id, game_id)` and the default `NHL` for the version before it. Step 3 drops both.
 - Matches and predictions are not moved. Every migration must work with the version before it (`deploy/README.md`).
 
