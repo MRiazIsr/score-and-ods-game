@@ -51,7 +51,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             data: { id, season: of, gameType: 2, week, gameDate, startsAt: NOW, status: "FINISHED", homeTeamId: 1, awayTeamId: 2, syncedAt: NOW },
         });
     const post = (gameId: number, day: string | null = DAY, leagueId = league) =>
-        db.channelLeagueGame.create({ data: { leagueId, gameId, day: day ? new Date(day) : null } });
+        db.channelLeagueGame.create({ data: { leagueId, tournament: "NHL", gameId, day: day ? new Date(day) : null } });
     const predict = (userId: string, gameId: number, pointsAwarded: number | null, pointsRule: string | null = null) =>
         db.nhlPrediction.create({ data: { userId, gameId, homeScore: 1, awayScore: 0, pointsAwarded, pointsRule } });
     const table = async (part: MatchPart = season, leagueId = league, postedOn?: string) =>
@@ -173,7 +173,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
         await addPlayer("Ann");
         await addPlayer("Bob");
         expect(await table()).toEqual([[1, "Ann", 0, 0], [2, "Bob", 0, 0]]);
-        expect(await tables.playerCount(league, ["NHL"])).toBe(2);
+        expect(await tables.playerCount(league, { tournaments: ["NHL"], channel: true })).toBe(2);
     });
 
     test("day, week and season", async () => {
@@ -266,7 +266,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
             await predict(bob, 2, 3, "exact");
             await predict(lazy, 2, 3, "exact");
             for (const [part, day] of [[season], [{ all: true }], [{ all: true }, DAY]] as [MatchPart, string?][]) expect(await table(part, league, day)).toEqual([[1, "bob", 3, 1], [2, "@ann", 1, 0]]);
-            expect(await tables.playerCount(league, ["NHL"])).toBe(2);
+            expect(await tables.playerCount(league, { tournaments: ["NHL"], channel: true })).toBe(2);
             expect((await tables.posts(league, ["NHL"], 5)).length).toBe(0);
             const { first } = await tables.playersForAdmin(league, LEAGUE, NOW, 5);
             expect(first.map((p) => [p.name, p.site])).toEqual([["bob", true], ["@ann", false]]);

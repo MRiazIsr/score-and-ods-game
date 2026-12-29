@@ -7,15 +7,12 @@ import { createLeague } from "@/app/actions/leagues";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { PublicPicker } from "@/app/client/components/leagues/PublicPicker";
 import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
-import { ButtonLink } from "@/app/client/components/ui/Button";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 
-/** `channels`: the leagues of Telegram channels are switched on. */
-export default function NewLeagueForm({ channels }: { channels: boolean }) {
+export default function NewLeagueForm() {
     const t = useTranslations("privateLeague");
-    const tChannels = useTranslations("channels");
     const tGuide = useTranslations("guide");
     const [state, formAction, pending] = useActionState(createLeague, {});
 
@@ -28,7 +25,6 @@ export default function NewLeagueForm({ channels }: { channels: boolean }) {
             <Link href="/how-it-works#league" className="inline-flex items-center underline" style={{ minHeight: 44, marginBottom: 12, fontSize: 14, fontWeight: 600 }}>
                 {tGuide("league.link")}
             </Link>
-            {channels && <div className="mb-6"><ButtonLink href="/channels" variant="outline" size="sm">{tChannels("title")}</ButtonLink></div>}
 
             <ErrorNotification error={state.message} trigger={state} />
             <form action={formAction} noValidate>

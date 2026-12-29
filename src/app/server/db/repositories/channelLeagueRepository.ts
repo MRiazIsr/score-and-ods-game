@@ -6,9 +6,9 @@ import type { ChatName } from "@/app/server/modules/telegram/botApi";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { findByWire } from "@/app/server/modules/matches";
 import { prisma } from "../client";
-import { insertLeague, lockPlayer, newCode } from "./privateLeagueRepository";
+import { lockPlayer, newCode } from "./privateLeagueRepository";
 
-export interface ChannelSettings extends PostTimes { name: string; mode: ChannelGameMode }
+export interface ChannelSettings extends PostTimes { mode: ChannelGameMode }
 
 /** With the tournaments of its league. */
 export type Channel = ChannelLeague & { tournaments: TournamentCode[] };
@@ -23,40 +23,59 @@ const CONNECT_CODE_MS = 3_600_000;
 const hash = (code: string) => createHash("sha256").update(code).digest("hex");
 
 /** Field by field: the argument comes from a form and must not set other columns. */
-const settingsData = ({ name, mode, timeZone, gamesTime, resultsTime }: ChannelSettings) =>
-    ({ name, mode, timeZone, gamesTime, resultsTime });
+const settingsData = ({ mode, timeZone, gamesTime, resultsTime }: ChannelSettings) => ({ mode, timeZone, gamesTime, resultsTime });
 
+/** Every read is of leagues where Telegram is on, except `lastSettings`. */
 export const channelLeagueRepository = {
-    /** The private league and its channel side, or the reason why there is neither. */
-    async create(ownerId: string, s: ChannelSettings, tournaments: TournamentCode[]): Promise<{ id: string } | "tooMany" | "tooManyLeagues"> {
+    /** For a league of this owner. One that was on before gets back its link to the mini app, its players and its posts. */
+    async switchOn(id: string, ownerId: string, s: ChannelSettings): Promise<boolean | "tooMany"> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
-            if ((await tx.channelLeague.count({ where: { ownerId } })) >= MAX_CHANNEL_LEAGUES) return "tooMany";
-            const league = await insertLeague(tx, ownerId, s.name, tournaments, false);
-            if (!league) return "tooManyLeagues";
-            return tx.channelLeague.create({ data: { id: league.id, ownerId, code: newCode(), ...settingsData(s) }, select: { id: true } });
+            // Locked: a new name must not come between, it is written in both.
+            const [league] = await tx.$queryRaw<{ name: string }[]>`
+                SELECT "name" FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
+            if (!league) return false;
+            if ((await tx.channelLeague.count({ where: { ownerId, isOn: true, id: { not: id } } })) >= MAX_CHANNEL_LEAGUES) return "tooMany";
+            const again = await tx.channelLeague.updateMany({ where: { id, isOn: false }, data: { isOn: true, ...settingsData(s) } });
+            // One that is on already is skipped: a stale page must not change its times.
+            if (!again.count) await tx.channelLeague.createMany({ data: { id, ownerId, name: league.name, code: newCode(), ...settingsData(s) }, skipDuplicates: true });
+            return true;
         });
     },
 
-    async listForOwner(ownerId: string): Promise<ChannelLeague[]> {
-        return prisma.channelLeague.findMany({ where: { ownerId }, orderBy: { createdAt: "asc" } });
+    /** Stops the posts and lets go of the channel, which another league can take then. */
+    async switchOff(id: string, ownerId: string): Promise<boolean> {
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, ownerId);
+            // The codes first: bindChannel deletes its code too, so one of the two waits for the other.
+            await tx.channelConnectCode.deleteMany({ where: { leagueId: id, league: { ownerId } } });
+            return (await tx.channelLeague.updateMany({ where: { id, ownerId, isOn: true }, data: { isOn: false, chatId: null } })).count === 1;
+        });
+    },
+
+    /** Those it had when it was switched off. */
+    async lastSettings(id: string, ownerId: string): Promise<ChannelSettings | null> {
+        return prisma.channelLeague.findFirst({
+            where: { id, ownerId, isOn: false },
+            select: { mode: true, timeZone: true, gamesTime: true, resultsTime: true },
+        });
     },
 
     async findForOwner(id: string, ownerId: string): Promise<Channel | null> {
-        const found = await prisma.channelLeague.findFirst({ where: { id, ownerId }, include });
+        const found = await prisma.channelLeague.findFirst({ where: { id, ownerId, isOn: true }, include });
         return found && toChannel(found);
     },
 
     /** For the mini app. Like `connected`: the league of a banned or deleted owner is gone. */
     async findByCode(code: string): Promise<Channel | null> {
-        const found = await prisma.channelLeague.findFirst({ where: { code, owner: { isBanned: false, isDeleted: false } }, include });
+        const found = await prisma.channelLeague.findFirst({ where: { code, isOn: true, owner: { isBanned: false, isDeleted: false } }, include });
         return found && toChannel(found);
     },
 
     /** Those to post for, or only the one with this id. A banned or deleted owner must not keep publishing through the bot. */
     async connected(id?: string): Promise<Channel[]> {
         const found = await prisma.channelLeague.findMany({
-            where: { id, chatId: { not: null }, owner: { isBanned: false, isDeleted: false } },
+            where: { id, isOn: true, chatId: { not: null }, owner: { isBanned: false, isDeleted: false } },
             include,
             orderBy: { createdAt: "asc" },
         });
@@ -69,17 +88,14 @@ export const channelLeagueRepository = {
         const zone = old.timeZone !== s.timeZone;
         const games = zone || old.gamesTime !== s.gamesTime || old.mode !== s.mode;
         const results = zone || old.resultsTime !== s.resultsTime;
-        const [, { count }] = await prisma.$transaction([
-            prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { name: s.name } }),
-            prisma.channelLeague.updateMany({
-                where: { id, ownerId },
-                data: {
-                    ...settingsData(s),
-                    ...(games && old.activeFrom && { activeFrom: now }),
-                    ...(results && old.resultsFrom && { resultsFrom: now }),
-                },
-            }),
-        ]);
+        const { count } = await prisma.channelLeague.updateMany({
+            where: { id, ownerId, isOn: true },
+            data: {
+                ...settingsData(s),
+                ...(games && old.activeFrom && { activeFrom: now }),
+                ...(results && old.resultsFrom && { resultsFrom: now }),
+            },
+        });
         return count === 1;
     },
 
@@ -91,7 +107,7 @@ export const channelLeagueRepository = {
         const isTicked = new Set(ticked.map((t) => `${t.tournament} ${t.gameId}`));
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
-            if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return false; // deleted meanwhile
+            if (!(await tx.channelLeague.count({ where: { id, ownerId, isOn: true } }))) return false; // deleted or switched off meanwhile
             const old = await tx.channelLeagueGame.findMany({ where: { leagueId: id, day: null }, select: { leagueId: true, tournament: true, gameId: true } });
             await tx.channelLeagueGame.deleteMany({ where: { day: null, OR: old.filter((t) => !isTicked.has(`${t.tournament} ${t.gameId}`)) } });
             // The rows left are the posted matches and the ticks that stay, and they are skipped.
@@ -104,7 +120,7 @@ export const channelLeagueRepository = {
     async newConnectCode(id: string, ownerId: string, now: Date): Promise<string | null> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
-            if (!(await tx.channelLeague.count({ where: { id, ownerId } }))) return null;
+            if (!(await tx.channelLeague.count({ where: { id, ownerId, isOn: true } }))) return null;
             const code = newCode();
             await tx.channelConnectCode.deleteMany({ where: { leagueId: id } });
             await tx.channelConnectCode.create({

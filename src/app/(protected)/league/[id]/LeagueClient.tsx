@@ -21,7 +21,7 @@ import { MatchDays } from "@/app/client/components/stadium/MatchDays";
 import { PrizeBoard } from "@/app/client/components/leagues/PrizeBoard";
 import { PrizeSettings } from "./PrizeSettings";
 import { PrizeWinners } from "./PrizeWinners";
-import type { Connection } from "../../channels/connection";
+import type { Connection } from "./telegram/connection";
 import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import { sportOf, TOURNAMENTS, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 
@@ -34,7 +34,7 @@ interface ChannelSide {
 }
 
 interface LeagueClientProps {
-    league: { id: string; name: string; tournaments: TournamentCode[]; ownerId: string; isPublic: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
+    league: { id: string; name: string; tournaments: TournamentCode[]; ownerId: string; isPublic: boolean; /** Telegram is on or was. */ wasInTelegram: boolean; memberCount: number; /** That show the table to everybody, in the widget. */ websites: string[]; members: { id: string; name: string }[] };
     inviteUrl: string;
     entries: ScoreBoardEntry[];
     /** Some table of the league has rows, if not this one: there is something to choose. */
@@ -129,7 +129,7 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
                 />
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
                     {below && <strong className="block text-ink">{t("channel.below", below)}</strong>}
-                    {t(channel ? "channel.scoringNote" : hasWidgetPlayers ? "widget.scoringNote" : "scoringNote")}
+                    {t(channel ? "channel.scoringNote" : league.wasInTelegram ? "channel.scoringNoteOff" : hasWidgetPlayers ? "widget.scoringNote" : "scoringNote")}
                     {view.shown === "all" && ` ${t("sumNote")}`}
                     {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
                     {league.websites.length > 0 && ` ${t("widget.shownOn", { count: league.websites.length, sites: league.websites.join(", ") })}`}

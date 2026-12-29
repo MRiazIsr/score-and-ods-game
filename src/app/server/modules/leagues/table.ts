@@ -23,7 +23,7 @@ export interface TableRow {
     hidden: boolean;
 }
 
-/** `channel`: only the matches posted there count. */
+/** `channel`: Telegram is on, only the matches posted in the channel count. */
 export interface TableLeague { tournaments: TournamentCode[]; channel: boolean }
 
 /** What one tournament gives to a table. */
@@ -36,21 +36,27 @@ const widgetPlayers = (leagueId: string) => Prisma.sql`
     WHERE u.widget_league_id = ${leagueId}::uuid AND NOT u.is_banned AND NOT u.is_deleted
         AND NOT EXISTS (SELECT 1 FROM league_bans b WHERE b.league_id = u.widget_league_id AND b.user_id = u.id)`;
 
+/** Those from Telegram. They stay when it is switched off. */
+const telegramPlayers = (leagueId: string) => Prisma.sql`
+    SELECT p.user_id, p.name, p.hidden, p.joined_at, false AS site
+    FROM channel_league_players p
+    JOIN users u ON u.id = p.user_id AND NOT u.is_banned AND NOT u.is_deleted
+    WHERE p.league_id = ${leagueId}::uuid`;
+/** For the members "m": those who are not among them. */
+const onSiteOnly = Prisma.sql`NOT EXISTS (SELECT 1 FROM channel_league_players p WHERE p.league_id = m.league_id AND p.user_id = m.user_id)`;
+
 /**
  * Everybody who plays in a channel league: those from Telegram, the members of the site who predicted a posted match, and those of the widget. An account that is both is there once.
  * A name of the site loses its leading "@": in Telegram it would point to a stranger.
  */
 export const channelPlayers = (leagueId: string, tournaments: TournamentCode[]) => Prisma.sql`(
-    SELECT p.user_id, p.name, p.hidden, p.joined_at, false AS site
-    FROM channel_league_players p
-    JOIN users u ON u.id = p.user_id AND NOT u.is_banned AND NOT u.is_deleted
-    WHERE p.league_id = ${leagueId}::uuid
+    ${telegramPlayers(leagueId)}
     UNION ALL
     SELECT m.user_id, COALESCE(NULLIF(ltrim(u.tag, '@ '), ''), u.username), false, m.joined_at, true
     FROM private_league_members m
     JOIN users u ON u.id = m.user_id AND NOT u.is_banned AND NOT u.is_deleted
     WHERE m.league_id = ${leagueId}::uuid
-        AND NOT EXISTS (SELECT 1 FROM channel_league_players p WHERE p.league_id = m.league_id AND p.user_id = m.user_id)
+        AND ${onSiteOnly}
         AND EXISTS (${Prisma.join(tournaments.map((code) => {
             const { matches, predictions, on } = matchesOf(code).sql(code, { all: true });
             return Prisma.sql`
@@ -67,7 +73,8 @@ export const leaguePlayers = (leagueId: string, { channel, tournaments }: TableL
         SELECT m.user_id, COALESCE(NULLIF(u.tag, ''), '@' || u.username) AS name, false AS hidden, m.joined_at, true AS site
         FROM private_league_members m
         JOIN users u ON u.id = m.user_id AND NOT u.is_banned AND NOT u.is_deleted
-        WHERE m.league_id = ${leagueId}::uuid
+        WHERE m.league_id = ${leagueId}::uuid AND ${onSiteOnly}
+        UNION ALL ${telegramPlayers(leagueId)}
         UNION ALL ${widgetPlayers(leagueId)})`;
 
 /** The matches that count, one source for each part. `postedOn`: only those in the channel's post of this day. */

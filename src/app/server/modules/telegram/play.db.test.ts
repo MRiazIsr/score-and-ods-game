@@ -44,7 +44,7 @@ describe.skipIf(!url)("channelPlay", async () => {
         await db.nhlGame.create({
             data: { id, season: SEASON, gameType: 2, week, gameDate: startsAt, startsAt, status, homeTeamId: 1, awayTeamId: 2, syncedAt: NOW },
         });
-        if (posted) await db.channelLeagueGame.create({ data: { leagueId: league.id, gameId: id, day: NOW } });
+        if (posted) await db.channelLeagueGame.create({ data: { leagueId: league.id, tournament: "NHL", gameId: id, day: NOW } });
     };
     const account = () => userRepository.findByTelegramId(String(tg.id));
     const open = async (user = tg) => openLeague(league, user, await account(), NOW);
@@ -92,7 +92,7 @@ describe.skipIf(!url)("channelPlay", async () => {
 
     test("a game that is not posted in this league is 'unknown'", async () => {
         await addGame(1, HOUR, { posted: false });
-        await db.channelLeagueGame.create({ data: { leagueId: league.id, gameId: 1, selectedAt: NOW } });
+        await db.channelLeagueGame.create({ data: { leagueId: league.id, tournament: "NHL", gameId: 1, selectedAt: NOW } });
         await addGame(2, -HOUR);
         expect(await save(1, 2, 999)).toEqual([
             { gameId: 1, result: "unknown" }, { gameId: 2, result: "closed" }, { gameId: 999, result: "unknown" },
@@ -154,7 +154,7 @@ describe.skipIf(!url)("channelPlay", async () => {
         await addGame(1, HOUR, { posted: false });
         const ownerId = (await db.user.findUniqueOrThrow({ where: { username: "owner" } })).id;
         const other = await addChannelLeague(db, { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
-        await db.channelLeagueGame.create({ data: { leagueId: other.id, gameId: 1, day: NOW } });
+        await db.channelLeagueGame.create({ data: { leagueId: other.id, tournament: "NHL", gameId: 1, day: NOW } });
         expect((await open()).games).toEqual([]);
         expect(await save(1)).toEqual([{ gameId: 1, result: "unknown" }]);
         expect(await counts()).toEqual([0, 0, 0]);
@@ -166,7 +166,7 @@ describe.skipIf(!url)("channelPlay", async () => {
         await save(1, 2);
         const ownerId = (await db.user.findUniqueOrThrow({ where: { username: "owner" } })).id;
         const second = await addChannelLeague(db, { ownerId, code: "klmnopqrst", name: "Other", mode: "ALL", timeZone: "UTC", gamesTime: "12:00", resultsTime: "09:00" });
-        await db.channelLeagueGame.createMany({ data: [1, 2].map((gameId) => ({ leagueId: second.id, gameId, day: NOW })) });
+        await db.channelLeagueGame.createMany({ data: [1, 2].map((gameId) => ({ leagueId: second.id, tournament: "NHL", gameId, day: NOW })) });
 
         const { joined, games } = await openLeague(second, tg, await account(), NOW);
         expect(joined).toBe(false);

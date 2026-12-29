@@ -2,22 +2,19 @@
 
 import { ChannelGameMode } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { LeagueActionState } from "@/app/actions/leagues";
 import { playerId } from "@/app/lib/auth/playerId";
 import { logError } from "@/app/lib/errors";
-import { cleanLeagueName } from "@/app/lib/leagueName";
 import { readPromoLink } from "@/app/lib/promoLink";
 import { consumeRateLimit } from "@/app/lib/rateLimit";
-import { channelLeagueRepository as leagues, type ChannelSettings } from "@/app/server/db/repositories/channelLeagueRepository";
+import { channelLeagueRepository as leagues, type ChannelSettings, MAX_CHANNEL_LEAGUES } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { postNow } from "@/app/server/modules/telegram/posting";
 import { isTimeZone } from "@/app/server/modules/telegram/schedule";
 import { forgetTables } from "@/app/server/services/tableCache";
-import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { createBotApi } from "@/app/server/modules/telegram/botApi";
 import { telegramConfig } from "@/app/server/modules/telegram/config";
 
@@ -34,7 +31,6 @@ const PER_MINUTE = 10;
 const Id = z.guid();
 const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const Settings = z.object({
-    name: z.string().transform((raw, ctx) => cleanLeagueName(raw) ?? (ctx.addIssue("name"), z.NEVER)),
     mode: z.enum(ChannelGameMode),
     // An offset such as "+03:00" is a zone for Intl, but it does not know summer time.
     timeZone: z.string().max(64).refine((zone) => !/^[+-]/.test(zone) && isTimeZone(zone)),
@@ -45,12 +41,10 @@ const Settings = z.object({
 const GameIds = z.array(z.int().min(-2_147_483_647).max(2_147_483_647)).max(400);
 
 const errorTexts = () => getTranslations("channels.errors");
-/** The league is also in the lists of the site, which the browser keeps. */
-const refreshLeagues = () => revalidatePath("/league/[id]", "page");
 /** The choice of games is on the page of the league, the rest is in its tab. */
 const refresh = () => {
     revalidatePath("/league/[id]/telegram", "page");
-    refreshLeagues();
+    revalidatePath("/league/[id]", "page");
 };
 const tooOften = (action: string, me: string) => !consumeRateLimit(`channels.${action}:${me}`, PER_MINUTE, 60_000).allowed;
 
@@ -76,19 +70,26 @@ async function parseSettings(form: FormData): Promise<{ data: ChannelSettings } 
     return { errors: Object.fromEntries([...fields].map((field) => [field, t(field)])) };
 }
 
-export async function createChannelLeague(_: ChannelSettingsState, form: FormData): Promise<ChannelSettingsState> {
+export async function switchTelegramOn(id: string, _: ChannelSettingsState, form: FormData): Promise<ChannelSettingsState> {
     const settings = await parseSettings(form);
     if ("errors" in settings) return settings;
     const t = await errorTexts();
-    const tournaments = tournamentCodes(form.getAll("tournaments"));
-    if (!tournaments.length) return { message: t("tournaments") };
-    const result = await asPlayer("createChannelLeague", [], async (me) => {
-        const made = await leagues.create(me, settings.data, tournaments);
-        return typeof made === "string" ? { message: t(made) } : made;
+    const result = await asPlayer("switchTelegramOn", [id], async (me) => {
+        const on = await leagues.switchOn(id, me, settings.data);
+        return on === "tooMany" ? { message: t("tooMany", { max: MAX_CHANNEL_LEAGUES }) } : on;
     });
-    if ("message" in result) return result;
-    refreshLeagues();
-    redirect(`/league/${result.id}/telegram`);
+    if (result !== true) return result;
+    forgetTables(id);
+    refresh();
+    return {};
+}
+
+export async function switchTelegramOff(id: string): Promise<LeagueActionState> {
+    const result = await asPlayer("switchTelegramOff", [id], (me) => leagues.switchOff(id, me));
+    if (result !== true) return result;
+    forgetTables(id);
+    refresh();
+    return null;
 }
 
 export async function saveChannelSettings(id: string, _: ChannelSettingsState, form: FormData): Promise<ChannelSettingsState> {

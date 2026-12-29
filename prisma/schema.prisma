@@ -410,7 +410,7 @@ model PrivateLeague {
   prizePeriods PrizePeriod[]
   prizeAwards PrizeAward[]
   bans        LeagueBan[]
-  /// Played in a Telegram channel: only the games posted there count.
+  /// Telegram, once it was switched on. While it is on, only the games posted in the channel count.
   channel     ChannelLeague?
 
   @@index([ownerId])
@@ -603,6 +603,8 @@ model ChannelLeague {
   /// Copies of the private league. The owner never changes, the name is always written in both.
   ownerId      String          @map("owner_id") @db.Uuid
   name         String          @db.VarChar(40)
+  /// Switched off, the league is as without this row: no posts, no mini app, every match counts. The rest stays for the next time.
+  isOn         Boolean         @default(true) @map("is_on")
   mode         ChannelGameMode
   timeZone     String          @map("time_zone") @db.VarChar(64)
   /// "HH:MM" on the wall clock of the zone.
@@ -649,7 +651,7 @@ model ChannelConnectCode {
 model ChannelLeagueGame {
   leagueId    String    @map("league_id") @db.Uuid
   /// PL, CL or NHL, see modules/leagues/tournaments.ts
-  tournament  String    @default("NHL") @db.VarChar(8)
+  tournament  String    @db.VarChar(8)
   /// The match in the tables of its sport, see modules/matches.
   gameId      Int       @map("game_id")
   /// When the admin ticked it. NULL: not ticked.
@@ -662,8 +664,6 @@ model ChannelLeagueGame {
   league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
 
   @@id([leagueId, tournament, gameId])
-  /// For the version before 2026-12-28 only. Goes one release later, with the default of `tournament`.
-  @@unique([leagueId, gameId])
   @@index([leagueId, day])
   @@map("channel_league_games")
 }

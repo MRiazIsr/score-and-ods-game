@@ -118,7 +118,7 @@ async function postResults(league: Channel, bot: BotApi, day: string, now: Date)
     const [best, table, players] = await Promise.all([
         tableOf("all", day),
         tableOf("season"),
-        tables.playerCount(league.id, league.tournaments),
+        tables.playerCount(league.id, scope),
     ]);
     const html = resultsPost({ games, timeZone: league.timeZone, best: best.slice(0, 3).filter((r) => r.points > 0), table: table.slice(0, 10), players });
     const button = postButton(league, POST_BUTTON.results, "table");

@@ -18,35 +18,21 @@ const visible = { user: { isDeleted: false, isBanned: false } };
 const player = { select: { id: true, username: true, tag: true } } as const;
 const withCounts = {
     tournaments: { select: { code: true } },
-    channel: { select: { chatId: true, chatTitle: true, chatUsername: true } },
+    channel: { select: { isOn: true, chatId: true, chatTitle: true, chatUsername: true } },
     owner: player,
     _count: { select: { members: { where: visible } } },
 } satisfies Prisma.PrivateLeagueInclude;
 
-export type LeagueInvite = Prisma.PrivateLeagueGetPayload<{ include: typeof withCounts }>;
+/** `channel`: only while Telegram is on. `wasInTelegram`: it is on or was, so there can be players from there. */
+const seen = <T extends { channel: { isOn: boolean } | null }>(league: T) =>
+    ({ ...league, channel: league.channel?.isOn ? league.channel : null, wasInTelegram: league.channel !== null });
+
+export type LeagueInvite = ReturnType<typeof seen<Prisma.PrivateLeagueGetPayload<{ include: typeof withCounts }>>>;
 export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "notFound" | "banned" | "full" | "tooMany" };
 
 /** One lock per player, so that parallel requests cannot pass the limit together. */
 export const lockPlayer = (tx: Prisma.TransactionClient, userId: string) =>
     tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
-
-/** The new league with its owner as the first member, or null when the player is in too many. The caller holds the lock on the player. */
-export async function insertLeague(tx: Prisma.TransactionClient, ownerId: string, name: string, codes: TournamentCode[], isPublic: boolean) {
-    if ((await tx.privateLeagueMember.count({ where: { userId: ownerId } })) >= MAX_LEAGUES_PER_PLAYER) return null;
-    return tx.privateLeague.create({
-        data: {
-            ownerId,
-            name,
-            isPublic,
-            // Not read any more, but the previous release cannot open a league without it.
-            competitionId: codes.map((c) => TOURNAMENTS[c].competitionId).find((x) => x !== null) ?? TOURNAMENTS.PL.competitionId,
-            inviteCode: newCode(),
-            members: { create: { userId: ownerId } },
-            tournaments: { create: codes.map((code) => ({ code })) },
-        },
-        select: { id: true },
-    });
-}
 
 /** Joining twice is fine. */
 async function joinWhere(league: Prisma.Sql, userId: string): Promise<JoinResult> {
@@ -60,7 +46,7 @@ async function joinWhere(league: Prisma.Sql, userId: string): Promise<JoinResult
         if (await tx.leagueBan.count({ where: { leagueId, userId } })) return { ok: false, reason: "banned" };
         if (await tx.privateLeagueMember.count({ where: { leagueId, userId } })) return { ok: true, leagueId };
         // A channel can have thousands of players, and its table is made for them.
-        if ((await tx.privateLeagueMember.count({ where: { leagueId } })) >= MAX_MEMBERS && !(await tx.channelLeague.count({ where: { id: leagueId } }))) {
+        if ((await tx.privateLeagueMember.count({ where: { leagueId } })) >= MAX_MEMBERS && !(await tx.channelLeague.count({ where: { id: leagueId, isOn: true } }))) {
             return { ok: false, reason: "full" };
         }
         if ((await tx.privateLeagueMember.count({ where: { userId } })) >= MAX_LEAGUES_PER_PLAYER) {
@@ -84,16 +70,30 @@ async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string
 }
 
 export const privateLeagueRepository = {
-    /** Null when the player is in too many. */
+    /** The owner is the first member. Null when the player is in too many. */
     async create(ownerId: string, name: string, codes: TournamentCode[], isPublic = false): Promise<{ id: string } | null> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
-            return insertLeague(tx, ownerId, name, codes, isPublic);
+            if ((await tx.privateLeagueMember.count({ where: { userId: ownerId } })) >= MAX_LEAGUES_PER_PLAYER) return null;
+            return tx.privateLeague.create({
+                data: {
+                    ownerId,
+                    name,
+                    isPublic,
+                    // Not read any more, but the previous release cannot open a league without it.
+                    competitionId: codes.map((c) => TOURNAMENTS[c].competitionId).find((x) => x !== null) ?? TOURNAMENTS.PL.competitionId,
+                    inviteCode: newCode(),
+                    members: { create: { userId: ownerId } },
+                    tournaments: { create: codes.map((code) => ({ code })) },
+                },
+                select: { id: true },
+            });
         });
     },
 
     async findByInviteCode(inviteCode: string): Promise<LeagueInvite | null> {
-        return prisma.privateLeague.findUnique({ where: { inviteCode }, include: withCounts });
+        const league = await prisma.privateLeague.findUnique({ where: { inviteCode }, include: withCounts });
+        return league && seen(league);
     },
 
     /** Only for members: to everybody else the league does not exist. Of a channel league it has the newest members only. */
@@ -106,25 +106,27 @@ export const privateLeagueRepository = {
             },
         });
         league?.members.reverse();
-        return league;
+        return league && seen(league);
     },
 
     async findAllForMember(userId: string): Promise<LeagueInvite[]> {
-        return prisma.privateLeague.findMany({
+        const leagues = await prisma.privateLeague.findMany({
             where: { members: { some: { userId } } },
             include: withCounts,
             orderBy: { createdAt: "asc" },
         });
+        return leagues.map(seen);
     },
 
     /** Public leagues the player is not in and may join. */
     async findPublic(userId: string): Promise<LeagueInvite[]> {
-        return prisma.privateLeague.findMany({
+        const leagues = await prisma.privateLeague.findMany({
             where: { isPublic: true, members: { none: { userId } }, bans: { none: { userId } }, owner: visible.user },
             include: withCounts,
             orderBy: [{ members: { _count: "desc" } }, { createdAt: "asc" }],
             take: 50, // shortcut: only the largest ones, add search or pages when there are more public leagues
         });
+        return leagues.map(seen);
     },
 
     async isMember(id: string, userId: string): Promise<boolean> {
@@ -273,7 +275,7 @@ export const privateLeagueRepository = {
             where: { id, widgetSites: { isEmpty: false }, owner: visible.user },
             select: { id: true, name: true, tournaments: { select: { code: true } }, channel: true },
         });
-        return league && { ...league, tournaments: tournamentCodes(league.tournaments.map((x) => x.code)) };
+        return league && { ...league, channel: league.channel?.isOn ? league.channel : null, tournaments: tournamentCodes(league.tournaments.map((x) => x.code)) };
     },
 
     /** Throws a member, a Telegram player or one of the widget out for good and counts the strikes. False when that player is not in a league of this owner. */

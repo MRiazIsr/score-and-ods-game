@@ -10,7 +10,7 @@ import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage
 import { channelLeagueOnSite, tableOnSite } from "@/app/server/modules/leagues/view";
 import { telegramConfig } from "@/app/server/modules/telegram/config";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
-import { connectionOf } from "../../channels/connection";
+import { connectionOf } from "./telegram/connection";
 import { findLeague } from "./findLeague";
 import { GameChoice } from "./GameChoice";
 import LeagueClient from "./LeagueClient";
@@ -57,6 +57,7 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 tournaments,
                 ownerId: league.ownerId,
                 isPublic: league.isPublic,
+                wasInTelegram: league.wasInTelegram,
                 websites: league.widgetSites,
                 memberCount: league._count.members,
                 members: league.members.map(({ user }) => ({ id: user.id, name: user.tag || `@${user.username}` })),
