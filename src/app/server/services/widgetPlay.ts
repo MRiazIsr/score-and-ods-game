@@ -7,11 +7,12 @@ import { channelPostRepository } from "../db/repositories/channelPostRepository"
 import { prizeRepository } from "../db/repositories/prizeRepository";
 import { privateLeagueRepository } from "../db/repositories/privateLeagueRepository";
 import { type LeagueGame, overLast, PAST_MS, type PickInput, postedGames, toLeagueGame } from "@/app/server/modules/leagues/view";
+import type { ScoringRules } from "@/app/server/modules/scoring";
 import { leagueDay } from "./leaguePrizes";
 
 // What the widget on somebody's website does. `player` is null before the first save.
 
-export interface WidgetLeague { id: string; name: string; tournaments: TournamentCode[]; channel: ChannelLeague | null }
+export interface WidgetLeague { id: string; name: string; tournaments: TournamentCode[]; channel: ChannelLeague | null; rules: ScoringRules }
 
 const SOON_MS = 7 * 24 * 3_600_000;
 /** Of each tournament: the last week of the NHL and the next one, with room. */
@@ -29,7 +30,7 @@ async function games(league: WidgetLeague, userId: string | null, now: Date, lan
     if (league.channel) return postedGames(league, userId, now, lang);
     const since = new Date(now.getTime() - PAST_MS);
     const lists = await Promise.all(tournaments.map((code) => matchesOf(code).find(code, { since }, userId, now, GAMES_READ)));
-    const all = lists.flat().sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map((m) => toLeagueGame(m, lang, tournaments));
+    const all = lists.flat().sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map((m) => toLeagueGame(m, league, lang));
     const soon = new Set(soonOnly(all.filter((g) => g.open), now));
     return overLast(all.filter((g) => soon.has(g) || Date.parse(g.startsAt) <= now.getTime()));
 }
@@ -48,6 +49,7 @@ export async function openWidget(league: WidgetLeague, player: User | null, lang
     return {
         channel: { title: league.name, username: null },
         joined: player !== null,
+        rules: league.rules.points,
         /** Whether there is one: the address itself never leaves the server. */
         email: !!player?.widgetEmail,
         prizes: periods || awards,

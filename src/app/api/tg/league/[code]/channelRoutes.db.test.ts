@@ -65,7 +65,7 @@ describe.skipIf(!url)("mini app routes", async () => {
 
     test("200", async () => {
         expect(await answer(await league.GET(request(1), params()))).toEqual(
-            [200, { channel: { title: "Ice", username: null }, joined: false, prizes: false, games: [], face: { avatar: null, banner: null, look: null, promo: { picture: null, url: null } } }]);
+            [200, { channel: { title: "Ice", username: null }, joined: false, rules: { exact: 3, goalDiff: 2, outcome: 1 }, prizes: false, games: [], face: { avatar: null, banner: null, look: null, promo: { picture: null, url: null } } }]);
         expect(await answer(await put(1, { picks: [{ gameId: 5, home: 1, away: 0 }] }))).toEqual(
             [200, { results: [{ gameId: 5, result: "unknown" }] }]);
         expect(await answer(await table.GET(request(1, {}, "?period=week"), params()))).toEqual(

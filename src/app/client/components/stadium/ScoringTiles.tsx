@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { SCORING_RULES } from "@/app/server/services/ScoringService";
+import { SCORING_RULES } from "@/app/server/modules/scoring/standard";
 
 /** What a prediction can earn, with an example for each. */
 export function ScoringTiles() {

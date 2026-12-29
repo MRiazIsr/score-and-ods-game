@@ -8,6 +8,7 @@ const removePicture = mock(async (_key: string) => {});
 const rename = mock(async (..._args: unknown[]) => true);
 const setTournaments = mock(async (..._args: unknown[]) => true);
 const setWidgetSites = mock(async (..._args: unknown[]) => true);
+const setRules = mock(async (..._args: unknown[]) => true);
 const setPublic = mock(async (..._args: unknown[]) => true);
 const joinPublic = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
 const join = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
@@ -18,12 +19,12 @@ const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, joinPublic, join, ban, unban, setWidgetSites } }));
+mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, setRules, joinPublic, join, ban, unban, setWidgetSites } }));
 mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next/navigation", () => ({ redirect }));
-const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeaguePublic, joinPublicLeague, joinLeague, banLeagueMember, unbanLeagueMember, setWidgetSites: saveSites, switchWidgetOff } = await import("./leagues");
+const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeagueRules, setLeaguePublic, joinPublicLeague, joinLeague, banLeagueMember, unbanLeagueMember, setWidgetSites: saveSites, switchWidgetOff } = await import("./leagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const submit = (...codes: string[]) => {
@@ -39,6 +40,7 @@ beforeEach(() => {
     setTournaments.mockClear();
     rename.mockClear();
     setPublic.mockClear();
+    setRules.mockClear();
     setWidgetSites.mockClear();
     joinPublic.mockClear();
     ban.mockClear();
@@ -95,6 +97,19 @@ test("changing to nothing, or by somebody else, is refused", async () => {
     expect(await setLeagueTournaments(ID, ["PL"])).toEqual({ message: "notAllowed" });
     session = { isLoggedIn: false };
     await expect(setLeagueTournaments(ID, ["PL"])).rejects.toThrow("redirect /login");
+});
+
+test("the owner sets own points or goes back to ours, nobody else", async () => {
+    const points = { exact: 5, goalDiff: 3, outcome: 1 };
+    expect(await setLeagueRules(ID, { ...points, name: "x", module: "y" } as never)).toBeNull();
+    expect(setRules).toHaveBeenLastCalledWith(ID, "u1", { module: "own", ...points });
+    expect(await setLeagueRules(ID, null)).toBeNull();
+    expect(setRules).toHaveBeenLastCalledWith(ID, "u1", null);
+    setRules.mockClear();
+    for (const bad of [{ ...points, exact: NaN }, { ...points, outcome: 4 }, { exact: 5 }, "own", [1]]) expect(await setLeagueRules(ID, bad as never)).toEqual({ message: "rules" });
+    expect(setRules).not.toHaveBeenCalled();
+    setRules.mockImplementationOnce(async () => false);
+    expect(await setLeagueRules(ID, points)).toEqual({ message: "notAllowed" });
 });
 
 test("a deleted league takes its pictures along, a refused deletion does not", async () => {
@@ -175,10 +190,10 @@ test("the widget is switched on with websites, and off with a button of its own"
     expect(await saveSites(ID, "a.com")).toEqual({ message: "notAllowed" });
 });
 
-test("the kept table is read again once somebody joins or the tournaments change", async () => {
+test("the kept table is read again once somebody joins, or the tournaments or the rules change", async () => {
     const load = mock(async () => null);
     const read = (id: string) => kept(id, "season", new Date(), load);
-    for (const [id, change] of [["l1", () => joinLeague("code")], ["l1", () => joinPublicLeague(ID)], [ID, () => setLeagueTournaments(ID, ["CL"])]] as const) {
+    for (const [id, change] of [["l1", () => joinLeague("code")], ["l1", () => joinPublicLeague(ID)], [ID, () => setLeagueTournaments(ID, ["CL"])], [ID, () => setLeagueRules(ID, null)]] as const) {
         await read(id);
         load.mockClear();
         await change().catch(() => {}); // joining redirects

@@ -86,7 +86,7 @@ function LeagueView({ api, host }: { api: string; host: Host }) {
                     <TgPrizes access={access} />
                 </>
             )}
-            {tab === "rules" && <Rules />}
+            {tab === "rules" && <Rules points={league.rules} />}
         </div>
     );
 }

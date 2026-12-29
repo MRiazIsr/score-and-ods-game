@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { addChannelLeague } from "@/app/server/db/addChannelLeague.testing";
 import type { TableLeague } from "@/app/server/modules/leagues/table";
+import { standardRules } from "@/app/server/modules/scoring";
 import type { MatchPart } from "@/app/server/modules/matches";
 
 // Needs a migrated, disposable database, like betRepository.db.test.ts.
@@ -21,7 +22,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     const SEASON = 20262027;
     const DAY = "2026-12-24";
     const season = { season: String(SEASON) };
-    const LEAGUE: TableLeague = { tournaments: ["NHL"], channel: true };
+    const LEAGUE: TableLeague = { tournaments: ["NHL"], channel: true, rules: standardRules };
     const rowsOf = (leagueId: string, part: MatchPart, postedOn?: string) => leagueTables.table(leagueId, LEAGUE, [{ tournament: "NHL", ...part }], { postedOn });
 
     let owner: string, league: string;

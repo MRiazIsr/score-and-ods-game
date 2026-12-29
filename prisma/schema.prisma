@@ -398,6 +398,8 @@ model PrivateLeague {
   isPublic      Boolean  @default(false) @map("is_public")
   /// Hosts of the websites that may show the widget, without "www.". Empty: the widget is off.
   widgetSites    String[] @default([]) @map("widget_sites")
+  /// The rules when the owner changed them, see modules/scoring. NULL: ours.
+  scoring       Json?
   /// "How to get the prize", for the winners.
   prizeNote     String?  @map("prize_note") @db.VarChar(200)
   createdAt     DateTime @default(now()) @map("created_at")

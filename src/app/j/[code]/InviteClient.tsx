@@ -7,6 +7,7 @@ import { joinLeague, type LeagueActionState } from "@/app/actions/leagues";
 import { StrangersNotice } from "@/app/client/components/leagues/StrangersNotice";
 import { LeagueBand } from "@/app/client/components/leagues/LeagueBand";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import type { RulePoints } from "@/app/server/modules/scoring";
 import { AuthShell } from "@/app/client/components/stadium/AuthShell";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
@@ -18,7 +19,7 @@ interface InviteClientProps {
     loginHref: string;
     signupHref: string;
     /** null when the link does not work (any more). */
-    league: { name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; owner: string; members: number; channel: { title: string | null } | null; widget: boolean } | null;
+    league: { name: string; tournaments: TournamentCode[]; avatar: string | null; banner: string | null; owner: string; members: number; channel: { title: string | null } | null; widget: boolean; rules: RulePoints } | null;
 }
 
 export default function InviteClient({ code, signedIn, loginHref, signupHref, league }: InviteClientProps) {
@@ -54,7 +55,7 @@ export default function InviteClient({ code, signedIn, loginHref, signupHref, le
                     banner={league.banner}
                 />
             </div>
-            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("text")} {t("scoring")}</p>
+            <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("text")} {t("scoring", league.rules)}</p>
             <Link href="/how-it-works" className="inline-flex items-center underline" style={{ minHeight: 44, marginBottom: 8, fontSize: 14, fontWeight: 600 }}>
                 {tGuide("title")}
             </Link>

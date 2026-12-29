@@ -5,7 +5,7 @@ import type { Match } from "@/app/server/modules/competitions/types";
 import { TOURNAMENT_CODES, TOURNAMENTS, type Sport, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import type { TeamFormResult } from "@/app/server/services/auth/CompetitionsService";
 import { toNhlGameView } from "@/app/server/services/nhlGames";
-import { calculatePoints, type ScoreTuple } from "@/app/server/services/ScoringService";
+import { calculatePoints, type ScoreTuple } from "@/app/server/modules/scoring/standard";
 
 export interface TeamView {
     id: number;

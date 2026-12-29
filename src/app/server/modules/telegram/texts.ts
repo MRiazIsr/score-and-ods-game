@@ -6,7 +6,7 @@ import type { MatchView } from "@/app/server/services/matchView";
 import { UNSAFE } from "@/app/lib/leagueName";
 import type { TableRow } from "@/app/server/modules/leagues/table";
 import { localDay, nextDay, zoneLabel } from "./schedule";
-import type { ScoreTuple } from "@/app/server/services/ScoringService";
+import type { ScoreTuple } from "@/app/server/modules/scoring/standard";
 
 /** `id`: see wireId. */
 export interface PostGame { id: number; tournament: TournamentCode; startsAt: Date; home: TeamNames; away: TeamNames }

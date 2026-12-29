@@ -1,6 +1,6 @@
 import type { MatchStatus } from "@prisma/client";
 import { isNhlGameOpen, type NhlGameWithPick } from "@/app/server/db/repositories/nhlRepository";
-import { calculatePoints, type ScoreTuple } from "@/app/server/services/ScoringService";
+import { calculatePoints, type ScoreTuple } from "@/app/server/modules/scoring/standard";
 
 export interface NhlTeamView {
     id: number;

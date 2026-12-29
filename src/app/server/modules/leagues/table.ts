@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/app/server/db/client";
 import { matchesOf, type MatchPart } from "@/app/server/modules/matches";
+import type { ScoringRules } from "@/app/server/modules/scoring";
 import { leagueDay, weekOf } from "@/app/server/services/leaguePrizes";
 import type { TablePeriod } from "@/app/server/services/tableCache";
 import type { TournamentCode } from "./tournaments";
@@ -24,7 +25,8 @@ export interface TableRow {
 }
 
 /** `channel`: Telegram is on, only the matches posted in the channel count. */
-export interface TableLeague { tournaments: TournamentCode[]; channel: boolean }
+export interface LeagueScope { tournaments: TournamentCode[]; channel: boolean }
+export interface TableLeague extends LeagueScope { rules: ScoringRules }
 
 /** What one tournament gives to a table. */
 export type LeaguePart = { tournament: TournamentCode } & MatchPart;
@@ -67,7 +69,7 @@ export const channelPlayers = (leagueId: string, tournaments: TournamentCode[]) 
 )`;
 
 /** Everybody in the league, with the names of its table. */
-export const leaguePlayers = (leagueId: string, { channel, tournaments }: TableLeague) => channel
+export const leaguePlayers = (leagueId: string, { channel, tournaments }: LeagueScope) => channel
     ? channelPlayers(leagueId, tournaments)
     : Prisma.sql`(
         SELECT m.user_id, COALESCE(NULLIF(u.tag, ''), '@' || u.username) AS name, false AS hidden, m.joined_at, true AS site
@@ -78,7 +80,7 @@ export const leaguePlayers = (leagueId: string, { channel, tournaments }: TableL
         UNION ALL ${widgetPlayers(leagueId)})`;
 
 /** The matches that count, one source for each part. `postedOn`: only those in the channel's post of this day. */
-export const countedMatches = (leagueId: string, { channel }: TableLeague, parts: LeaguePart[], postedOn?: string) => parts.map((part) => {
+export const countedMatches = (leagueId: string, { channel }: LeagueScope, parts: LeaguePart[], postedOn?: string) => parts.map((part) => {
     const source = matchesOf(part.tournament).sql(part.tournament, part);
     if (!channel) return source;
     const day = postedOn ? Prisma.sql`g.day = ${postedOn}::date` : Prisma.sql`g.day IS NOT NULL`;
@@ -86,15 +88,15 @@ export const countedMatches = (leagueId: string, { channel }: TableLeague, parts
     return { ...source, where: Prisma.sql`${source.where} AND ${posted}` };
 });
 
-/** The predictions that count in these parts, of anybody. */
-export const countedPredictions = (...of: Parameters<typeof countedMatches>) => Prisma.join(countedMatches(...of).map((s) => Prisma.sql`
-    SELECT pr.user_id, pr.points_awarded, pr.points_rule
+/** The predictions that count in these parts, of anybody, with their points by the rules of the league. */
+export const countedPredictions = (leagueId: string, league: TableLeague, parts: LeaguePart[], postedOn?: string) => Prisma.join(countedMatches(leagueId, league, parts, postedOn).map((s) => Prisma.sql`
+    SELECT pr.user_id, ${league.rules.sql} AS points, pr.points_rule
     FROM ${s.matches} JOIN ${s.predictions} ON ${s.on}
     WHERE n.status::text NOT IN ('CANCELED', 'POSTPONED') AND ${s.where}`), " UNION ALL ");
 
 /** Of the predictions "s". */
 export const standing = Prisma.sql`
-    COALESCE(SUM(s.points_awarded), 0)::int AS points,
+    COALESCE(SUM(s.points), 0)::int AS points,
     COUNT(*) FILTER (WHERE s.points_rule = 'exact')::int AS exact,
     COUNT(*) FILTER (WHERE s.points_rule = 'goalDiff')::int AS difference,
     COUNT(*) FILTER (WHERE s.points_rule = 'outcome')::int AS outcome`;
@@ -106,7 +108,7 @@ export const leagueTables = {
      * What the period means now for each tournament: each has its own week. One without a season, or without matches this week, is left out.
      * `only`: one tournament instead of all.
      */
-    async parts(league: TableLeague, period: TablePeriod, now: Date, only?: TournamentCode): Promise<LeaguePart[]> {
+    async parts(league: LeagueScope, period: TablePeriod, now: Date, only?: TournamentCode): Promise<LeaguePart[]> {
         const parts = await Promise.all(league.tournaments.filter((code) => !only || code === only).map(async (tournament): Promise<LeaguePart | null> => {
             if (period === "all") return { tournament, all: true };
             const current = await matchesOf(tournament).currentSeason(tournament);
@@ -126,7 +128,7 @@ export const leagueTables = {
     async table(leagueId: string, league: TableLeague, parts: LeaguePart[], { postedOn, withHidden = false }: { postedOn?: string; withHidden?: boolean } = {}): Promise<TableRow[]> {
         const counted = parts.length
             ? countedPredictions(leagueId, league, parts, postedOn)
-            : Prisma.sql`SELECT NULL::uuid AS user_id, NULL::int AS points_awarded, NULL::text AS points_rule WHERE false`;
+            : Prisma.sql`SELECT NULL::uuid AS user_id, NULL::int AS points, NULL::text AS points_rule WHERE false`;
         const rows = await prisma.$queryRaw<Omit<TableRow, "place">[]>`
             SELECT p.user_id AS "userId", p.name, p.hidden, p.site, u.widget_league_id IS NOT NULL AS widget, ${standing}
             FROM ${leaguePlayers(leagueId, league)} p

@@ -11,6 +11,7 @@ import { TgHeader } from "@/app/tg/TgHeader";
 import { TgPromo } from "@/app/tg/TgPromo";
 import type { Answer } from "@/app/tg/useLeague";
 import { app } from "../../../../../../messages/telegram.ru.json";
+import { SCORING_RULES } from "@/app/server/modules/scoring/standard";
 
 interface LookPreviewProps {
     title: string;
@@ -60,10 +61,11 @@ function examples(now: number): Answer<League> {
         regulation: result ? { home: result[0], away: result[1] } : null,
         final: null,
         pick: pick && { home: pick[0], away: pick[1] },
-        points: result ? 3 : null,
+        points: result ? SCORING_RULES.exact : null,
     });
     return {
         channel: { title: "", username: null },
+        rules: SCORING_RULES,
         joined: false, // so that the button to save is active
         prizes: false,
         skew: 0,

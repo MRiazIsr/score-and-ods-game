@@ -1,5 +1,5 @@
 import type { ScoreBoardEntry } from "@/app/server/modules/competitions/types";
-import { scorePrediction, type ScoreTuple } from "@/app/server/services/ScoringService";
+import { scorePrediction, type ScoreTuple } from "@/app/server/modules/scoring/standard";
 
 /** A prediction of a finished match. */
 export interface ScoreboardRow {

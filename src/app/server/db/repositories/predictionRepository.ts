@@ -1,6 +1,6 @@
 import type { UserPrediction } from "@prisma/client";
 import { prisma } from "../client";
-import { scoredColumns, RULES_VERSION } from "@/app/server/services/ScoringService";
+import { scoredColumns, RULES_VERSION } from "@/app/server/modules/scoring/standard";
 import type { ScoreboardRow } from "@/app/server/services/scoreboardEntries";
 
 export type PredictionWithMatch = UserPrediction & {

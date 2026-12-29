@@ -52,7 +52,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
 
     const now = new Date();
     const { timeZone, mode } = league;
-    const scope = { tournaments: league.tournaments, channel: true };
+    const scope = { tournaments: league.tournaments, channel: true, rules: league.rules };
     const state = connectionOf(league);
     const channel = league.chatTitle ?? "";
     const [t, locale, planned, choice, posts, players, playing, face] = await Promise.all([

@@ -13,7 +13,7 @@ describe.skipIf(!url)("nhlRepository", async () => {
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { nhlRepository: nhl } = await import("./nhlRepository");
     const { userRepository } = await import("./userRepository");
-    const { RULES_VERSION } = await import("@/app/server/services/ScoringService");
+    const { RULES_VERSION } = await import("@/app/server/modules/scoring/standard");
 
     const NOW = new Date("2026-12-26T12:00:00Z");
     const START = new Date("2026-12-27T00:00:00Z");

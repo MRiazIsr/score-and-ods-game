@@ -16,6 +16,7 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
     const { predictionRepository } = await import("../db/repositories/predictionRepository");
     const { nhlRepository } = await import("../db/repositories/nhlRepository");
     const { userRepository } = await import("../db/repositories/userRepository");
+    const { prizeRepository } = await import("../db/repositories/prizeRepository");
 
     const PL = 2021;
     const NOW = new Date("2026-12-26T12:00:00Z"); // Saturday
@@ -73,6 +74,31 @@ describe.skipIf(!url)("the table of a league with players of a widget", async ()
     afterAll(async () => {
         await wipe();
         await db.$disconnect();
+    });
+
+    test("the points of the owner count in this league only, for its table and its prizes, until ours are back", async () => {
+        const other = (await leagues.create(boris, "Other", ["PL", "NHL"]))!.id;
+        const season = async (id = league) => {
+            forgetTables(id);
+            return points((await tableOnSite(id, anna, "season", NOW)).entries);
+        };
+        const week = async () => points(await prizeRepository.ranking(league, (await prizeRepository.league(league))!, { from: "2026-12-21", to: "2026-12-27" }));
+        const ours = [[boris, 7], [anna, 3]];
+        expect(await season()).toEqual(ours);
+        expect(await week()).toEqual([[anna, 3], [boris, 2]]);
+        expect(await leagues.setRules(league, boris, { exact: 10, goalDiff: 1, outcome: 0 })).toBe(false);
+        expect(await season()).toEqual(ours);
+
+        expect(await leagues.setRules(league, anna, { exact: 10, goalDiff: 1, outcome: 0 })).toBe(true);
+        expect(await season()).toEqual([[boris, 12], [anna, 10]]);
+        expect(await week()).toEqual([[anna, 10], [boris, 1]]);
+        expect(await season(other)).toEqual([[boris, 7]]);
+        expect((await leagues.findForMember(league, boris))!.rules.points).toEqual({ exact: 10, goalDiff: 1, outcome: 0 });
+
+        expect(await leagues.setRules(league, anna, null)).toBe(true);
+        expect(await season()).toEqual(ours);
+        await db.privateLeague.update({ where: { id: league }, data: { scoring: { module: "gone" } } });
+        expect(await season()).toEqual(ours);
     });
 
     test("points and places of each period, of one tournament and of their sum", async () => {

@@ -1,6 +1,7 @@
 import { randomInt } from "crypto";
 import { Prisma } from "@prisma/client";
 import { TOURNAMENTS, tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
+import { type RulePoints, rulesOf } from "@/app/server/modules/scoring";
 import { prisma } from "../client";
 import { prizePictures, prizeRepository } from "./prizeRepository";
 import { widgetName } from "./userRepository";
@@ -24,8 +25,8 @@ const withCounts = {
 } satisfies Prisma.PrivateLeagueInclude;
 
 /** `channel`: only while Telegram is on. `wasInTelegram`: it is on or was, so there can be players from there. */
-const seen = <T extends { channel: { isOn: boolean } | null }>(league: T) =>
-    ({ ...league, channel: league.channel?.isOn ? league.channel : null, wasInTelegram: league.channel !== null });
+const seen = <T extends { scoring: Prisma.JsonValue; channel: { isOn: boolean } | null }>({ scoring, ...league }: T) =>
+    ({ ...league, channel: league.channel?.isOn ? league.channel : null, wasInTelegram: league.channel !== null, rules: rulesOf(scoring) });
 
 export type LeagueInvite = ReturnType<typeof seen<Prisma.PrivateLeagueGetPayload<{ include: typeof withCounts }>>>;
 export type JoinResult = { ok: true; leagueId: string } | { ok: false; reason: "notFound" | "banned" | "full" | "tooMany" };
@@ -224,6 +225,12 @@ export const privateLeagueRepository = {
         return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { isPublic } })).count === 1;
     },
 
+    /** Null: ours again. */
+    async setRules(id: string, ownerId: string, points: RulePoints | null): Promise<boolean> {
+        const scoring = points ? { ...points, module: "own" } : Prisma.DbNull;
+        return (await prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { scoring } })).count === 1;
+    },
+
     async rename(id: string, ownerId: string, name: string): Promise<boolean> {
         const [{ count }] = await prisma.$transaction([
             prisma.privateLeague.updateMany({ where: { id, ownerId }, data: { name } }),
@@ -273,9 +280,15 @@ export const privateLeagueRepository = {
     async forWidget(id: string) {
         const league = await prisma.privateLeague.findFirst({
             where: { id, widgetSites: { isEmpty: false }, owner: visible.user },
-            select: { id: true, name: true, tournaments: { select: { code: true } }, channel: true },
+            select: { id: true, name: true, scoring: true, tournaments: { select: { code: true } }, channel: true },
         });
-        return league && { ...league, channel: league.channel?.isOn ? league.channel : null, tournaments: tournamentCodes(league.tournaments.map((x) => x.code)) };
+        return league && {
+            id: league.id,
+            name: league.name,
+            tournaments: tournamentCodes(league.tournaments.map((x) => x.code)),
+            channel: league.channel?.isOn ? league.channel : null,
+            rules: rulesOf(league.scoring),
+        };
     },
 
     /** Throws a member, a Telegram player or one of the widget out for good and counts the strikes. False when that player is not in a league of this owner. */

@@ -5,17 +5,18 @@ import type { PostTimes } from "@/app/server/modules/telegram/schedule";
 import type { ChatName } from "@/app/server/modules/telegram/botApi";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { findByWire } from "@/app/server/modules/matches";
+import { rulesOf, type ScoringRules } from "@/app/server/modules/scoring";
 import { prisma } from "../client";
 import { lockPlayer, newCode } from "./privateLeagueRepository";
 
 export interface ChannelSettings extends PostTimes { mode: ChannelGameMode }
 
-/** With the tournaments of its league. */
-export type Channel = ChannelLeague & { tournaments: TournamentCode[] };
+/** With the tournaments and the rules of its league. */
+export type Channel = ChannelLeague & { tournaments: TournamentCode[]; rules: ScoringRules };
 
-const include = { league: { select: { tournaments: { select: { code: true } } } } } satisfies Prisma.ChannelLeagueInclude;
+const include = { league: { select: { scoring: true, tournaments: { select: { code: true } } } } } satisfies Prisma.ChannelLeagueInclude;
 const toChannel = ({ league, ...channel }: Prisma.ChannelLeagueGetPayload<{ include: typeof include }>): Channel =>
-    ({ ...channel, tournaments: tournamentCodes(league.tournaments.map((t) => t.code)) });
+    ({ ...channel, tournaments: tournamentCodes(league.tournaments.map((t) => t.code)), rules: rulesOf(league.scoring) });
 
 export const MAX_CHANNEL_LEAGUES = 3;
 const CONNECT_CODE_MS = 3_600_000;
