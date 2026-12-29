@@ -1,22 +1,19 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useMemo, useState } from "react";
-import { unstable_rethrow } from "next/navigation";
+import { type ReactNode, startTransition, useActionState, useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ChannelSettingsState } from "@/app/actions/channelLeagues";
-import { TournamentPicker } from "@/app/client/components/leagues/TournamentPicker";
 import { ErrorNotification } from "@/app/client/components/ui/ErrorNotice";
 import { Input } from "@/app/client/components/ui/Input";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { useFailure } from "@/app/client/lib/useFailure";
 import { useHydrated } from "@/app/client/lib/useHydrated";
 import { withOffset, zoneName } from "@/app/client/lib/zoneName";
-import { LEAGUE_NAME_MAX } from "@/app/lib/leagueName";
 import type { ChannelSettings } from "@/app/server/db/repositories/channelLeagueRepository";
 import { isTimeZone, localDay, zonedInstant } from "@/app/server/modules/telegram/schedule";
 
 const DEFAULT_ZONE = "Europe/Moscow";
-const NEW: Omit<ChannelSettings, "timeZone"> = { name: "", mode: "ALL", gamesTime: "12:00", resultsTime: "09:00" };
+const NEW: Omit<ChannelSettings, "timeZone"> = { mode: "ALL", gamesTime: "12:00", resultsTime: "09:00" };
 
 /** The zone of this browser. Some report one that Intl itself does not accept. */
 function browserZone(): string {
@@ -38,22 +35,22 @@ const zoneNameOf = (id: string, { names, locale }: { names: Record<string, strin
 
 interface ChannelSettingsFormProps {
     action: (state: ChannelSettingsState, form: FormData) => Promise<ChannelSettingsState>;
-    /** Without them it is a new league. */
-    settings?: ChannelSettings;
+    /** Null: Telegram was never on in this league. */
+    settings: ChannelSettings | null;
     /** From zoneNames, by id. */
     names: Record<string, string>;
+    button: string;
+    /** What to know before the button is pressed. */
+    children?: ReactNode;
 }
 
-export default function ChannelSettingsForm({ action, settings, names }: ChannelSettingsFormProps) {
+export default function ChannelSettingsForm({ action, settings, names, button, children }: ChannelSettingsFormProps) {
     const t = useTranslations("channels");
     const locale = useLocale();
     const hydrated = useHydrated();
     const failure = useFailure();
     const [state, submit, pending] = useActionState<ChannelSettingsState, FormData>(
-        (last, form) => action(last, form).catch((err) => {
-            unstable_rethrow(err); // the redirect to a new league
-            return { message: failure(err, t("errors.failed")) };
-        }),
+        (last, form) => action(last, form).catch((err) => ({ message: failure(err, t("errors.failed")) })),
         {},
     );
     const [edited, setEdited] = useState(false);
@@ -96,21 +93,7 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                 startTransition(() => submit(form));
             }}
         >
-            {/* The name of a league is changed in the tab of the league. */}
-            {settings ? <input type="hidden" name="name" value={settings.name} /> : <Input
-                id="channel-name"
-                name="name"
-                type="text"
-                label={t("form.name")}
-                placeHolder={t("form.namePlaceholder")}
-                hint={t("form.nameHint", { max: LEAGUE_NAME_MAX })}
-                value={initial.name}
-                error={state.errors?.name}
-                autoComplete="off"
-                required
-            />}
-            {!settings && <div style={{ marginTop: 20 }}><TournamentPicker ticked={["PL"]} /></div>}
-            <fieldset style={{ margin: "20px 0" }}>
+            <fieldset style={{ marginBottom: 20 }}>
                 <legend className="eyebrow" style={{ marginBottom: 6 }}>{t("form.mode")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                     {(["ALL", "SELECTED"] as const).map((value) => (
@@ -195,9 +178,10 @@ export default function ChannelSettingsForm({ action, settings, names }: Channel
                     required
                 />
             </div>
+            {children}
             {/* By the button: at the top of the form it is out of sight on a phone. */}
             <ErrorNotification error={state.message ?? state.errors?.mode} trigger={state} />
-            <SubmitButton buttonText={t(settings ? "form.save" : "create")} pending={pending} />
+            <SubmitButton buttonText={button} pending={pending} />
             <p role="status" style={{ fontSize: 13, color: "var(--success)", marginTop: 8 }}>{!pending && !edited && state.saved ? t("form.saved") : null}</p>
         </form>
     );

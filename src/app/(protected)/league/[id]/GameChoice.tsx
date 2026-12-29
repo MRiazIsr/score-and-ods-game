@@ -4,7 +4,7 @@ import { channelLeagueRepository } from "@/app/server/db/repositories/channelLea
 import { TOURNAMENTS } from "@/app/server/modules/leagues/tournaments";
 import { wireId } from "@/app/server/modules/matches";
 import { matchesToTick } from "@/app/server/modules/telegram/choice";
-import { connectionOf } from "../../channels/connection";
+import { connectionOf } from "./telegram/connection";
 import { type DayOfGames, GameTicks, SwitchMode } from "./telegram/ChannelLeagueClient";
 
 /** Which games the bot posts in the channel. For the owner only. */

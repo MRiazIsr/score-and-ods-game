@@ -77,11 +77,11 @@ export const prizeRepository = {
     async league(leagueId: string): Promise<PrizeLeague | null> {
         const found = await prisma.privateLeague.findUnique({
             where: { id: leagueId },
-            select: { prizeNote: true, tournaments: { select: { code: true } }, channel: { select: { id: true } } },
+            select: { prizeNote: true, tournaments: { select: { code: true } }, channel: { select: { isOn: true } } },
         });
         return found && {
             tournaments: tournamentCodes(found.tournaments.map((t) => t.code)),
-            channel: found.channel !== null,
+            channel: found.channel?.isOn ?? false,
             note: found.prizeNote,
         };
     },

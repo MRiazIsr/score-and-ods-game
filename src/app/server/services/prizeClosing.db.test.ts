@@ -36,7 +36,7 @@ describe.skipIf(!url)("closing the periods with prizes", async () => {
         await db.nhlGame.create({
             data: { id, season, gameType: 2, week: 13, gameDate: new Date(day), startsAt: new Date(`${day}T23:00:00Z`), status, homeTeamId: 1, awayTeamId: 2, syncedAt: NOW },
         });
-        await db.channelLeagueGame.create({ data: { leagueId: league, gameId: id, day: new Date(day) } });
+        await db.channelLeagueGame.create({ data: { leagueId: league, tournament: "NHL", gameId: id, day: new Date(day) } });
     };
     const predict = (userId: string, gameId: number, pointsAwarded: number | null) =>
         db.nhlPrediction.create({ data: { userId, gameId, homeScore: 1, awayScore: 0, pointsAwarded, pointsRule: pointsAwarded ? "exact" : "miss" } });

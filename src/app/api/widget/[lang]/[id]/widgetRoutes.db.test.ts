@@ -120,9 +120,16 @@ describe.skipIf(!url)("widget routes", async () => {
         await leagues.setWidgetSites(id, owner, ["a.com"]);
         const one = [{ gameId: NHL_GAME, home: 1, away: 0 }];
         expect(await answer(call(picks.PUT, key(2), { picks: one, player: mark }))).toEqual([200, { results: [{ gameId: NHL_GAME, result: "unknown" }] }]);
-        await db.channelLeagueGame.create({ data: { leagueId: id, gameId: NHL_GAME, day: new Date() } });
+        await db.channelLeagueGame.create({ data: { leagueId: id, tournament: "NHL", gameId: NHL_GAME, day: new Date() } });
         expect((await answer(call(league.GET, null)))[1].games).toHaveLength(1);
         expect(await answer(call(picks.PUT, key(2), { picks: one, player: mark }))).toEqual([200, { results: [{ gameId: NHL_GAME, result: "saved" }] }]);
+        // Telegram is switched off: the league has all its games again.
+        await db.channelLeagueGame.deleteMany();
+        forgetTables(id);
+        expect((await answer(call(league.GET, null)))[1].games).toEqual([]);
+        await db.channelLeague.update({ where: { id }, data: { isOn: false } });
+        forgetTables(id);
+        expect((await answer(call(league.GET, null)))[1].games).toHaveLength(1);
     });
 
     test("a banned player is out", async () => {

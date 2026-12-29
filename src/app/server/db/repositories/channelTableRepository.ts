@@ -1,5 +1,5 @@
 import { type ChannelPostKind, Prisma } from "@prisma/client";
-import { channelPlayers, leagueTables, type TableLeague } from "@/app/server/modules/leagues/table";
+import { channelPlayers, leaguePlayers, leagueTables, type TableLeague } from "@/app/server/modules/leagues/table";
 import type { TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { matchesOf } from "@/app/server/modules/matches";
 import { prisma } from "../client";
@@ -38,8 +38,8 @@ export const channelTableRepository = {
         return count === 1;
     },
 
-    async playerCount(leagueId: string, tournaments: TournamentCode[]): Promise<number> {
-        const [{ count }] = await prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM ${channelPlayers(leagueId, tournaments)} p WHERE NOT p.hidden`;
+    async playerCount(leagueId: string, league: TableLeague): Promise<number> {
+        const [{ count }] = await prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM ${leaguePlayers(leagueId, league)} p WHERE NOT p.hidden`;
         return count;
     },
 
@@ -53,7 +53,7 @@ export const channelTableRepository = {
         const first = [...all.filter((p) => p.hidden), ...all.filter((p) => !p.hidden).slice(0, limit)]
             .map(({ userId, name, hidden, site, place, points }): AdminPlayer => ({ userId, name, hidden, site, place: hidden ? null : place, points }));
         const newest = await prisma.$queryRaw<Pick<AdminPlayer, "userId" | "name" | "hidden" | "site">[]>`
-            SELECT p.user_id AS "userId", p.name, p.hidden, p.site FROM ${channelPlayers(leagueId, league.tournaments)} p
+            SELECT p.user_id AS "userId", p.name, p.hidden, p.site FROM ${leaguePlayers(leagueId, league)} p
             WHERE NOT p.hidden AND p.user_id <> ALL(${first.map((p) => p.userId)}::uuid[])
             ORDER BY p.joined_at DESC, p.user_id
             LIMIT ${limit}`;

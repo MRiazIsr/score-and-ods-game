@@ -75,5 +75,8 @@ not simply a league. It should be: Telegram is a module that is connected to a l
 - A change of the tournaments of a channel league starts its posts again from that moment, like a change of the mode: nothing goes out by surprise.
 - The matches of a tournament that leaves the league leave its table and its mini app. They come back with the tournament.
 - A post with several tournaments has a block for each. Football teams keep the names of the source: only the NHL has Russian ones.
+- Switching off lets go of the channel, so another league can take it, and keeps the rest in `channel_leagues` with `is_on = false`. Players from Telegram stay in the table.
+  The mini app is closed then: its link says that the league is not there, and works again when Telegram is switched on.
+- The limit of 3 leagues with Telegram for one owner stays. It counts those where it is on.
 - The ids of football and the NHL overlap. The widget and the mini app keep the present numbers (football is negative), because pages that are open
   during a deploy send them. The conversion is in `modules/matches` only.

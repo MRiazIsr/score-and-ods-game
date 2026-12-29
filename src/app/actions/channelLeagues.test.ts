@@ -16,12 +16,12 @@ const actions = await import("./channelLeagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const PLAYER = "7a2d2d2f-8a57-4a39-9a55-0d6d2c3c1a22";
-const valid = { name: "  Ice   night ", mode: "ALL", timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
-const settings = { ...valid, name: "Ice night" };
+const settings = { mode: "ALL", timeZone: "Europe/Moscow", gamesTime: "12:00", resultsTime: "09:00" };
 const league = { id: ID, ...settings } as Channel;
 
 const spies = {
-    create: spyOn(leagues, "create"),
+    on: spyOn(leagues, "switchOn"),
+    off: spyOn(leagues, "switchOff"),
     find: spyOn(leagues, "findForOwner"),
     save: spyOn(leagues, "saveSettings"),
     select: spyOn(leagues, "selectGames"),
@@ -35,13 +35,13 @@ const expectNoChange = () => Object.values(spies).forEach((spy) => expect(spy).n
 
 const form = (over: object = {}) => {
     const data = new FormData();
-    Object.entries({ ...valid, ...over }).forEach(([k, v]) => data.set(k, v));
-    for (const code of ["NHL", "PL"]) data.append("tournaments", code);
+    Object.entries({ ...settings, ...over }).forEach(([k, v]) => data.set(k, v));
     return data;
 };
 /** Every action, with arguments that would work for the owner. */
 const calls = {
-    create: () => actions.createChannelLeague({}, form()),
+    on: (id: string = ID) => actions.switchTelegramOn(id, {}, form()),
+    off: (id: string = ID) => actions.switchTelegramOff(id),
     save: (id: string = ID) => actions.saveChannelSettings(id, {}, form()),
     mode: (id: string = ID) => actions.setChannelMode(id, "SELECTED"),
     select: (id: string = ID) => actions.selectChannelGames(id, [2026020602]),
@@ -50,7 +50,6 @@ const calls = {
     hide: (id: string = ID) => actions.setChannelPlayerHidden(id, PLAYER, true),
     promo: (id: string = ID) => actions.setPromoLink(id, "example.com"),
 };
-const { create: _, ...ofLeague } = calls;
 
 const ENV = { TELEGRAM_BOT_TOKEN: "1:x", TELEGRAM_BOT_USERNAME: "my_bot", TELEGRAM_APP_NAME: "play", TELEGRAM_WEBHOOK_SECRET: "s" };
 const oldEnv = Object.fromEntries(Object.keys(ENV).map((key) => [key, process.env[key]]));
@@ -63,7 +62,8 @@ beforeEach(() => {
     Object.values(spies).forEach((spy) => spy.mockReset());
     refreshed.mockClear();
     logged.mockReset().mockImplementation(() => {});
-    spies.create.mockResolvedValue({ id: ID });
+    spies.on.mockResolvedValue(true);
+    spies.off.mockResolvedValue(true);
     spies.find.mockResolvedValue(league);
     spies.save.mockResolvedValue(true);
     spies.select.mockResolvedValue(true);
@@ -100,11 +100,11 @@ describe.each(Object.entries(calls))("%s", (_name, call) => {
     });
 });
 
-describe.each(Object.entries(ofLeague))("%s: a league", (_name, call) => {
+describe.each(Object.entries(calls))("%s: a league", (_name, call) => {
     test("of another owner: a message", async () => {
         spies.find.mockResolvedValue(null);
         spies.code.mockResolvedValue(null);
-        for (const spy of [spies.save, spies.select, spies.hide]) spy.mockResolvedValue(false);
+        for (const spy of [spies.on, spies.off, spies.save, spies.select, spies.hide]) spy.mockResolvedValue(false);
         expect(await call()).toMatchObject({ message: "notAllowed" });
         expect(spies.post).not.toHaveBeenCalled();
     });
@@ -117,37 +117,28 @@ describe.each(Object.entries(ofLeague))("%s: a league", (_name, call) => {
 
 describe("settings", () => {
     const bad: [string, object][] = [
-        ["name", { name: " a " }], ["name", { name: "x".repeat(41) }], ["name", { name: "!!!" }],
         ["timeZone", { timeZone: "Mars/Base" }], ["timeZone", { timeZone: "" }], ["timeZone", { timeZone: "+03:00" }], ["timeZone", { timeZone: "-05:00" }],
         ["gamesTime", { gamesTime: "24:00" }], ["gamesTime", { gamesTime: "9:00" }], ["gamesTime", { gamesTime: "12:00:30" }],
         ["resultsTime", { resultsTime: "" }], ["resultsTime", { resultsTime: "12:60" }],
         ["mode", { mode: "SOME" }],
     ];
     test.each(bad)("a bad %s is named, and nothing changes: %p", async (field, over) => {
-        for (const result of [await actions.createChannelLeague({}, form(over)), await actions.saveChannelSettings(ID, {}, form(over))]) {
+        for (const result of [await actions.switchTelegramOn(ID, {}, form(over)), await actions.saveChannelSettings(ID, {}, form(over))]) {
             expect(Object.keys(result.errors ?? {})).toEqual([field]);
         }
         expectNoChange();
     });
 
-    test("a new league opens its page", async () => {
-        await expect(calls.create()).rejects.toMatchObject({ digest: expect.stringContaining(`/league/${ID}/telegram;`) });
-        expect(spies.create).toHaveBeenCalledWith(`u${user}`, settings as never, ["PL", "NHL"]);
+    test("the owner switches Telegram on with them, and off", async () => {
+        expect(await calls.on()).toEqual({});
+        expect(spies.on).toHaveBeenCalledWith(ID, `u${user}`, settings as never);
+        expect(await calls.off()).toBeNull();
+        expect(spies.off).toHaveBeenCalledWith(ID, `u${user}`);
     });
 
-    test("a new league without a known tournament is not made", async () => {
-        const without = form();
-        without.delete("tournaments");
-        without.set("tournaments", "BL1");
-        expect(await actions.createChannelLeague({}, without)).toEqual({ message: "tournaments" });
-        expectNoChange();
-    });
-
-    test("too many leagues: a message", async () => {
-        for (const reason of ["tooMany", "tooManyLeagues"] as const) {
-            spies.create.mockResolvedValue(reason);
-            expect(await calls.create()).toEqual({ message: reason });
-        }
+    test("on in too many leagues: a message", async () => {
+        spies.on.mockResolvedValue("tooMany");
+        expect(await calls.on()).toEqual({ message: "tooMany" });
     });
 
     test("the owner saves", async () => {
@@ -190,17 +181,17 @@ test("the link of the advertising banner is checked, and an empty one takes it o
     expect(spies.promo.mock.calls.map((call) => call[2])).toEqual(["https://example.com/", null]);
 });
 
-test("a hidden player is gone from the mini app at once", async () => {
+test.each(["hide", "on", "off"] as const)("the table is counted anew at once: %s", async (action) => {
     const now = new Date();
     const load = mock(async () => ({ rows: [], players: 0 }));
-    const open = () => keptTable(ID, "season", now, load);
+    const open = () => keptTable(ID, action, now, load);
     await open();
-    spies.hide.mockResolvedValue(false);
-    await calls.hide();
+    spies[action].mockResolvedValue(false);
+    await calls[action]();
     await open();
     expect(load).toHaveBeenCalledTimes(1);
-    spies.hide.mockResolvedValue(true);
-    await calls.hide();
+    spies[action].mockResolvedValue(true);
+    await calls[action]();
     await open();
     expect(load).toHaveBeenCalledTimes(2);
 });

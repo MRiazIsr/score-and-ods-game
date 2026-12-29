@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { saveChannelSettings } from "@/app/actions/channelLeagues";
-import { SectionHead } from "@/app/client/components/stadium/SectionHead";
+import { saveChannelSettings, switchTelegramOff } from "@/app/actions/channelLeagues";
+import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { withOffset, zoneName, zoneNames } from "@/app/client/lib/zoneName";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
@@ -15,11 +13,14 @@ import { plannedPosts } from "@/app/server/modules/telegram/posting";
 import { localDay, nextDay } from "@/app/server/modules/telegram/schedule";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
 import { telegramConfig } from "@/app/server/modules/telegram/config";
-import ChannelSettingsForm from "../../../channels/ChannelSettingsForm";
-import { connectionOf } from "../../../channels/connection";
+import ChannelSettingsForm from "./ChannelSettingsForm";
 import { ConnectChannel, Players, PostNow } from "./ChannelLeagueClient";
+import { connectionOf } from "./connection";
 import { LookSettings } from "./LookSettings";
 import { PromoSettings } from "./PromoSettings";
+import { Note, Section } from "./Section";
+import { TabState } from "./TabState";
+import { TelegramOff } from "./TelegramOff";
 
 type ChannelParams = { params: Promise<{ id: string }> };
 
@@ -28,19 +29,8 @@ const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1);
 const LAST_POSTS = 10;
 const MAX_PLAYERS = 100;
 
-const findLeague = async (id: string, userId: string) =>
+const findChannel = async (id: string, userId: string) =>
     telegramConfig() && z.guid().safeParse(id).success ? channelLeagueRepository.findForOwner(id, userId) : null;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <section>
-            <SectionHead title={title} />
-            <div className="card p-4">{children}</div>
-        </section>
-    );
-}
-
-const Note = ({ children }: { children: ReactNode }) => <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{children}</p>;
 
 const GameList = ({ games }: { games: { id: number; day: string; time: string; teams: string }[] }) => (
     <ul className="grid gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: "max-content max-content 1fr", margin: "10px 0", fontSize: 14 }}>
@@ -56,11 +46,13 @@ const GameList = ({ games }: { games: { id: number; day: string; time: string; t
 
 export default async function ChannelLeaguePage({ params }: ChannelParams) {
     const session = await requireUser();
-    const league = await findLeague((await params).id, session.user.userId);
-    if (!league) notFound();
+    const { id } = await params;
+    const league = await findChannel(id, session.user.userId);
+    if (!league) return <TelegramOff id={id} me={session.user.userId} />;
 
     const now = new Date();
-    const { id, timeZone, mode } = league;
+    const { timeZone, mode } = league;
+    const scope = { tournaments: league.tournaments, channel: true };
     const state = connectionOf(league);
     const channel = league.chatTitle ?? "";
     const [t, locale, planned, choice, posts, players, playing, face] = await Promise.all([
@@ -69,8 +61,8 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
         plannedPosts(league, now),
         mode === "SELECTED" ? matchesToTick(league, now) : [],
         channelTableRepository.posts(id, league.tournaments, LAST_POSTS),
-        channelTableRepository.playersForAdmin(id, { tournaments: league.tournaments, channel: true }, now, MAX_PLAYERS),
-        channelTableRepository.playerCount(id, league.tournaments),
+        channelTableRepository.playersForAdmin(id, scope, now, MAX_PLAYERS),
+        channelTableRepository.playerCount(id, scope),
         privateLeagueRepository.face(id),
     ]);
 
@@ -112,7 +104,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
     };
 
     return (
-        <div className="grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-7">
+        <TabState on>
             <Note>{t("free")} {t("zoneNote", { zone: withOffset(zoneName(timeZone, locale), timeZone, now) })}</Note>
 
             <Section title={t("connect.heading")}>
@@ -205,9 +197,15 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
                 <ChannelSettingsForm
                     action={saveChannelSettings.bind(null, id)}
                     names={zoneNames(locale)}
-                    settings={{ name: league.name, mode, timeZone, gamesTime: league.gamesTime, resultsTime: league.resultsTime }}
+                    settings={{ mode, timeZone, gamesTime: league.gamesTime, resultsTime: league.resultsTime }}
+                    button={t("form.save")}
                 />
             </Section>
-        </div>
+
+            <Section title={t("off.button")}>
+                <div style={{ marginBottom: 14 }}><Note>{t("off.text")}</Note></div>
+                <LeagueAction label={t("off.button")} question={t("off.question")} confirm={t("off.confirm")} action={switchTelegramOff.bind(null, id)} />
+            </Section>
+        </TabState>
     );
 }

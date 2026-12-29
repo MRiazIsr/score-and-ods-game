@@ -57,7 +57,7 @@ const fullTable = (leagueId: string, period: TablePeriod, now: Date, only?: Tour
         const parts = await leagueTables.parts(league, period, now, only);
         // In a channel a week without matches has no table.
         const rows = league.channel && !parts.length ? [] : await leagueTables.table(leagueId, league, parts);
-        return { rows, players: league.channel ? await channelTableRepository.playerCount(leagueId, league.tournaments) : rows.length };
+        return { rows, players: league.channel ? await channelTableRepository.playerCount(leagueId, league) : rows.length };
     });
 
 /** For the page of a league on the site: the top 100, and the player's own place when it is below them. */

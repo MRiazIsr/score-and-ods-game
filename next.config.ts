@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
             { source: "/competition/2001", destination: "/competition/CL", permanent: false },
             { source: "/nhl", destination: "/competition/NHL", permanent: false },
             { source: "/nhl/:page(bets|scoreboard)", destination: "/competition/NHL/:page", permanent: false },
+            { source: "/channels", destination: "/leagues", permanent: false },
             { source: "/channels/:id", destination: "/league/:id/telegram", permanent: true }, // where the settings were at first
         ];
     },

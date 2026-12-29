@@ -48,5 +48,5 @@ async function widget(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/dashboard", "/leagues", "/scoreboard", "/bets", "/competition/:path*", "/match/:path*", "/league/:path*", "/nhl/:path*", "/channels/:path*", "/widget/:path*"],
+    matcher: ["/dashboard", "/leagues", "/scoreboard", "/bets", "/competition/:path*", "/match/:path*", "/league/:path*", "/nhl/:path*", "/widget/:path*"],
 };

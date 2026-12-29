@@ -29,13 +29,13 @@ export default async function LeagueLayout({ children, params }: LeagueParams & 
     const league = await findLeague((await params).id, session.user.userId);
     if (!league) notFound();
 
-    const { id, channel } = league;
+    const { id, wasInTelegram } = league;
     const isOwner = league.ownerId === session.user.userId;
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const [t, people, fromWidget] = await Promise.all([
         getTranslations("privateLeague"),
         peopleIn(league),
-        channel ? 0 : userRepository.widgetPlayerCount(id), // peopleIn has them for a channel
+        wasInTelegram ? 0 : userRepository.widgetPlayerCount(id), // peopleIn has them already
     ]);
     const Band = isOwner && isPictureStorageConfigured() ? OwnerLeagueBand : LeagueBand;
 
@@ -50,12 +50,12 @@ export default async function LeagueLayout({ children, params }: LeagueParams & 
                     </Link>
                 }
                 name={league.name}
-                text={t(channel || fromWidget ? "channel.playing" : "members", { count: people + fromWidget })}
+                text={t(wasInTelegram || fromWidget ? "channel.playing" : "members", { count: people + fromWidget })}
                 tournaments={tournaments}
                 avatar={league.avatarKey}
                 banner={league.bannerKey}
             />
-            {isOwner && <LeagueTabs id={id} telegram={!!channel && telegramConfig() !== null} />}
+            {isOwner && <LeagueTabs id={id} telegram={telegramConfig() !== null} />}
             {children}
         </div>
     );

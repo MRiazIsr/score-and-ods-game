@@ -148,7 +148,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         await addLeague();
         await addGame(1, msk("25 03:00"));
         await addGame(2, msk("25 04:00"));
-        await db.channelLeagueGame.create({ data: { leagueId: (await db.channelLeague.findFirstOrThrow()).id, gameId: 2, selectedAt: msk("24 11:00") } });
+        await db.channelLeagueGame.create({ data: { leagueId: (await db.channelLeague.findFirstOrThrow()).id, tournament: "NHL", gameId: 2, selectedAt: msk("24 11:00") } });
         expect(await runDuePosts(refusing, msk("24 12:00"))).toEqual({ ...none, refused: 1 });
         expect(await posts()).toEqual([]);
         expect(await games()).toEqual([[2, true, null, null]]);
@@ -526,7 +526,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         await addGame(1, msk("24 12:03"));
         await addGame(2, msk("25 03:00"), "POSTPONED");
         await addGame(3, msk("25 04:00"));
-        await db.channelLeagueGame.create({ data: { leagueId: league.id, gameId: 3, day: new Date("2026-12-23"), postedStart: msk("24 11:00") } });
+        await db.channelLeagueGame.create({ data: { leagueId: league.id, tournament: "NHL", gameId: 3, day: new Date("2026-12-23"), postedStart: msk("24 11:00") } });
         expect(await runDuePosts(bot, msk("24 12:03"))).toEqual({ ...none, nothing: 1 });
         expect(await posts()).toEqual([]);
         await addGame(4, msk("25 05:00"));
@@ -665,7 +665,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         const { id: leagueId } = await db.channelLeague.findFirstOrThrow();
         await db.channelPost.create({ data: { leagueId, kind: "GAMES", day: new Date("2026-12-24") } });
         await db.channelLeagueGame.createMany({
-            data: [1, 2].map((gameId) => ({ leagueId, gameId, day: new Date("2026-12-24"), postedStart: msk("25 04:00") })),
+            data: [1, 2].map((gameId) => ({ leagueId, tournament: "NHL", gameId, day: new Date("2026-12-24"), postedStart: msk("25 04:00") })),
         });
         await finish(1);
         for (const at of ["25 15:00", "26 14:59"]) expect(await runDuePosts(bot, msk(at))).toEqual({ ...none, nothing: 1 });
@@ -762,6 +762,15 @@ Arsenal – Chelsea <b>2:1</b>
             expect(await leagues.selectGames(league.id, owner, [-538, 1, -999], msk("24 11:00"))).toBe(true);
             expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, sent: 1 });
             expect((await db.channelLeagueGame.findMany({ orderBy: { gameId: "asc" } })).map((g) => [g.tournament, g.gameId])).toEqual([["NHL", 1], ["PL", 538]]);
+        });
+
+        test("a football match and an NHL game with the same id are both ticked and posted", async () => {
+            const league = await addLeague({ mode: "SELECTED" }, ["PL", "NHL"]);
+            await addMatch(1, msk("24 18:00"));
+            await addGame(1, msk("25 03:00"));
+            expect(await leagues.selectGames(league.id, owner, [-1, 1], msk("24 11:00"))).toBe(true);
+            expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, sent: 1 });
+            expect((await db.channelLeagueGame.findMany({ orderBy: { tournament: "asc" } })).map((g) => [g.tournament, g.gameId, g.day !== null])).toEqual([["NHL", 1, true], ["PL", 1, true]]);
         });
 
         test("new tournaments do not post by surprise after the time of a post", async () => {

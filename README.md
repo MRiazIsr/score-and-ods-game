@@ -68,13 +68,13 @@ The NHL step comes last and has its own `nhl_*` tables: the weeks around today e
 
 In production it is a systemd oneshot unit (`deploy/fetcher.service`) executed inside the running `app` container, triggered by `deploy/fetcher.timer`: 5 minutes after boot and hourly thereafter, with `Persistent=true` so missed runs catch up.
 
-## Telegram channel leagues
+## Leagues in a Telegram channel
 
-The admin of a Telegram channel creates a league on `/channels` (the way there is the page of a new league), and in the tab "Telegram" of that league connects the channel through the bot, and chooses the games and the times of the posts. The bot posts the matches of the league's tournaments, results and the table; subscribers predict in a mini app.
+Telegram is a module of a league: its owner switches it on in the tab "Telegram", connects a channel through the bot, and chooses the games and the times of the posts. The bot posts the matches of the league's tournaments, results and the table; subscribers predict in a mini app. While it is on, only the posted matches count in the league. Switched off, every match counts again; players, posts and settings stay (`channel_leagues.is_on`).
 
 The code is in `src/app/server/modules/telegram`. It knows matches only through `modules/matches`, which has one adapter for each sport; the table of a league is in `modules/leagues/table.ts`.
 
-The feature is off (no link, `/channels` is 404) until all four variables are set:
+The feature is off (no tab) until all four variables are set:
 
 | Variable | Purpose |
 | --- | --- |

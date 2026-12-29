@@ -86,7 +86,7 @@ describe.skipIf(!url)("prizes", async () => {
         await addGame(1);
         await addGame(2);
         await addGame(3, "2026-12-14");
-        await db.channelLeagueGame.createMany({ data: [1, 3].map((gameId) => ({ leagueId: league, gameId, day: new Date("2026-12-22") })) });
+        await db.channelLeagueGame.createMany({ data: [1, 3].map((gameId) => ({ leagueId: league, tournament: "NHL", gameId, day: new Date("2026-12-22") })) });
         for (const userId of [ann, bob, eve, carl, bad]) await predict(userId, 1, userId === carl ? 3 : 2, userId === carl ? "exact" : "goalDiff");
         await predict(ann, 2, 3, "exact"); // not posted
         await predict(bob, 3, 3, "exact"); // another week
@@ -165,7 +165,7 @@ describe.skipIf(!url)("prizes", async () => {
         const bob = await player(league, "bob");
         const carl = await player(league, "carl");
         await addGame(1);
-        await db.channelLeagueGame.create({ data: { leagueId: league, gameId: 1, day: new Date("2026-12-22") } });
+        await db.channelLeagueGame.create({ data: { leagueId: league, tournament: "NHL", gameId: 1, day: new Date("2026-12-22") } });
         await predict(ann, 1, 3, "exact");
         await predict(bob, 1, 1, "outcome");
         await predict(carl, 1, 0);

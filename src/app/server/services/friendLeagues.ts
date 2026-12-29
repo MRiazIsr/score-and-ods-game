@@ -5,8 +5,10 @@ import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { privateLeagueRepository, type LeagueInvite } from "@/app/server/db/repositories/privateLeagueRepository";
 
-/** Those who play in a channel league, most of them in Telegram, or the members of another one. */
-export const peopleIn = async (l: LeagueInvite) => (l.channel ? channelTableRepository.playerCount(l.id, tournamentCodes(l.tournaments.map((x) => x.code))) : l._count.members);
+/** The members, or everybody in the table when some can be from Telegram. */
+export const peopleIn = async (l: LeagueInvite) => l.wasInTelegram
+    ? channelTableRepository.playerCount(l.id, { tournaments: tournamentCodes(l.tournaments.map((x) => x.code)), channel: l.channel !== null })
+    : l._count.members;
 
 const summary = async (l: LeagueInvite): Promise<FriendLeague> => ({
     id: l.id,

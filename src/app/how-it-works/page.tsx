@@ -31,7 +31,7 @@ export default async function HowItWorksPage() {
         telegram: (
             <>
                 <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5 }}>{t("guide.telegram.note")}</p>
-                <ButtonLink href="/channels" variant="brand" className="justify-self-start">{t("channels.title")}</ButtonLink>
+                <ButtonLink href="/leagues" variant="brand" className="justify-self-start">{t("guide.telegram.leagues")}</ButtonLink>
             </>
         ),
     };
