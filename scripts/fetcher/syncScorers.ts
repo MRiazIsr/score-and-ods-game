@@ -64,8 +64,9 @@ export async function syncScorers(
         console.log(`[syncScorers ${competitionId}] synced ${data.scorers.length} scorers`);
     } catch (e) {
         const status = axiosStatus(e);
-        if (status === 404) {
-            console.log(`[syncScorers ${competitionId}] not available (404)`);
+        // 403: the football-data.org plan has no scorers. The rest of the sync does not need them.
+        if (status === 403 || status === 404) {
+            console.log(`[syncScorers ${competitionId}] not available (${status})`);
             return;
         }
         throw e;

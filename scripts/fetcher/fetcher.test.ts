@@ -62,3 +62,15 @@ test("matches, standings and scorers are asked for by season", async () => {
         ["/competitions/2001/scorers", { season: 2026 }],
     ]);
 });
+
+const scorersAnswer = (status: number) =>
+    syncScorers({ get: () => Promise.reject({ response: { status } }) } as unknown as AxiosInstance, 2021, "season");
+
+test("scorers outside the plan do not fail the sync", async () => {
+    await expect(scorersAnswer(403)).resolves.toBeUndefined();
+    await expect(scorersAnswer(404)).resolves.toBeUndefined();
+});
+
+test("other scorers errors still fail the sync", async () => {
+    await expect(scorersAnswer(500)).rejects.toMatchObject({ response: { status: 500 } });
+});
