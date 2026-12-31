@@ -1,5 +1,6 @@
 "use server";
 
+import { ChannelGameMode } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -28,6 +29,8 @@ export interface CreateLeagueState {
 export type LeagueActionState = { message: string } | null;
 
 const Id = z.guid();
+/** See wireId: football is negative. */
+const GameIds = z.array(z.int().min(-2_147_483_647).max(2_147_483_647)).max(400);
 
 /** Any path empties the pages kept in the browser, so the preloaded lists of leagues are read again. */
 const refresh = () => revalidatePath("/league/[id]", "page");
@@ -166,6 +169,18 @@ export async function setLeagueRules(id: string, points: RulePoints | null): Pro
     const own = points && OwnRules.safeParse({ ...points, module: "own" });
     if (own && !own.success) return { message: (await getTranslations("privateLeague.errors"))("rules") };
     return changeLeague("setLeagueRules", [id], (me) => privateLeagueRepository.setRules(id, me, own && own.data), () => { forgetTables(id); refresh(); });
+}
+
+/** Whether all matches of the league count, or those its owner ticks. With Telegram on, the bot posts them. */
+export async function setLeagueGameMode(id: string, mode: ChannelGameMode): Promise<LeagueActionState> {
+    return changeLeague("setLeagueGameMode", [id], async (me) =>
+        z.enum(ChannelGameMode).safeParse(mode).success && privateLeagueRepository.setGameMode(id, me, mode, new Date()), () => { forgetTables(id); refresh(); });
+}
+
+/** `gameIds`: all ticks. Those that are left out are removed. */
+export async function selectLeagueGames(id: string, gameIds: number[]): Promise<LeagueActionState> {
+    return changeLeague("selectLeagueGames", [id], async (me) =>
+        GameIds.safeParse(gameIds).success && privateLeagueRepository.selectGames(id, me, gameIds, new Date()), () => { forgetTables(id); refresh(); });
 }
 
 export async function setLeaguePublic(id: string, isPublic: boolean): Promise<LeagueActionState> {

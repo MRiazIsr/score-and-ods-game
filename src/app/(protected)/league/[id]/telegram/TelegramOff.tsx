@@ -5,6 +5,7 @@ import { switchTelegramOn } from "@/app/actions/channelLeagues";
 import { zoneNames } from "@/app/client/lib/zoneName";
 import { channelLeagueRepository } from "@/app/server/db/repositories/channelLeagueRepository";
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
+import { gameModeOf } from "@/app/server/db/repositories/privateLeagueRepository";
 import { tournamentCodes } from "@/app/server/modules/leagues/tournaments";
 import { tableOnSite } from "@/app/server/modules/leagues/view";
 import { telegramConfig } from "@/app/server/modules/telegram/config";
@@ -24,7 +25,7 @@ export async function TelegramOff({ id, me }: { id: string; me: string }) {
     if (!league || league.ownerId !== me) notFound();
 
     const now = new Date();
-    const scope = { tournaments: tournamentCodes(league.tournaments.map((x) => x.code)), channel: false, rules: league.rules };
+    const scope = { tournaments: tournamentCodes(league.tournaments.map((x) => x.code)), channel: false, chosenFrom: league.chosenFrom, rules: league.rules };
     const [t, tGuide, locale, settings, { entries }, players, playing] = await Promise.all([
         getTranslations("channels"),
         getTranslations("guide.telegram"),
@@ -45,7 +46,7 @@ export async function TelegramOff({ id, me }: { id: string; me: string }) {
             </div>
 
             <Section title={t("on.button")}>
-                <ChannelSettingsForm action={switchTelegramOn.bind(null, id)} names={zoneNames(locale)} settings={settings} button={t("on.button")}>
+                <ChannelSettingsForm action={switchTelegramOn.bind(null, id)} names={zoneNames(locale)} settings={{ ...settings, mode: gameModeOf(league) }} button={t("on.button")}>
                     <div className="grid gap-2" style={{ margin: "4px 0 16px" }}>
                         <Note>{t("on.text")}</Note>
                         {entries[0]?.points > 0 && <p style={{ fontSize: 14, lineHeight: 1.5, fontWeight: 600 }}>{t("on.points")}</p>}

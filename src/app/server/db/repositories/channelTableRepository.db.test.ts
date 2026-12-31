@@ -22,7 +22,7 @@ describe.skipIf(!url)("channelTableRepository", async () => {
     const SEASON = 20262027;
     const DAY = "2026-12-24";
     const season = { season: String(SEASON) };
-    const LEAGUE: TableLeague = { tournaments: ["NHL"], channel: true, rules: standardRules };
+    const LEAGUE: TableLeague = { tournaments: ["NHL"], channel: true, chosenFrom: null, rules: standardRules };
     const rowsOf = (leagueId: string, part: MatchPart, postedOn?: string) => leagueTables.table(leagueId, LEAGUE, [{ tournament: "NHL", ...part }], { postedOn });
 
     let owner: string, league: string;

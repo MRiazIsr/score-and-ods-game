@@ -12,7 +12,7 @@ import { leagueDay } from "./leaguePrizes";
 
 // What the widget on somebody's website does. `player` is null before the first save.
 
-export interface WidgetLeague { id: string; name: string; tournaments: TournamentCode[]; channel: ChannelLeague | null; rules: ScoringRules }
+export interface WidgetLeague { id: string; name: string; tournaments: TournamentCode[]; channel: ChannelLeague | null; rules: ScoringRules; chosenFrom: Date | null }
 
 const SOON_MS = 7 * 24 * 3_600_000;
 /** Of each tournament: the last week of the NHL and the next one, with room. */
@@ -30,7 +30,7 @@ async function games(league: WidgetLeague, userId: string | null, now: Date, lan
     if (league.channel) return postedGames(league, userId, now, lang);
     const since = new Date(now.getTime() - PAST_MS);
     const lists = await Promise.all(tournaments.map((code) => matchesOf(code).find(code, { since }, userId, now, GAMES_READ)));
-    const all = lists.flat().sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map((m) => toLeagueGame(m, league, lang));
+    const all = (await channelPostRepository.chosenAmong(league.id, league.chosenFrom, lists.flat())).sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map((m) => toLeagueGame(m, league, lang));
     const soon = new Set(soonOnly(all.filter((g) => g.open), now));
     return overLast(all.filter((g) => soon.has(g) || Date.parse(g.startsAt) <= now.getTime()));
 }
@@ -63,7 +63,9 @@ export async function saveWidgetPicks<R extends string>(
     league: WidgetLeague, player: User | null, create: () => Promise<User | R>, picks: PickInput[], now: Date = new Date(),
 ): Promise<{ gameId: number; result: PickResult }[] | R> {
     const ids = picks.map((p) => p.gameId);
-    const matches = await (league.channel ? channelPostRepository.postedAmong(league, ids, now) : findByWire(league.tournaments, ids, null, now));
+    const matches = league.channel
+        ? await channelPostRepository.postedAmong(league, ids, now)
+        : await channelPostRepository.chosenAmong(league.id, league.chosenFrom, await findByWire(league.tournaments, ids, null, now));
     const open = new Map(matches.map((m) => [wireId(m), m.open]));
     const refused = (gameId: number): PickResult => (open.has(gameId) ? "closed" : "unknown");
     // Nothing to save: a request like that must not make a player.

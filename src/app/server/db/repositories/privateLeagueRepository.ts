@@ -1,5 +1,6 @@
 import { randomInt } from "crypto";
-import { Prisma } from "@prisma/client";
+import { type ChannelGameMode, Prisma } from "@prisma/client";
+import { findByWire, matchesOf } from "@/app/server/modules/matches";
 import { TOURNAMENTS, tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { type RulePoints, rulesOf } from "@/app/server/modules/scoring";
 import { prisma } from "../client";
@@ -19,7 +20,7 @@ const visible = { user: { isDeleted: false, isBanned: false } };
 const player = { select: { id: true, username: true, tag: true } } as const;
 const withCounts = {
     tournaments: { select: { code: true } },
-    channel: { select: { isOn: true, chatId: true, chatTitle: true, chatUsername: true } },
+    channel: { select: { isOn: true, chatId: true, chatTitle: true, chatUsername: true, timeZone: true } },
     owner: player,
     _count: { select: { members: { where: visible } } },
 } satisfies Prisma.PrivateLeagueInclude;
@@ -63,11 +64,21 @@ const PICTURE_COLUMN = { avatar: "avatarKey", banner: "bannerKey", background: "
 export interface SavedLook { background: string; accent: string; button: string | null }
 
 /** The league if it is the player's, locked, so that two changes at once cannot mix. */
-async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
+export async function lockOwn(tx: Prisma.TransactionClient, id: string, ownerId: string) {
     const [own] = await tx.$queryRaw<Record<(typeof PICTURE_COLUMN)[keyof typeof PICTURE_COLUMN], string | null>[]>`
         SELECT "avatar_key" AS "avatarKey", "banner_key" AS "bannerKey", "background_key" AS "backgroundKey", "promo_key" AS "promoKey"
         FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
     return own;
+}
+
+export const gameModeOf = ({ chosenFrom }: { chosenFrom: Date | null }): ChannelGameMode => (chosenFrom ? "SELECTED" : "ALL");
+
+/** Lock the league first. False: the mode is the same, and the owner goes on choosing from the old moment. */
+export async function writeGameMode(tx: Prisma.TransactionClient, id: string, mode: ChannelGameMode, now: Date): Promise<boolean> {
+    const all = mode === "ALL";
+    const { count } = await tx.privateLeague.updateMany({ where: { id, chosenFrom: all ? { not: null } : null }, data: { chosenFrom: all ? null : now } });
+    await tx.channelLeague.updateMany({ where: { id }, data: { mode } }); // for a rollback only
+    return count === 1;
 }
 
 export const privateLeagueRepository = {
@@ -256,6 +267,42 @@ export const privateLeagueRepository = {
         });
     },
 
+    /** Whether all matches count or those the owner ticks. In a channel the posts start again, see setTournaments. */
+    async setGameMode(id: string, ownerId: string, mode: ChannelGameMode, now: Date): Promise<boolean> {
+        return prisma.$transaction(async (tx) => {
+            if (!(await lockOwn(tx, id, ownerId))) return false;
+            if (await writeGameMode(tx, id, mode, now)) await tx.channelLeague.updateMany({ where: { id, activeFrom: { not: null } }, data: { activeFrom: now } });
+            return true;
+        });
+    },
+
+    /**
+     * Replaces the ticks of the matches that can still be predicted. Those that stay keep their time.
+     * Posted matches are not touched, and neither are those that have started: their points are in the table. `ids`: see wireId.
+     */
+    async selectGames(id: string, ownerId: string, ids: number[], now: Date): Promise<boolean> {
+        const league = await prisma.privateLeague.findFirst({ where: { id, ownerId }, select: { tournaments: { select: { code: true } } } });
+        if (!league) return false;
+        const codes = tournamentCodes(league.tournaments.map((t) => t.code));
+        const ticked = (await findByWire(codes, ids, null, now)).filter((m) => m.open);
+        return prisma.$transaction(async (tx) => {
+            await lockPlayer(tx, ownerId); // like claimMatches
+            if (!(await tx.privateLeague.count({ where: { id, ownerId } }))) return false; // deleted meanwhile
+            for (const code of codes) {
+                const { matches, startsAt } = matchesOf(code).sql(code, { all: true });
+                const kept = ticked.filter((m) => m.tournament === code).map((m) => m.id);
+                await tx.$executeRaw`
+                    DELETE FROM channel_league_games g USING ${matches}
+                    WHERE n.id = g.game_id AND g.league_id = ${id}::uuid AND g.tournament = ${code} AND g.day IS NULL
+                        AND n.status::text IN ('SCHEDULED', 'TIMED') AND ${startsAt} > ${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'
+                        AND g.game_id <> ALL(${kept}::int[])`;
+            }
+            // The rows left are the posted matches and the ticks that stay, and they are skipped.
+            await tx.channelLeagueGame.createMany({ data: ticked.map((m) => ({ leagueId: id, tournament: m.tournament, gameId: m.id, selectedAt: now })), skipDuplicates: true });
+            return true;
+        });
+    },
+
     /** Also replaces the invite link: the removed player knows the old one. */
     async removeMember(id: string, ownerId: string, userId: string): Promise<boolean> {
         if (userId === ownerId) return false;
@@ -280,7 +327,7 @@ export const privateLeagueRepository = {
     async forWidget(id: string) {
         const league = await prisma.privateLeague.findFirst({
             where: { id, widgetSites: { isEmpty: false }, owner: visible.user },
-            select: { id: true, name: true, scoring: true, tournaments: { select: { code: true } }, channel: true },
+            select: { id: true, name: true, scoring: true, chosenFrom: true, tournaments: { select: { code: true } }, channel: true },
         });
         return league && {
             id: league.id,
@@ -288,6 +335,7 @@ export const privateLeagueRepository = {
             tournaments: tournamentCodes(league.tournaments.map((x) => x.code)),
             channel: league.channel?.isOn ? league.channel : null,
             rules: rulesOf(league.scoring),
+            chosenFrom: league.chosenFrom,
         };
     },
 

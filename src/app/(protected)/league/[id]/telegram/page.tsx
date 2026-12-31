@@ -8,7 +8,7 @@ import { channelLeagueRepository } from "@/app/server/db/repositories/channelLea
 import { channelTableRepository } from "@/app/server/db/repositories/channelTableRepository";
 import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { postNowEffect } from "@/app/server/modules/telegram/plan";
-import { matchesToTick } from "@/app/server/modules/telegram/choice";
+import { matchesToTick } from "@/app/server/modules/leagues/choice";
 import { plannedPosts } from "@/app/server/modules/telegram/posting";
 import { localDay, nextDay } from "@/app/server/modules/telegram/schedule";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
@@ -52,7 +52,7 @@ export default async function ChannelLeaguePage({ params }: ChannelParams) {
 
     const now = new Date();
     const { timeZone, mode } = league;
-    const scope = { tournaments: league.tournaments, channel: true, rules: league.rules };
+    const scope = { tournaments: league.tournaments, channel: true, chosenFrom: null, rules: league.rules };
     const state = connectionOf(league);
     const channel = league.chatTitle ?? "";
     const [t, locale, planned, choice, posts, players, playing, face] = await Promise.all([

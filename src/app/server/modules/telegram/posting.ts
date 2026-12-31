@@ -112,7 +112,7 @@ async function postResults(league: Channel, bot: BotApi, day: string, now: Date)
     const settled = games.every((g) => g.outcome !== "running") && !(await posts.hasUnscored(league, day));
     if (!settled && now.getTime() < due + RESULTS_WAIT_MS) return null;
 
-    const scope = { tournaments: league.tournaments, channel: true, rules: league.rules };
+    const scope = { tournaments: league.tournaments, channel: true, chosenFrom: null, rules: league.rules };
     const tableOf = async (period: TablePeriod, postedOn?: string) =>
         leagueTables.table(league.id, scope, await leagueTables.parts(scope, period, now), { postedOn });
     const [best, table, players] = await Promise.all([

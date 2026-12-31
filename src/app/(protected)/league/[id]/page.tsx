@@ -2,14 +2,13 @@ import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { requireUser } from "@/app/lib/auth/requireUser";
 import { publicUrl } from "@/app/lib/oauth/url";
-import { privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
+import { gameModeOf, privateLeagueRepository } from "@/app/server/db/repositories/privateLeagueRepository";
 import { userRepository } from "@/app/server/db/repositories/userRepository";
 import type { ScoreBoardPeriod } from "@/app/server/modules/competitions/types";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
 import { standardRules } from "@/app/server/modules/scoring";
 import { isPictureStorageConfigured } from "@/app/server/services/pictureStorage";
-import { channelLeagueOnSite, tableOnSite } from "@/app/server/modules/leagues/view";
-import { telegramConfig } from "@/app/server/modules/telegram/config";
+import { channelLeagueOnSite, chosenGames, tableOnSite } from "@/app/server/modules/leagues/view";
 import { leagueMarks, prizeSettings, prizeView, prizeWinners } from "@/app/server/services/prizes";
 import { connectionOf } from "./telegram/connection";
 import { findLeague } from "./findLeague";
@@ -29,15 +28,16 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
     const tournaments = tournamentCodes(league.tournaments.map((x) => x.code));
     const shown = tournaments.find((code) => code === asked) ?? (tournaments.length === 1 ? tournaments[0] : "all");
     const { channel } = league;
-    const channelSettings = telegramConfig() !== null;
     const [locale, hasWidgetPlayers] = await Promise.all([getLocale(), userRepository.hasWidgetPlayers(league.id)]);
     // Under a tag stands the username, but not next to the names of a widget.
     const usernames = new Map(hasWidgetPlayers ? [] : league.members.flatMap(({ user }) => (user.tag ? [[user.id, user.username] as const] : [])));
+    // Null: every match of the tournaments counts.
+    const chosen = !channel && league.chosenFrom ? chosenGames({ id: league.id, tournaments }, me) : null;
     const board = async (period: ScoreBoardPeriod, shown: TournamentCode | "all") => {
         const only = shown === "all" ? undefined : shown;
         if (channel) return channelLeagueOnSite({ id: league.id, tournaments }, me, period, new Date(), only);
         const table = await tableOnSite(league.id, me, period, new Date(), only);
-        return { ...table, entries: table.entries.map((e) => ({ ...e, userName: usernames.get(e.userId) ?? "" })), games: [] };
+        return { ...table, entries: table.entries.map((e) => ({ ...e, userName: usernames.get(e.userId) ?? "" })), games: await chosen };
     };
     const [{ entries, below, games }, banned, prizes, settings, winners, marks] = await Promise.all([
         board(period, shown),
@@ -74,9 +74,9 @@ export default async function LeaguePage({ params, searchParams }: LeagueParams)
                 state: connectionOf(channel),
                 title: channel.chatTitle,
                 username: channel.chatUsername,
-                games,
             }}
-            gameChoice={channel && channelSettings && league.ownerId === me && <GameChoice leagueId={league.id} ownerId={me} />}
+            games={games}
+            gameChoice={league.ownerId === me && <GameChoice leagueId={league.id} tournaments={tournaments} mode={gameModeOf(league)} channel={channel} />}
             banned={banned}
             prizes={prizes}
             prizeSettings={settings}

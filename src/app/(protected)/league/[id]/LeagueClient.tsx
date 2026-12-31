@@ -31,8 +31,6 @@ interface ChannelSide {
     state: Connection;
     title: string | null;
     username: string | null;
-    /** Posted games that can still be predicted. */
-    games: MatchView[];
 }
 
 interface LeagueClientProps {
@@ -47,7 +45,9 @@ interface LeagueClientProps {
     hasWidgetPlayers: boolean;
     /** Of a league that is played in a Telegram channel. */
     channel: ChannelSide | null;
-    /** For the owner of such a league: which games the bot posts. */
+    /** The posted or chosen games that can still be predicted. Null: every match counts. */
+    games: MatchView[] | null;
+    /** For the owner: which games count. */
     gameChoice: ReactNode;
     /** Those who cannot come back. Only the owner gets them. */
     banned: { userId: string; name: string }[];
@@ -66,7 +66,7 @@ interface LeagueClientProps {
     me: string;
 }
 
-export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, hasWidgetPlayers, channel, gameChoice, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
+export default function LeagueClient({ league, inviteUrl, entries, hasResults, below, hasWidgetPlayers, channel, games, gameChoice, banned, prizes, prizeSettings, winners, marks, shown, period, canUpload, me }: LeagueClientProps) {
     const tPrizes = useTranslations("prizes");
     const t = useTranslations("privateLeague");
     const tConnect = useTranslations("channels.connect");
@@ -132,6 +132,7 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
                 <p className="text-ink2" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }}>
                     {below && <strong className="block text-ink">{t("channel.below", below)}</strong>}
                     {t(channel ? "channel.scoringNote" : league.wasInTelegram ? "channel.scoringNoteOff" : hasWidgetPlayers ? "widget.scoringNote" : "scoringNote")}
+                    {!channel && games && ` ${t("chosen.note")}`}
                     {league.ownRules && ` ${t("rules.note", league.rules)}`}
                     {view.shown === "all" && ` ${t("sumNote")}`}
                     {view.shown === "all" && league.tournaments.includes("NHL") && ` ${t("sumNoteNhl")}`}
@@ -146,11 +147,11 @@ export default function LeagueClient({ league, inviteUrl, entries, hasResults, b
                 </section>
             )}
 
-            {channel && (
+            {games && (
                 <section>
                     <h2 className="font-display" style={{ fontSize: 18, fontWeight: 700 }}>{t("channel.games")}</h2>
-                    <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, margin: "4px 0 14px" }}>{t(channel.games.length ? "channel.gamesText" : "channel.noGames")}</p>
-                    <MatchDays matches={channel.games} />
+                    <p className="text-ink2" style={{ fontSize: 14, lineHeight: 1.5, margin: "4px 0 14px" }}>{t(`${channel ? "channel" : "chosen"}.${games.length ? "gamesText" : "noGames"}`)}</p>
+                    <MatchDays matches={games} />
                 </section>
             )}
 

@@ -53,14 +53,14 @@ export const channelPostRepository = {
             .filter((m) => m.posted || m.match.open);
     },
 
-    /** Posted matches that are not over or started after `since`, in order of start, with the picks of this player only. */
-    async posted(league: League, since: Date, userId: string | null, now: Date): Promise<MatchView[]> {
+    /** Posted matches that are not over or started after `since`, in order of start, with the picks of this player only. `ticked`: also those that are only ticked. */
+    async posted(league: League, since: Date, userId: string | null, now: Date, ticked = false): Promise<MatchView[]> {
         return matchesIn(league, userId, now, async (code) => {
             const { matches, startsAt } = matchesOf(code).sql(code, { all: true });
             // As text with its zone, see claimMatches.
             const rows = await prisma.$queryRaw<{ id: number }[]>`
                 SELECT n.id FROM channel_league_games g JOIN ${matches} ON n.id = g.game_id
-                WHERE g.league_id = ${league.id}::uuid AND g.tournament = ${code} AND g.day IS NOT NULL
+                WHERE g.league_id = ${league.id}::uuid AND g.tournament = ${code} AND (${ticked} OR g.day IS NOT NULL)
                     AND (n.status::text NOT IN ('FINISHED', 'CANCELED', 'POSTPONED') OR ${startsAt} >= ${since.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
             return rows.map((r) => r.id);
         });
@@ -71,6 +71,13 @@ export const channelPostRepository = {
         const found = await findByWire(tournaments, ids, null, now);
         const rows = await rowsOf(id, found);
         return found.filter((m) => rows.get(keyOf(m))?.day);
+    },
+
+    /** For a league without Telegram: those among these that count, see countedMatches. */
+    async chosenAmong(id: string, chosenFrom: Date | null, matches: MatchView[]): Promise<MatchView[]> {
+        if (!chosenFrom) return matches;
+        const rows = await rowsOf(id, matches);
+        return matches.filter((m) => new Date(m.startsAt) < chosenFrom || rows.has(keyOf(m)));
     },
 
     /** Days from `since` on that have a post of this kind. */
@@ -94,7 +101,7 @@ export const channelPostRepository = {
 
     /** Whether a finished match of the day has a prediction without points. In SQL: there can be thousands of them. */
     async hasUnscored({ id, tournaments }: League, day: string): Promise<boolean> {
-        const sources = countedMatches(id, { tournaments, channel: true }, tournaments.map((tournament) => ({ tournament, all: true })), day);
+        const sources = countedMatches(id, { channel: true, chosenFrom: null }, tournaments.map((tournament) => ({ tournament, all: true })), day);
         const [{ unscored }] = await prisma.$queryRaw<{ unscored: boolean }[]>`
             SELECT EXISTS (${Prisma.join(sources.map((s) => Prisma.sql`
                 SELECT 1 FROM ${s.matches} JOIN ${s.predictions} ON ${s.on}

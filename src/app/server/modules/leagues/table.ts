@@ -26,7 +26,8 @@ export interface TableRow {
 
 /** `channel`: Telegram is on, only the matches posted in the channel count. */
 export interface LeagueScope { tournaments: TournamentCode[]; channel: boolean }
-export interface TableLeague extends LeagueScope { rules: ScoringRules }
+/** `chosenFrom`: without Telegram, see PrivateLeague. */
+export interface TableLeague extends LeagueScope { rules: ScoringRules; chosenFrom: Date | null }
 
 /** What one tournament gives to a table. */
 export type LeaguePart = { tournament: TournamentCode } & MatchPart;
@@ -80,12 +81,15 @@ export const leaguePlayers = (leagueId: string, { channel, tournaments }: League
         UNION ALL ${widgetPlayers(leagueId)})`;
 
 /** The matches that count, one source for each part. `postedOn`: only those in the channel's post of this day. */
-export const countedMatches = (leagueId: string, { channel }: LeagueScope, parts: LeaguePart[], postedOn?: string) => parts.map((part) => {
+export const countedMatches = (leagueId: string, { channel, chosenFrom }: Pick<TableLeague, "channel" | "chosenFrom">, parts: LeaguePart[], postedOn?: string) => parts.map((part) => {
     const source = matchesOf(part.tournament).sql(part.tournament, part);
-    if (!channel) return source;
-    const day = postedOn ? Prisma.sql`g.day = ${postedOn}::date` : Prisma.sql`g.day IS NOT NULL`;
-    const posted = Prisma.sql`EXISTS (SELECT 1 FROM channel_league_games g WHERE g.league_id = ${leagueId}::uuid AND g.tournament = ${part.tournament} AND g.game_id = n.id AND ${day})`;
-    return { ...source, where: Prisma.sql`${source.where} AND ${posted}` };
+    if (!channel && !chosenFrom) return source;
+    const chosen = (day: Prisma.Sql) =>
+        Prisma.sql`EXISTS (SELECT 1 FROM channel_league_games g WHERE g.league_id = ${leagueId}::uuid AND g.tournament = ${part.tournament} AND g.game_id = n.id AND ${day})`;
+    const counts = channel ? chosen(postedOn ? Prisma.sql`g.day = ${postedOn}::date` : Prisma.sql`g.day IS NOT NULL`)
+        // Ticked, or posted while Telegram was on: the players have predicted it. As text with its zone, see claimMatches.
+        : Prisma.sql`(${source.startsAt} < ${chosenFrom!.toISOString()}::timestamptz AT TIME ZONE 'UTC' OR ${chosen(Prisma.sql`true`)})`;
+    return { ...source, where: Prisma.sql`${source.where} AND ${counts}` };
 });
 
 /** The predictions that count in these parts, of anybody, with their points by the rules of the league. */

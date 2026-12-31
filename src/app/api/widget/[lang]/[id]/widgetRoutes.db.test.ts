@@ -147,6 +147,14 @@ describe.skipIf(!url)("widget routes", async () => {
         expect((await answer(call(league.GET, null)))[1].games).toHaveLength(1);
     });
 
+    test("where the owner chooses the games, the widget has only those", async () => {
+        await leagues.setGameMode(id, owner, "SELECTED", new Date());
+        await leagues.selectGames(id, owner, [-1], new Date());
+        forgetTables(id);
+        expect((await answer(call(league.GET, null)))[1].games.map((g: { id: number }) => g.id)).toEqual([-1]);
+        expect(await answer(call(picks.PUT, key(3), { picks: both, player: mark }))).toEqual([200, { results: [{ gameId: NHL_GAME, result: "unknown" }, { gameId: -1, result: "saved" }] }]);
+    });
+
     test("a banned player is out", async () => {
         await call(picks.PUT, key(1), { picks: both, player: mark });
         const { id: player } = await db.user.findUniqueOrThrow({ where: { username: "mark77" } });

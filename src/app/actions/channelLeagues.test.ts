@@ -24,7 +24,6 @@ const spies = {
     off: spyOn(leagues, "switchOff"),
     find: spyOn(leagues, "findForOwner"),
     save: spyOn(leagues, "saveSettings"),
-    select: spyOn(leagues, "selectGames"),
     code: spyOn(leagues, "newConnectCode"),
     hide: spyOn(tables, "setHidden"),
     post: spyOn(posting, "postNow"),
@@ -43,8 +42,6 @@ const calls = {
     on: (id: string = ID) => actions.switchTelegramOn(id, {}, form()),
     off: (id: string = ID) => actions.switchTelegramOff(id),
     save: (id: string = ID) => actions.saveChannelSettings(id, {}, form()),
-    mode: (id: string = ID) => actions.setChannelMode(id, "SELECTED"),
-    select: (id: string = ID) => actions.selectChannelGames(id, [2026020602]),
     connect: (id: string = ID) => actions.connectChannel(id),
     post: (id: string = ID) => actions.postChannelNow(id, "2026-12-26"),
     hide: (id: string = ID) => actions.setChannelPlayerHidden(id, PLAYER, true),
@@ -66,7 +63,6 @@ beforeEach(() => {
     spies.off.mockResolvedValue(true);
     spies.find.mockResolvedValue(league);
     spies.save.mockResolvedValue(true);
-    spies.select.mockResolvedValue(true);
     spies.code.mockResolvedValue("abcdefghij");
     spies.hide.mockResolvedValue(true);
     spies.post.mockResolvedValue("sent");
@@ -104,7 +100,7 @@ describe.each(Object.entries(calls))("%s: a league", (_name, call) => {
     test("of another owner: a message", async () => {
         spies.find.mockResolvedValue(null);
         spies.code.mockResolvedValue(null);
-        for (const spy of [spies.on, spies.off, spies.save, spies.select, spies.hide]) spy.mockResolvedValue(false);
+        for (const spy of [spies.on, spies.off, spies.save, spies.hide]) spy.mockResolvedValue(false);
         expect(await call()).toMatchObject({ message: "notAllowed" });
         expect(spies.post).not.toHaveBeenCalled();
     });
@@ -147,27 +143,7 @@ describe("settings", () => {
     });
 });
 
-describe("the way games are chosen", () => {
-    test("changes alone, the other settings stay", async () => {
-        expect(await calls.mode()).toBeNull();
-        expect(spies.save).toHaveBeenCalledWith(ID, `u${user}`, expect.objectContaining({ ...settings, mode: "SELECTED" }), expect.any(Date));
-        expect(refreshed).toHaveBeenCalledWith("/league/[id]", "page");
-    });
-
-    test("an unknown one is refused", async () => {
-        expect(await actions.setChannelMode(ID, "SOME" as never)).toEqual({ message: "notAllowed" });
-        expectNoChange();
-    });
-});
-
-test.each([[["1"]], [[1.5]], [[-3e9]], [[3e9]], ["1"], [Array(401).fill(1)]])("ticks %p are refused", async (ids) => {
-    expect(await actions.selectChannelGames(ID, ids as number[])).toEqual({ message: "notAllowed" });
-    expectNoChange();
-});
-
-test("ticks and players change for the owner only", async () => {
-    expect(await calls.select()).toBeNull();
-    expect(spies.select).toHaveBeenCalledWith(ID, `u${user}`, [2026020602], expect.any(Date));
+test("players are hidden for the owner only", async () => {
     expect(await calls.hide()).toBeNull();
     expect(spies.hide).toHaveBeenCalledWith(ID, `u${user}`, PLAYER, true);
 });
