@@ -48,13 +48,16 @@ not simply a league. It should be: Telegram is a module that is connected to a l
 2. The owner of any league has the tab "Telegram", as with the widget. The module is switched on there.
 3. The bot posts matches of the tournaments chosen in the league.
 4. While Telegram is on, only posted matches count, as now. A league that already has points says so before it is switched on.
-5. Switching off stops the posts and counts all matches again. Players and predictions stay.
+5. Switching off stops the posts. Players and predictions stay. The matches count by the choice of the league (6).
+6. Since 2026-12-31 the choice of games belongs to the league, with Telegram or without it (decided by the owner). By default all matches count.
+   When the owner chooses, those that started before that moment (`private_leagues.chosen_from`) and the ticked ones count: in the table, the prizes and the widget.
 
 ## Database
 
 - `channel_league_games` gets the code of the tournament. The foreign key to `nhl_games` goes: the adapter checks that a match exists.
 - `private_leagues.scoring` has the module of the rules and its settings. NULL, the default, means our rules.
 - The version of step 2 keeps a unique index on `(league_id, game_id)` and the default `NHL` for the version before it. Step 3 drops both.
+- `channel_league_games` belongs to `private_leagues` since 2026-12-31. `channel_leagues.mode` is only written, for a rollback: drop it in a later release.
 - Matches and predictions are not moved. Every migration must work with the version before it (`deploy/README.md`).
 
 ## Order of work, one pull request each

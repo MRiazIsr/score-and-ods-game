@@ -6,7 +6,7 @@ import { standardRules } from "@/app/server/modules/scoring";
 export async function addChannelLeague(db: PrismaClient, data: Omit<Prisma.ChannelLeagueUncheckedCreateInput, "id">, tournaments: TournamentCode[] = ["NHL"]) {
     const { ownerId, name } = data;
     const { id } = await db.privateLeague.create({
-        data: { ownerId, name, inviteCode: crypto.randomUUID().slice(0, 10), members: { create: { userId: ownerId } }, tournaments: { create: tournaments.map((code) => ({ code })) } },
+        data: { ownerId, name, chosenFrom: data.mode === "SELECTED" ? new Date(0) : null, inviteCode: crypto.randomUUID().slice(0, 10), members: { create: { userId: ownerId } }, tournaments: { create: tournaments.map((code) => ({ code })) } },
     });
     return { ...(await db.channelLeague.create({ data: { ...data, id } })), tournaments, rules: standardRules };
 }

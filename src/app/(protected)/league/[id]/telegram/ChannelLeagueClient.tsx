@@ -3,23 +3,21 @@
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { ChannelGameMode } from "@prisma/client";
-import { useTranslations } from "next-intl";
-import { connectChannel, postChannelNow, selectChannelGames, setChannelMode, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
-import { banLeagueMember } from "@/app/actions/leagues";
+import { useLocale, useTranslations } from "next-intl";
+import { connectChannel, postChannelNow, setChannelPlayerHidden } from "@/app/actions/channelLeagues";
+import { banLeagueMember, selectLeagueGames, setLeagueGameMode } from "@/app/actions/leagues";
 import { LeagueAction } from "@/app/client/components/leagues/LeagueAction";
 import { Chip } from "@/app/client/components/stadium/Chip";
 import { Button, buttonClass } from "@/app/client/components/ui/Button";
 import { SubmitButton } from "@/app/client/components/ui/SubmitButton";
 import { isFocusLost } from "@/app/client/lib/focus";
 import { useFailure } from "@/app/client/lib/useFailure";
+import { useHydrated } from "@/app/client/lib/useHydrated";
 import type { AdminPlayer } from "@/app/server/db/repositories/channelTableRepository";
 import type { Connection } from "./connection";
 
-export interface DayOfGames {
-    title: string;
-    /** `id`: see wireId. `tournament`: only when the league has several. */
-    games: { id: number; time: string; teams: string; tournament?: string; posted: boolean; ticked: boolean }[];
-}
+/** `id`: see wireId. `tournament`: only when the league has several. */
+export interface GameToTick { id: number; startsAt: string; teams: string; tournament?: string; posted: boolean; ticked: boolean }
 
 function ErrorText({ children }: { children?: string | null }) {
     return <p role="alert" style={{ fontSize: 13, color: "var(--loss-ink)", marginTop: children ? 6 : 0 }}>{children}</p>;
@@ -130,18 +128,23 @@ export function PostNow({ leagueId, day, question, children }: { leagueId: strin
     );
 }
 
-/** Switches to the other way of choosing the games. */
-export function SwitchMode({ leagueId, mode }: { leagueId: string; mode: ChannelGameMode }) {
+/** Switches to the other way of choosing the games. `telegram`: it is on. */
+export function SwitchMode({ leagueId, mode, telegram }: { leagueId: string; mode: ChannelGameMode; telegram: boolean }) {
     const t = useTranslations("channels.games");
     const tErrors = useTranslations("channels.errors");
     const failure = useFailure();
     const [error, setError] = useState<string>();
+    const change = () => setLeagueGameMode(leagueId, mode === "ALL" ? "SELECTED" : "ALL").catch((err) => ({ message: failure(err, tErrors("failed")) }));
+    // Here the played games get into the table at once, and choosing again does not take them out.
+    if (mode === "SELECTED" && !telegram) {
+        return <div style={{ marginTop: 14 }}><LeagueAction label={t("countAll")} question={t("countAllQuestion")} confirm={t("countAll")} action={change} /></div>;
+    }
     return (
         <div style={{ marginTop: 14 }}>
             <ActionButton
                 variant="outline"
                 run={async () => {
-                    const answer = await setChannelMode(leagueId, mode === "ALL" ? "SELECTED" : "ALL").catch((err) => ({ message: failure(err, tErrors("failed")) }));
+                    const answer = await change();
                     setError(answer?.message);
                 }}
             >
@@ -152,11 +155,13 @@ export function SwitchMode({ leagueId, mode }: { leagueId: string; mode: Channel
     );
 }
 
-export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGames[] }) {
+/** `timeZone`: of the channel. Without one the days are those of the viewer, which the server does not know: hidden until hydration. */
+export function GameTicks({ leagueId, games, timeZone }: { leagueId: string; games: GameToTick[]; timeZone?: string }) {
     const t = useTranslations("channels.games");
     const tErrors = useTranslations("channels.errors");
     const failure = useFailure();
-    const games = days.flatMap((d) => d.games);
+    const tag = useLocale() === "ru" ? "ru-RU" : "en-GB";
+    const hydrated = useHydrated();
     const [ticked, setTicked] = useState(() => new Set(games.filter((g) => g.ticked).map((g) => g.id)));
     const [pending, start] = useTransition();
     const [result, setResult] = useState<{ error?: string }>();
@@ -169,13 +174,23 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
     };
     const save = () => start(async () => {
         // Only what is on the page: a game that has started meanwhile is not there any more.
-        const answer = await selectChannelGames(leagueId, games.filter((g) => !g.posted && ticked.has(g.id)).map((g) => g.id))
+        const answer = await selectLeagueGames(leagueId, games.filter((g) => !g.posted && ticked.has(g.id)).map((g) => g.id))
             .catch((err) => ({ message: failure(err, tErrors("failed")) }));
         setResult({ error: answer?.message });
     });
 
+    const format = (options: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat(tag, { hourCycle: "h23", timeZone: timeZone ?? (hydrated ? undefined : "UTC"), ...options });
+    const dayTitle = format({ weekday: "short", day: "numeric", month: "long" });
+    const time = format({ hour: "2-digit", minute: "2-digit" });
+    const byDay = new Map<string, GameToTick[]>();
+    for (const game of games) {
+        const title = dayTitle.format(new Date(game.startsAt));
+        byDay.set(title, [...(byDay.get(title) ?? []), game]);
+    }
+    const days = [...byDay].map(([title, games]) => ({ title, games }));
     const done = days.filter((d) => d.games.every((g) => g.posted));
-    const list = (shown: DayOfGames[]) => (
+    const list = (shown: typeof days) => (
         <div className="grid gap-5" style={{ marginBottom: 18 }}>
             {shown.map((day) => (
                 <fieldset key={day.title}>
@@ -190,7 +205,7 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
                                     onChange={() => toggle(g.id)}
                                     style={{ width: 18, height: 18, flexShrink: 0, accentColor: "var(--brand)" }}
                                 />
-                                <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 42 }}>{g.time}</span>
+                                <span className="font-display text-ink2" style={{ fontWeight: 600, minWidth: 42 }}>{time.format(new Date(g.startsAt))}</span>
                                 <span style={{ minWidth: 0 }}>
                                     {g.teams}
                                     {(g.tournament || g.posted) && <span className="block text-ink2" style={{ fontSize: 12 }}>{[g.tournament, g.posted && t("posted")].filter(Boolean).join(" · ")}</span>}
@@ -205,6 +220,7 @@ export function GameTicks({ leagueId, days }: { leagueId: string; days: DayOfGam
 
     return (
         <form
+            style={{ visibility: timeZone || hydrated ? undefined : "hidden" }}
             onSubmit={(e) => {
                 e.preventDefault();
                 save();

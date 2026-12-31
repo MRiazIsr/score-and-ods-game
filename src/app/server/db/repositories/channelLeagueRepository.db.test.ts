@@ -13,7 +13,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     process.env.DATABASE_URL = url;
     const db = new PrismaClient({ adapter: new PrismaPg(url) });
     const { channelLeagueRepository: leagues, MAX_CHANNEL_LEAGUES } = await import("./channelLeagueRepository");
-    const { matchesToTick } = await import("@/app/server/modules/telegram/choice");
+    const { matchesToTick } = await import("@/app/server/modules/leagues/choice");
     const { leagueTables } = await import("@/app/server/modules/leagues/table");
     const { channelTableRepository: tables } = await import("./channelTableRepository");
     const { privateLeagueRepository: site, MAX_MEMBERS } = await import("./privateLeagueRepository");
@@ -83,7 +83,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     test("switched off, the league is a usual one, and switched on again it has everything back", async () => {
         await addGames(1, 2);
         await connect();
-        await leagues.selectGames(league, owner, [1], NOW);
+        await site.selectGames(league, owner, [1], NOW);
         await db.channelLeaguePlayer.create({ data: { leagueId: league, userId: stranger, name: "S" } });
         const { code } = await get();
         const invited = async () => (await site.findAllForMember(owner))[0];
@@ -102,11 +102,10 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await leagues.findByCode(code)).toBeNull();
         expect(await leagues.connected()).toEqual([]);
         expect(await leagues.saveSettings(league, owner, { ...settings, mode: "SELECTED" }, NOW)).toBe(false);
-        expect(await leagues.selectGames(league, owner, [2], NOW)).toBe(false);
         expect(await leagues.newConnectCode(league, owner, NOW)).toBeNull();
         expect(await leagues.bindChannel("42", chat, NOW)).toEqual({ ok: false, reason: "noCode" });
         expect(await leagues.lastSettings(league, stranger)).toBeNull();
-        expect(await leagues.lastSettings(league, owner)).toEqual(settings);
+        expect(await leagues.lastSettings(league, owner)).toEqual({ timeZone: settings.timeZone, gamesTime: settings.gamesTime, resultsTime: settings.resultsTime });
         // The channel is free for another league of the owner.
         const second = await addLeague();
         expect(await connect(second)).toEqual({ ok: true, name: "Ice" });
@@ -209,10 +208,11 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         expect(await leagues.findByCode("nosuchcode")).toBeNull();
         expect(await leagues.findForOwner(league, stranger)).toBeNull();
         expect(await leagues.saveSettings(league, stranger, { ...settings, mode: "SELECTED" }, NOW)).toBe(false);
-        expect(await leagues.selectGames(league, stranger, [1], NOW)).toBe(false);
+        expect(await site.selectGames(league, stranger, [1], NOW)).toBe(false);
         expect(await leagues.newConnectCode(league, stranger, NOW)).toBeNull();
         expect(await site.delete(league, stranger)).toBeNull();
-        expect((await get()).mode).toBe("ALL");
+        expect(await site.setGameMode(league, stranger, "SELECTED", NOW)).toBe(false);
+        expect((await leagues.findForOwner(league, owner))!.mode).toBe("ALL");
         expect(await games()).toEqual([]);
         expect(await site.delete(league, owner)).toEqual([]);
         expect(await db.channelLeague.count({ where: { ownerId: owner } })).toBe(0);
@@ -301,7 +301,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
     test("binding the same league again keeps games and players", async () => {
         await addGames(1);
         await connect();
-        await leagues.selectGames(league, owner, [1], NOW);
+        await site.selectGames(league, owner, [1], NOW);
         await db.channelLeaguePlayer.create({ data: { leagueId: league, userId: stranger, name: "S" } });
         expect(await connect()).toEqual({ ok: true, name: "Ice" });
         expect(await connect(league, owner, "42", { id: -100555, title: "Other", username: null }, later(5))).toEqual({ ok: true, name: "Ice" });
@@ -334,7 +334,7 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
         await addGames(1, 2, 3, 4, 5, 6);
         await db.nhlGame.update({ where: { id: 3 }, data: { status: "POSTPONED" } });
         for (const [id, days] of [[5, 14], [6, 21]]) await db.nhlGame.update({ where: { id }, data: { startsAt: later(days * 24 * 60) } });
-        await leagues.selectGames(league, owner, [1, 2], NOW);
+        await site.selectGames(league, owner, [1, 2], NOW);
         await db.channelLeagueGame.update({ where: { leagueId_tournament_gameId: { leagueId: league, tournament: "NHL", gameId: 1 } }, data: { day: NOW } });
         const shown = async (id: string, now: Date) =>
             (await matchesToTick({ id, tournaments: ["NHL"] }, now)).map((g) => [g.match.id, g.ticked, g.posted]);
@@ -347,13 +347,51 @@ describe.skipIf(!url)("channelLeagueRepository", async () => {
 
     test("replacing ticks keeps posted games and the time of the ticks that stay", async () => {
         await addGames(1, 2, 3, 4);
-        expect(await leagues.selectGames(league, owner, [1, 2, 2, 999], NOW)).toBe(true);
+        expect(await site.selectGames(league, owner, [1, 2, 2, 999], NOW)).toBe(true);
         expect(await games()).toEqual([[1, NOW, false], [2, NOW, false]]);
         await db.channelLeagueGame.update({ where: { leagueId_tournament_gameId: { leagueId: league, tournament: "NHL", gameId: 1 } }, data: { day: NOW } });
         await db.channelLeagueGame.create({ data: { leagueId: league, tournament: "NHL", gameId: 4, day: NOW } });
-        expect(await leagues.selectGames(league, owner, [2, 3, 4], later(1))).toBe(true);
+        expect(await site.selectGames(league, owner, [2, 3, 4], later(1))).toBe(true);
         expect(await games()).toEqual([[1, NOW, true], [2, NOW, false], [3, later(1), false], [4, null, true]]);
-        expect(await leagues.selectGames(league, owner, [], later(2))).toBe(true);
+        expect(await site.selectGames(league, owner, [], later(2))).toBe(true);
         expect(await games()).toEqual([[1, NOW, true], [4, null, true]]);
+    });
+
+    test("a match that has started keeps its tick, gets no new one, and neither does a postponed one", async () => {
+        await addGames(1, 2, 3, 4, 5);
+        await site.selectGames(league, owner, [1, 2, 3], NOW);
+        await db.nhlGame.updateMany({ where: { id: { in: [1, 4] } }, data: { startsAt: later(1) } });
+        await db.nhlGame.update({ where: { id: 2 }, data: { status: "POSTPONED" } });
+        expect(await site.selectGames(league, owner, [4, 5], later(2))).toBe(true);
+        expect(await games()).toEqual([[1, NOW, false], [2, NOW, false], [5, later(2), false]]);
+    });
+
+    test("the choice belongs to the league: it is there before Telegram, with it and after it", async () => {
+        const { id } = (await site.create(owner, "Friends", ["NHL"]))!;
+        const chosenFrom = async () => (await db.privateLeague.findUniqueOrThrow({ where: { id } })).chosenFrom;
+        await addGames(1);
+        expect(await chosenFrom()).toBeNull();
+        expect(await site.setGameMode(id, owner, "SELECTED", NOW)).toBe(true);
+        expect(await site.selectGames(id, owner, [1], NOW)).toBe(true);
+        expect((await matchesToTick({ id, tournaments: ["NHL"] }, NOW)).map((g) => [g.match.id, g.ticked])).toEqual([[1, true]]);
+        // Once more, also by Telegram: what has counted since the first time goes on counting.
+        expect(await site.setGameMode(id, owner, "SELECTED", later(1))).toBe(true);
+        expect(await leagues.switchOn(id, owner, { ...settings, mode: "SELECTED" }, later(2))).toBe(true);
+        expect(await chosenFrom()).toEqual(NOW);
+        expect((await leagues.findForOwner(id, owner))!.mode).toBe("SELECTED");
+
+        await connect();
+        await db.channelLeague.updateMany({ where: { id }, data: { activeFrom: NOW } });
+        expect(await site.setGameMode(id, owner, "SELECTED", later(3))).toBe(true);
+        expect((await get(id)).activeFrom).toEqual(NOW);
+        expect(await site.setGameMode(id, owner, "ALL", later(4))).toBe(true);
+        expect(await get(id)).toMatchObject({ mode: "ALL", activeFrom: later(4) });
+        expect((await leagues.findForOwner(id, owner))!.mode).toBe("ALL");
+        expect(await leagues.saveSettings(id, owner, { ...settings, mode: "SELECTED" }, later(5))).toBe(true);
+        expect(await leagues.switchOff(id, owner)).toBe(true);
+        expect(await chosenFrom()).toEqual(later(5));
+        expect(await db.channelLeagueGame.count({ where: { leagueId: id } })).toBe(1);
+        expect(await site.delete(id, owner)).toEqual([]);
+        expect(await db.channelLeagueGame.count()).toBe(0);
     });
 });

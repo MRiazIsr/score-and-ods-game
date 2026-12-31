@@ -116,6 +116,33 @@ describe.skipIf(!url)("prizes", async () => {
         expect(await ranking(league, { tournament: "PL", season })).toEqual([["Bobby", 3, 1]]);
     });
 
+    test("where the owner chooses the games, the ticked ones count and those from before the choice", async () => {
+        const league = await privateLeague(["PL", "NHL"]);
+        const ann = await member(league, "ann");
+        await db.competition.create({ data: { id: 2021, code: "PL", name: "PL", type: "LEAGUE" } });
+        const seasonId = (await db.season.create({ data: { competitionId: 2021, year: 2026 } })).id;
+        await db.team.createMany({ data: [1, 2].map((id) => ({ id, name: `F${id}` })) });
+        await db.match.createMany({ data: [1, 2].map((id) => ({ id, competitionId: 2021, seasonId, homeTeamId: 1, awayTeamId: 2, utcDate: new Date("2026-12-26T20:00:00Z"), status: "FINISHED" as const })) });
+        await db.userPrediction.createMany({ data: [1, 2].map((matchId) => ({ userId: ann, matchId, homeScore: 1, awayScore: 0, pointsAwarded: 3, pointsRule: "exact" })) });
+        await addGame(1); // before the choice
+        for (const id of [2, 3, 4]) await addGame(id, "2026-12-25");
+        for (const id of [1, 2, 3, 4]) await predict(ann, id, 1, "outcome");
+        const all = [["@ann", 10, 2]];
+        expect(await ranking(league, WEEK)).toEqual(all);
+
+        await db.privateLeague.update({ where: { id: league }, data: { chosenFrom: NOW } });
+        await db.channelLeagueGame.createMany({ data: [
+            { leagueId: league, tournament: "NHL", gameId: 2, selectedAt: NOW },
+            { leagueId: league, tournament: "NHL", gameId: 3, day: new Date("2026-12-25") }, // posted while Telegram was on
+            { leagueId: league, tournament: "PL", gameId: 1, selectedAt: NOW }, // not the NHL game with this id
+        ] });
+        expect(await ranking(league, WEEK)).toEqual([["@ann", 6, 1]]);
+        const scope = (await prizeRepository.league(league))!;
+        expect(await prizeRepository.periodGames(league, scope, WEEK)).toHaveLength(4);
+        await db.privateLeague.update({ where: { id: league }, data: { chosenFrom: null } });
+        expect(await ranking(league, WEEK)).toEqual(all);
+    });
+
     test("only the owner sets prizes and the note", async () => {
         const league = await privateLeague(["NHL"]);
         const other = await addUser("other");

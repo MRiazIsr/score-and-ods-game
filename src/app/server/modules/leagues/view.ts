@@ -98,6 +98,10 @@ export async function leagueTable(leagueId: string, account: User | null, period
     return { rows: rows.slice(0, SHORT_TABLE).map(publicRow), below, players };
 }
 
+/** Of a league without Telegram where the owner chooses the games: those a member can still predict. */
+export const chosenGames = async (league: Pick<Channel, "id" | "tournaments">, userId: string, now: Date = new Date()) =>
+    (await channelPostRepository.posted(league, now, userId, now, true)).filter((m) => m.open);
+
 /** For the page of the league on the site: the same table, and the posted games a member can still predict. */
 export async function channelLeagueOnSite(league: Pick<Channel, "id" | "tournaments">, userId: string, period: TablePeriod, now: Date = new Date(), only?: TournamentCode) {
     const [table, posted] = await Promise.all([

@@ -37,11 +37,8 @@ const Settings = z.object({
     gamesTime: Time,
     resultsTime: Time,
 });
-/** See wireId: football is negative. */
-const GameIds = z.array(z.int().min(-2_147_483_647).max(2_147_483_647)).max(400);
 
 const errorTexts = () => getTranslations("channels.errors");
-/** The choice of games is on the page of the league, the rest is in its tab. */
 const refresh = () => {
     revalidatePath("/league/[id]/telegram", "page");
     revalidatePath("/league/[id]", "page");
@@ -99,26 +96,6 @@ export async function saveChannelSettings(id: string, _: ChannelSettingsState, f
     if (result !== true) return result;
     refresh();
     return { saved: true };
-}
-
-export async function setChannelMode(id: string, mode: ChannelGameMode): Promise<LeagueActionState> {
-    const result = await asPlayer("setChannelMode", [id], async (me) => {
-        if (!Settings.shape.mode.safeParse(mode).success) return false;
-        const league = await leagues.findForOwner(id, me);
-        return league && leagues.saveSettings(id, me, { ...league, mode }, new Date());
-    });
-    if (result !== true) return result;
-    refresh();
-    return null;
-}
-
-/** `gameIds`: all ticks. Those that are left out are removed. */
-export async function selectChannelGames(id: string, gameIds: number[]): Promise<LeagueActionState> {
-    const result = await asPlayer("selectChannelGames", [id], async (me) =>
-        GameIds.safeParse(gameIds).success && leagues.selectGames(id, me, gameIds, new Date()));
-    if (result !== true) return result;
-    refresh();
-    return null;
 }
 
 /** Where the advertising banner leads. An empty one takes the banner off the mini app. */

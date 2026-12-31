@@ -13,7 +13,7 @@ import type { ChannelSettings } from "@/app/server/db/repositories/channelLeague
 import { isTimeZone, localDay, zonedInstant } from "@/app/server/modules/telegram/schedule";
 
 const DEFAULT_ZONE = "Europe/Moscow";
-const NEW: Omit<ChannelSettings, "timeZone"> = { mode: "ALL", gamesTime: "12:00", resultsTime: "09:00" };
+const NEW = { gamesTime: "12:00", resultsTime: "09:00" };
 
 /** The zone of this browser. Some report one that Intl itself does not accept. */
 function browserZone(): string {
@@ -35,8 +35,8 @@ const zoneNameOf = (id: string, { names, locale }: { names: Record<string, strin
 
 interface ChannelSettingsFormProps {
     action: (state: ChannelSettingsState, form: FormData) => Promise<ChannelSettingsState>;
-    /** Null: Telegram was never on in this league. */
-    settings: ChannelSettings | null;
+    /** Only the mode: Telegram was never on in this league. */
+    settings: Pick<ChannelSettings, "mode"> & Partial<ChannelSettings>;
     /** From zoneNames, by id. */
     names: Record<string, string>;
     button: string;
@@ -54,8 +54,8 @@ export default function ChannelSettingsForm({ action, settings, names, button, c
         {},
     );
     const [edited, setEdited] = useState(false);
-    const initial = settings ?? NEW;
-    const [chosenZone, setZone] = useState(settings?.timeZone);
+    const initial = { ...NEW, ...settings };
+    const [chosenZone, setZone] = useState(settings.timeZone);
     // The block with the games changes it too. An old value here would switch it back with the next save.
     const [mode, setMode] = useState({ saved: initial.mode, chosen: initial.mode });
     if (mode.saved !== initial.mode) setMode({ saved: initial.mode, chosen: initial.mode });
@@ -66,7 +66,7 @@ export default function ChannelSettingsForm({ action, settings, names, button, c
     const own = hydrated ? browserZone() : null;
     const zone = chosenZone ?? own ?? DEFAULT_ZONE;
     // Kept from the first render: every action brings equal but new names, and the list is slow to build.
-    const [list, setList] = useState({ locale, names, stored: settings?.timeZone });
+    const [list, setList] = useState({ locale, names, stored: settings.timeZone });
     if (list.locale !== locale) setList({ ...list, locale, names });
     const nameOf = useCallback((id: string) => zoneNameOf(id, list), [list]);
     const zones = useMemo(() => own && zoneOptions(list.stored ? [list.stored, own] : [own], nameOf, list.locale, now), [own, nameOf, list, now]);

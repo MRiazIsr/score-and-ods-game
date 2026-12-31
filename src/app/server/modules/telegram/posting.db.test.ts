@@ -380,7 +380,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         await addGame(2, msk("25 04:00"));
         expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, nothing: 1 });
         expect(await plannedPosts(league, msk("24 12:00"))).toEqual({ scheduled: null, now: null });
-        await leagues.selectGames(league.id, owner, [2], msk("24 11:00"));
+        await site.selectGames(league.id, owner, [2], msk("24 11:00"));
         expect(await runDuePosts(bot, msk("24 12:05"))).toEqual({ ...none, sent: 1 });
         expect(await games()).toEqual([[2, true, "24", msk("25 04:00")]]);
     });
@@ -388,9 +388,9 @@ describe.skipIf(!url)("channelPosting", async () => {
     test("a tick made after the time of the post waits for post now", async () => {
         const league = await addLeague({ mode: "SELECTED" });
         for (const [id, at] of [[1, "25 03:00"], [2, "25 04:00"], [3, "26 03:00"]] as const) await addGame(id, msk(at));
-        await leagues.selectGames(league.id, owner, [1, 3], msk("24 12:01"));
+        await site.selectGames(league.id, owner, [1, 3], msk("24 12:01"));
         expect(await runDuePosts(bot, msk("24 12:05"))).toEqual({ ...none, nothing: 1 });
-        await leagues.selectGames(league.id, owner, [1, 2, 3], msk("24 12:06"));
+        await site.selectGames(league.id, owner, [1, 2, 3], msk("24 12:06"));
         expect(await plannedPosts(league, msk("24 12:07"))).toMatchObject({
             scheduled: { at: msk("25 12:00"), games: [{ id: 3 }] }, now: { day: "2026-12-24", games: [{ id: 1 }, { id: 2 }] },
         });
@@ -438,9 +438,9 @@ describe.skipIf(!url)("channelPosting", async () => {
     test("post now for a late game leaves the scheduled post of the next day alone", async () => {
         const league = await addLeague({ mode: "SELECTED" });
         for (const [id, at] of [[1, "25 03:00"], [2, "25 04:00"], [3, "26 03:00"]] as const) await addGame(id, msk(at));
-        await leagues.selectGames(league.id, owner, [1], msk("24 11:00"));
+        await site.selectGames(league.id, owner, [1], msk("24 11:00"));
         await runDuePosts(bot, msk("24 12:00"));
-        await leagues.selectGames(league.id, owner, [2], msk("24 13:00"));
+        await site.selectGames(league.id, owner, [2], msk("24 13:00"));
         expect((await plannedPosts(league, msk("24 13:00"))).now).toMatchObject({ day: "2026-12-24", games: [{ id: 2 }] });
         // Two clicks at once and a run of the timer: still one more message.
         const clicks = await Promise.all([1, 2].map(() => postNow(league, "2026-12-24", bot, msk("24 13:00"))));
@@ -448,7 +448,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         expect(await postNow(league, "2026-12-24", bot, msk("24 13:01"))).toBe("already");
         expect(await runDuePosts(bot, msk("24 13:05"))).toEqual({ ...none, nothing: 1 });
         expect(messages).toHaveLength(2);
-        await leagues.selectGames(league.id, owner, [3], msk("25 10:00"));
+        await site.selectGames(league.id, owner, [3], msk("25 10:00"));
         await finish(1);
         // One results post for both parts, after the later game.
         expect(await runDuePosts(bot, msk("25 10:00"))).toEqual({ ...none, nothing: 1 });
@@ -507,7 +507,7 @@ describe.skipIf(!url)("channelPosting", async () => {
     test("a tick that vanishes between reading and claiming does not lose the game", async () => {
         const league = await addLeague({ mode: "SELECTED" });
         await addGame(1, msk("25 03:00"));
-        await leagues.selectGames(league.id, owner, [1], msk("24 11:00"));
+        await site.selectGames(league.id, owner, [1], msk("24 11:00"));
         let run!: Promise<unknown>;
         await db.$transaction(async (tx) => {
             await tx.channelLeagueGame.deleteMany();
@@ -539,7 +539,7 @@ describe.skipIf(!url)("channelPosting", async () => {
         const vlad = (at: string) => new Date(`2026-12-${at.replace(" ", "T")}:00+10:00`);
         for (const late of ["12:00", "12:04"]) {
             await db.nhlGame.deleteMany();
-            await db.channelLeague.deleteMany();
+            await db.privateLeague.deleteMany();
             const league = await addLeague({ timeZone: "Asia/Vladivostok" });
             await addGame(1, vlad("25 12:00"));
             await addGame(2, vlad("25 12:04"));
@@ -773,7 +773,7 @@ Arsenal – Chelsea <b>2:1</b>
             const league = await addLeague({ mode: "SELECTED" }, ["PL", "NHL"]);
             for (const id of [537, 538]) await addMatch(id, msk("24 18:00"));
             await addGame(1, msk("25 03:00"));
-            expect(await leagues.selectGames(league.id, owner, [-538, 1, -999], msk("24 11:00"))).toBe(true);
+            expect(await site.selectGames(league.id, owner, [-538, 1, -999], msk("24 11:00"))).toBe(true);
             expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, sent: 1 });
             expect((await db.channelLeagueGame.findMany({ orderBy: { gameId: "asc" } })).map((g) => [g.tournament, g.gameId])).toEqual([["NHL", 1], ["PL", 538]]);
         });
@@ -782,7 +782,7 @@ Arsenal – Chelsea <b>2:1</b>
             const league = await addLeague({ mode: "SELECTED" }, ["PL", "NHL"]);
             await addMatch(1, msk("24 18:00"));
             await addGame(1, msk("25 03:00"));
-            expect(await leagues.selectGames(league.id, owner, [-1, 1], msk("24 11:00"))).toBe(true);
+            expect(await site.selectGames(league.id, owner, [-1, 1], msk("24 11:00"))).toBe(true);
             expect(await runDuePosts(bot, msk("24 12:00"))).toEqual({ ...none, sent: 1 });
             expect((await db.channelLeagueGame.findMany({ orderBy: { tournament: "asc" } })).map((g) => [g.tournament, g.gameId, g.day !== null])).toEqual([["NHL", 1, true], ["PL", 1, true]]);
         });

@@ -9,6 +9,8 @@ const rename = mock(async (..._args: unknown[]) => true);
 const setTournaments = mock(async (..._args: unknown[]) => true);
 const setWidgetSites = mock(async (..._args: unknown[]) => true);
 const setRules = mock(async (..._args: unknown[]) => true);
+const setGameMode = mock(async (..._args: unknown[]) => true);
+const selectGames = mock(async (..._args: unknown[]) => true);
 const setPublic = mock(async (..._args: unknown[]) => true);
 const joinPublic = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
 const join = mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, leagueId: "l1" }));
@@ -19,12 +21,12 @@ const redirect = mock((path: string) => {
     throw new Error(`redirect ${path}`);
 });
 mock.module("@/app/actions/auth", () => ({ getSession: async () => session }));
-mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, setRules, joinPublic, join, ban, unban, setWidgetSites } }));
+mock.module("@/app/server/db/repositories/privateLeagueRepository", () => ({ privateLeagueRepository: { create, setTournaments, delete: removeLeague, rename, setPublic, setRules, setGameMode, selectGames, joinPublic, join, ban, unban, setWidgetSites } }));
 mock.module("@/app/server/services/pictureStorage", () => ({ removePicture }));
 mock.module("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 mock.module("next/cache", () => ({ revalidatePath }));
 mock.module("next/navigation", () => ({ redirect }));
-const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeagueRules, setLeaguePublic, joinPublicLeague, joinLeague, banLeagueMember, unbanLeagueMember, setWidgetSites: saveSites, switchWidgetOff } = await import("./leagues");
+const { createLeague, deleteLeague, setLeagueTournaments, renameLeague, setLeagueRules, setLeagueGameMode, selectLeagueGames, setLeaguePublic, joinPublicLeague, joinLeague, banLeagueMember, unbanLeagueMember, setWidgetSites: saveSites, switchWidgetOff } = await import("./leagues");
 
 const ID = "6f1c1c1e-8a57-4a39-9a55-0d6d2c3c1a11";
 const submit = (...codes: string[]) => {
@@ -41,6 +43,8 @@ beforeEach(() => {
     rename.mockClear();
     setPublic.mockClear();
     setRules.mockClear();
+    setGameMode.mockClear();
+    selectGames.mockClear();
     setWidgetSites.mockClear();
     joinPublic.mockClear();
     ban.mockClear();
@@ -110,6 +114,25 @@ test("the owner sets own points or goes back to ours, nobody else", async () => 
     expect(setRules).not.toHaveBeenCalled();
     setRules.mockImplementationOnce(async () => false);
     expect(await setLeagueRules(ID, points)).toEqual({ message: "notAllowed" });
+});
+
+test("the owner chooses the games of the league, with Telegram or without it", async () => {
+    expect(await setLeagueGameMode(ID, "SELECTED")).toBeNull();
+    expect(setGameMode).toHaveBeenCalledWith(ID, "u1", "SELECTED", expect.any(Date));
+    expect(await selectLeagueGames(ID, [2026020602, -538])).toBeNull();
+    expect(selectGames).toHaveBeenCalledWith(ID, "u1", [2026020602, -538], expect.any(Date));
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
+    setGameMode.mockImplementationOnce(async () => false);
+    selectGames.mockImplementationOnce(async () => false);
+    expect(await setLeagueGameMode(ID, "ALL")).toEqual({ message: "notAllowed" });
+    expect(await selectLeagueGames(ID, [1])).toEqual({ message: "notAllowed" });
+});
+
+test("a bad choice of games is refused", async () => {
+    expect(await setLeagueGameMode(ID, "SOME" as never)).toEqual({ message: "notAllowed" });
+    for (const ids of [["1"], [1.5], [-3e9], [3e9], "1", Array(401).fill(1)]) expect(await selectLeagueGames(ID, ids as never)).toEqual({ message: "notAllowed" });
+    expect(setGameMode).not.toHaveBeenCalled();
+    expect(selectGames).not.toHaveBeenCalled();
 });
 
 test("a deleted league takes its pictures along, a refused deletion does not", async () => {
@@ -190,10 +213,10 @@ test("the widget is switched on with websites, and off with a button of its own"
     expect(await saveSites(ID, "a.com")).toEqual({ message: "notAllowed" });
 });
 
-test("the kept table is read again once somebody joins, or the tournaments or the rules change", async () => {
+test("the kept table is read again once somebody joins, or the tournaments, the rules or the choice of games change", async () => {
     const load = mock(async () => null);
     const read = (id: string) => kept(id, "season", new Date(), load);
-    for (const [id, change] of [["l1", () => joinLeague("code")], ["l1", () => joinPublicLeague(ID)], [ID, () => setLeagueTournaments(ID, ["CL"])], [ID, () => setLeagueRules(ID, null)]] as const) {
+    for (const [id, change] of [["l1", () => joinLeague("code")], ["l1", () => joinPublicLeague(ID)], [ID, () => setLeagueTournaments(ID, ["CL"])], [ID, () => setLeagueRules(ID, null)], [ID, () => setLeagueGameMode(ID, "ALL")], [ID, () => selectLeagueGames(ID, [])]] as const) {
         await read(id);
         load.mockClear();
         await change().catch(() => {}); // joining redirects

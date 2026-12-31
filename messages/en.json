@@ -885,6 +885,11 @@
             "toLeagues": "To the leagues",
             "toHome": "Home page"
         },
+        "chosen": {
+            "gamesText": "Only these games give points: the owner of the league chose them.",
+            "noGames": "There are no open games now. New ones appear when the owner of the league chooses them.",
+            "note": "The owner of the league chooses the games: only the chosen ones give points. Games that started before that all count."
+        },
         "channel": {
             "heading": "Telegram channel",
             "open": "Open the channel",
@@ -943,8 +948,8 @@
         },
         "off": {
             "button": "Switch Telegram off",
-            "text": "The bot stops posting and the mini app closes. All matches of the league’s tournaments count again.",
-            "question": "Switch Telegram off? The channel is disconnected, and the table and the prizes count all matches again. Players, predictions and settings are kept.",
+            "text": "The bot stops posting and the mini app closes. Which games count then is set under “Choice of games” in the tab “League”.",
+            "question": "Switch Telegram off? The channel is disconnected, and the table and the prizes follow the choice of games in the tab “League”. Players, predictions and settings are kept.",
             "confirm": "Switch off"
         },
         "zoneNote": "Times on this page: {zone}.",
@@ -1011,6 +1016,10 @@
             "all": "The bot posts every game of the league’s tournaments. If you do not want all of them, tick the games yourself.",
             "choose": "Choose the games myself",
             "postAll": "Post all games",
+            "allCount": "Every game of the league’s tournaments counts. If you do not want all of them, tick the games yourself.",
+            "hintCount": "Tick the games and press “Save the choice”. Only the ticked ones give points in the league. Games that started before you began to choose all count.",
+            "countAll": "Count all games",
+            "countAllQuestion": "Count all games? The table and the prizes get the played games without a tick at once. If you choose games again later, their points stay.",
             "hintNew": "Tick the games for the posts and press “Save the choice”. The bot starts posting them when you connect a channel in the tab “Telegram”.",
             "zone": "Time of the games: {zone}."
         },
@@ -1201,7 +1210,7 @@
                 "2": "Decide who can join. With “Public league” ticked, all players see the league and join without a link. Otherwise they need the invite link.",
                 "3": "Send your friends the invite link from the page of the league. A league can have up to {max} members.",
                 "4": "Upload an avatar and a banner at the top of the page of the league.",
-                "5": "The rest is under “Manage the league”: the name, the tournaments, the rules for points, the prizes and the members. The prizes are promised and handed over by you, not by Pick The Score.",
+                "5": "The rest is under “Manage the league”: the name, the tournaments, the rules for points, the prizes and the members. If you do not want every match, tick yours under “Choice of games”. The prizes are promised and handed over by you, not by Pick The Score.",
                 "6": "You can show the league on your own website. The code for it is in the tab “Website”."
             }
         },
@@ -1218,7 +1227,7 @@
                 "6": "If you did not choose all games, tick the ones you need in the tab “League” and press “Save the choice”.",
                 "7": "The colors, the pictures and the advertising banner are in the tab “Telegram”, the prizes in the tab “League”."
             },
-            "note": "While Telegram is on, only the games that the bot has posted in the channel earn points in the league. Subscribers and members from the site are in one table. If you switch Telegram off, all matches count again.",
+            "note": "While Telegram is on, only the games that the bot has posted in the channel earn points in the league. Subscribers and members from the site are in one table. If you switch Telegram off, all matches count, or those you ticked in the tab “League”.",
             "leagues": "Open the leagues"
         }
     }

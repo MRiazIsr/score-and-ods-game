@@ -37,7 +37,7 @@ describe.skipIf(!url)("widget players", async () => {
         if (player === "taken") throw new Error("taken");
         return player;
     };
-    const names = async (leagueId: string) => (await leagueTables.table(leagueId, { tournaments: ["NHL"], channel: true, rules: standardRules }, [{ tournament: "NHL", all: true }])).map((r) => r.name);
+    const names = async (leagueId: string) => (await leagueTables.table(leagueId, { tournaments: ["NHL"], channel: true, chosenFrom: null, rules: standardRules }, [{ tournament: "NHL", all: true }])).map((r) => r.name);
 
     beforeEach(async () => {
         await wipe();
@@ -123,7 +123,7 @@ describe.skipIf(!url)("widget players", async () => {
         expect(await leagues.setWidgetSites(league, "00000000-0000-4000-8000-000000000000", ["a.com"])).toBe(false);
         expect(await leagues.setWidgetSites(league, owner, ["a.com", "b.org"])).toBe(true);
         expect(await leagues.widgetSites(league)).toEqual(["a.com", "b.org"]);
-        expect(await leagues.forWidget(league)).toEqual({ id: league, name: "Friday", tournaments: ["PL", "NHL"], channel: null, rules: standardRules });
+        expect(await leagues.forWidget(league)).toEqual({ id: league, name: "Friday", tournaments: ["PL", "NHL"], channel: null, rules: standardRules, chosenFrom: null });
         await leagues.setWidgetSites(channel, owner, ["a.com"]);
         expect((await leagues.forWidget(channel))?.channel?.code).toBe("abcdefghij");
         await db.user.update({ where: { id: owner }, data: { isBanned: true } });

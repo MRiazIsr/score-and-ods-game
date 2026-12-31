@@ -4,19 +4,18 @@ import { isUniqueViolation } from "@/app/lib/errors";
 import type { PostTimes } from "@/app/server/modules/telegram/schedule";
 import type { ChatName } from "@/app/server/modules/telegram/botApi";
 import { tournamentCodes, type TournamentCode } from "@/app/server/modules/leagues/tournaments";
-import { findByWire } from "@/app/server/modules/matches";
 import { rulesOf, type ScoringRules } from "@/app/server/modules/scoring";
 import { prisma } from "../client";
-import { lockPlayer, newCode } from "./privateLeagueRepository";
+import { gameModeOf, lockOwn, lockPlayer, newCode, writeGameMode } from "./privateLeagueRepository";
 
 export interface ChannelSettings extends PostTimes { mode: ChannelGameMode }
 
-/** With the tournaments and the rules of its league. */
+/** With the tournaments, the rules and the choice of games of its league. */
 export type Channel = ChannelLeague & { tournaments: TournamentCode[]; rules: ScoringRules };
 
-const include = { league: { select: { scoring: true, tournaments: { select: { code: true } } } } } satisfies Prisma.ChannelLeagueInclude;
+const include = { league: { select: { scoring: true, chosenFrom: true, tournaments: { select: { code: true } } } } } satisfies Prisma.ChannelLeagueInclude;
 const toChannel = ({ league, ...channel }: Prisma.ChannelLeagueGetPayload<{ include: typeof include }>): Channel =>
-    ({ ...channel, tournaments: tournamentCodes(league.tournaments.map((t) => t.code)), rules: rulesOf(league.scoring) });
+    ({ ...channel, mode: gameModeOf(league), tournaments: tournamentCodes(league.tournaments.map((t) => t.code)), rules: rulesOf(league.scoring) });
 
 export const MAX_CHANNEL_LEAGUES = 3;
 const CONNECT_CODE_MS = 3_600_000;
@@ -29,7 +28,7 @@ const settingsData = ({ mode, timeZone, gamesTime, resultsTime }: ChannelSetting
 /** Every read is of leagues where Telegram is on, except `lastSettings`. */
 export const channelLeagueRepository = {
     /** For a league of this owner. One that was on before gets back its link to the mini app, its players and its posts. */
-    async switchOn(id: string, ownerId: string, s: ChannelSettings): Promise<boolean | "tooMany"> {
+    async switchOn(id: string, ownerId: string, s: ChannelSettings, now: Date = new Date()): Promise<boolean | "tooMany"> {
         return prisma.$transaction(async (tx) => {
             await lockPlayer(tx, ownerId);
             // Locked: a new name must not come between, it is written in both.
@@ -37,9 +36,10 @@ export const channelLeagueRepository = {
                 SELECT "name" FROM "private_leagues" WHERE "id" = ${id}::uuid AND "owner_id" = ${ownerId}::uuid FOR UPDATE`;
             if (!league) return false;
             if ((await tx.channelLeague.count({ where: { ownerId, isOn: true, id: { not: id } } })) >= MAX_CHANNEL_LEAGUES) return "tooMany";
-            const again = await tx.channelLeague.updateMany({ where: { id, isOn: false }, data: { isOn: true, ...settingsData(s) } });
-            // One that is on already is skipped: a stale page must not change its times.
-            if (!again.count) await tx.channelLeague.createMany({ data: { id, ownerId, name: league.name, code: newCode(), ...settingsData(s) }, skipDuplicates: true });
+            let { count } = await tx.channelLeague.updateMany({ where: { id, isOn: false }, data: { isOn: true, ...settingsData(s) } });
+            // One that is on already is skipped: a stale page must not change its settings.
+            if (!count) ({ count } = await tx.channelLeague.createMany({ data: { id, ownerId, name: league.name, code: newCode(), ...settingsData(s) }, skipDuplicates: true }));
+            if (count) await writeGameMode(tx, id, s.mode, now);
             return true;
         });
     },
@@ -55,10 +55,10 @@ export const channelLeagueRepository = {
     },
 
     /** Those it had when it was switched off. */
-    async lastSettings(id: string, ownerId: string): Promise<ChannelSettings | null> {
+    async lastSettings(id: string, ownerId: string): Promise<PostTimes | null> {
         return prisma.channelLeague.findFirst({
             where: { id, ownerId, isOn: false },
-            select: { mode: true, timeZone: true, gamesTime: true, resultsTime: true },
+            select: { timeZone: true, gamesTime: true, resultsTime: true },
         });
     },
 
@@ -89,31 +89,18 @@ export const channelLeagueRepository = {
         const zone = old.timeZone !== s.timeZone;
         const games = zone || old.gamesTime !== s.gamesTime || old.mode !== s.mode;
         const results = zone || old.resultsTime !== s.resultsTime;
-        const { count } = await prisma.channelLeague.updateMany({
-            where: { id, ownerId, isOn: true },
-            data: {
-                ...settingsData(s),
-                ...(games && old.activeFrom && { activeFrom: now }),
-                ...(results && old.resultsFrom && { resultsFrom: now }),
-            },
-        });
-        return count === 1;
-    },
-
-    /** Replaces the ticks. Those that stay keep their time. Posted matches are not touched. `ids`: see wireId. */
-    async selectGames(id: string, ownerId: string, ids: number[], now: Date): Promise<boolean> {
-        const league = await this.findForOwner(id, ownerId);
-        if (!league) return false;
-        const ticked = (await findByWire(league.tournaments, ids, null, now)).map((m) => ({ leagueId: id, tournament: m.tournament, gameId: m.id }));
-        const isTicked = new Set(ticked.map((t) => `${t.tournament} ${t.gameId}`));
         return prisma.$transaction(async (tx) => {
-            await lockPlayer(tx, ownerId);
-            if (!(await tx.channelLeague.count({ where: { id, ownerId, isOn: true } }))) return false; // deleted or switched off meanwhile
-            const old = await tx.channelLeagueGame.findMany({ where: { leagueId: id, day: null }, select: { leagueId: true, tournament: true, gameId: true } });
-            await tx.channelLeagueGame.deleteMany({ where: { day: null, OR: old.filter((t) => !isTicked.has(`${t.tournament} ${t.gameId}`)) } });
-            // The rows left are the posted matches and the ticks that stay, and they are skipped.
-            await tx.channelLeagueGame.createMany({ data: ticked.map((t) => ({ ...t, selectedAt: now })), skipDuplicates: true });
-            return true;
+            if (!(await lockOwn(tx, id, ownerId))) return false;
+            const { count } = await tx.channelLeague.updateMany({
+                where: { id, ownerId, isOn: true },
+                data: {
+                    ...settingsData(s),
+                    ...(games && old.activeFrom && { activeFrom: now }),
+                    ...(results && old.resultsFrom && { resultsFrom: now }),
+                },
+            });
+            if (count) await writeGameMode(tx, id, s.mode, now);
+            return count === 1;
         });
     },
 

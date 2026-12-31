@@ -400,6 +400,8 @@ model PrivateLeague {
   widgetSites    String[] @default([]) @map("widget_sites")
   /// The rules when the owner changed them, see modules/scoring. NULL: ours.
   scoring       Json?
+  /// Since when the owner chooses the games: of the matches that start later only those in `games` count. NULL: every match counts.
+  chosenFrom    DateTime? @map("chosen_from")
   /// "How to get the prize", for the winners.
   prizeNote     String?  @map("prize_note") @db.VarChar(200)
   createdAt     DateTime @default(now()) @map("created_at")
@@ -414,6 +416,7 @@ model PrivateLeague {
   bans        LeagueBan[]
   /// Telegram, once it was switched on. While it is on, only the games posted in the channel count.
   channel     ChannelLeague?
+  games       ChannelLeagueGame[]
 
   @@index([ownerId])
   @@map("private_leagues")
@@ -605,8 +608,9 @@ model ChannelLeague {
   /// Copies of the private league. The owner never changes, the name is always written in both.
   ownerId      String          @map("owner_id") @db.Uuid
   name         String          @db.VarChar(40)
-  /// Switched off, the league is as without this row: no posts, no mini app, every match counts. The rest stays for the next time.
+  /// Switched off, the league is as without this row: no posts, no mini app. The rest stays for the next time.
   isOn         Boolean         @default(true) @map("is_on")
+  /// Not read since the choice belongs to the league, see PrivateLeague.chosenFrom. Still written for a rollback; dropped in a later release.
   mode         ChannelGameMode
   timeZone     String          @map("time_zone") @db.VarChar(64)
   /// "HH:MM" on the wall clock of the zone.
@@ -627,7 +631,6 @@ model ChannelLeague {
   league       PrivateLeague         @relation(fields: [id], references: [id], onDelete: Cascade)
   owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   connectCodes ChannelConnectCode[]
-  games        ChannelLeagueGame[]
   players      ChannelLeaguePlayer[]
   posts        ChannelPost[]
 
@@ -663,7 +666,7 @@ model ChannelLeagueGame {
   /// Start time when posted.
   postedStart DateTime? @map("posted_start")
 
-  league ChannelLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  league PrivateLeague @relation(fields: [leagueId], references: [id], onDelete: Cascade)
 
   @@id([leagueId, tournament, gameId])
   @@index([leagueId, day])
